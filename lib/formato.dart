@@ -14,15 +14,17 @@ String rd(int centavos) {
 }
 
 /// «27/03/2027». En inglés lleva el nombre del mes: allí 03/04 se lee como 4 de marzo.
-String fechaCorta(DateTime f) => segun(
-  es: '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year}',
-  en: '${mesCorto(f.month)} ${f.day}, ${f.year}',
-);
+String fechaCorta(DateTime f) {
+  final cifras =
+      '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year}';
+  return segun(es: cifras, en: '${mesCorto(f.month)} ${f.day}, ${f.year}', fr: cifras);
+}
 
 String pct(double v) {
   // 0.57 * 100 da 56.99999999999999.
   final x = (v * 10000).round() / 100;
-  return x == x.roundToDouble() ? '${x.round()}%' : '${x.toStringAsFixed(2)}%';
+  final n = x == x.roundToDouble() ? '${x.round()}' : x.toStringAsFixed(2);
+  return segun(es: '$n%', en: '$n%', fr: '$n\u00a0%');
 }
 
 /// Acepta "1,250.50", "1250.5", "250,50" (coma decimal) y "RD$ 1,250".
@@ -59,15 +61,18 @@ String periodo(int mes, int anio) => '${meses[mes - 1]} $anio';
 String periodoEnFrase(int mes, int anio) => '${mesEnFrase(mes)} $anio';
 
 /// Mes dentro de una frase: «marzo», «March».
-String mesEnFrase(int mes) => segun(es: meses[mes - 1].toLowerCase(), en: meses[mes - 1]);
+String mesEnFrase(int mes) {
+  final nombre = meses[mes - 1];
+  return segun(es: nombre.toLowerCase(), en: nombre, fr: nombre.toLowerCase());
+}
 
 /// «marzo de 2027».
 String mesAnio(int mes, int anio) =>
-    segun(es: '${mesEnFrase(mes)} de $anio', en: '${meses[mes - 1]} $anio');
+    segun(es: '${mesEnFrase(mes)} de $anio', en: '${meses[mes - 1]} $anio', fr: '${mesEnFrase(mes)} $anio');
 
 /// «Marzo de 2027», al comienzo de una línea.
 String mesAnioInicial(int mes, int anio) =>
-    segun(es: '${meses[mes - 1]} de $anio', en: '${meses[mes - 1]} $anio');
+    segun(es: '${meses[mes - 1]} de $anio', en: '${meses[mes - 1]} $anio', fr: '${meses[mes - 1]} $anio');
 
 /// Monto sin la moneda: 12,480.00 o −3,327.10.
 String cifra(int centavos) =>
@@ -76,41 +81,71 @@ String cifra(int centavos) =>
 List<String> get diasSemana => segun(
   es: const ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
   en: const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  fr: const ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'],
 );
 
-/// «mar», «Mar».
-String mesCorto(int mes) => mesEnFrase(mes).substring(0, 3);
+/// «mar», «Mar», «mars». En francés «juin» y «juillet» no se distinguen con tres letras.
+String mesCorto(int mes) {
+  final tres = mesEnFrase(mes).substring(0, 3);
+  return segun(
+    es: tres,
+    en: tres,
+    fr: const [
+      'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+      'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+    ][mes - 1],
+  );
+}
+
+/// Día de la semana dentro de una frase: «sábado», «Saturday».
+String diaEnFrase(int dia) {
+  final nombre = diasSemana[dia - 1];
+  return segun(es: nombre.toLowerCase(), en: nombre, fr: nombre.toLowerCase());
+}
+
+/// «1er» es el único ordinal de las fechas en francés.
+String _diaFr(DateTime f) => f.day == 1 ? '1er' : '${f.day}';
 
 /// «Sábado 27 de marzo».
 String fechaLarga(DateTime f) => segun(
   es: '${diasSemana[f.weekday - 1]} ${diaDelMes(f)}',
   en: '${diasSemana[f.weekday - 1]}, ${diaDelMes(f)}',
+  fr: '${diasSemana[f.weekday - 1]} ${diaDelMes(f)}',
 );
 
 /// «Sáb. 27 mar.»
 String fechaBreve(DateTime f) {
   final dia = diasSemana[f.weekday - 1].substring(0, 3);
-  return segun(es: '$dia. ${diaCorto(f)}', en: '$dia, ${diaCorto(f)}');
+  return segun(
+    es: '$dia. ${diaCorto(f)}',
+    en: '$dia, ${diaCorto(f)}',
+    fr: '$dia. ${diaCorto(f)}',
+  );
 }
 
 /// «27 mar.»
-String diaCorto(DateTime f) =>
-    segun(es: '${f.day} ${mesCorto(f.month)}.', en: '${mesCorto(f.month)} ${f.day}');
+String diaCorto(DateTime f) => segun(
+  es: '${f.day} ${mesCorto(f.month)}.',
+  en: '${mesCorto(f.month)} ${f.day}',
+  fr: '${_diaFr(f)} ${mesCorto(f.month)}',
+);
 
 /// «20 de marzo».
 String diaDelMes(DateTime f) => segun(
   es: '${f.day} de ${mesEnFrase(f.month)}',
   en: '${mesEnFrase(f.month)} ${f.day}',
+  fr: '${_diaFr(f)} ${mesEnFrase(f.month)}',
 );
 
 /// Agrega el año a [diaDelMes] o [fechaLarga]: «20 de marzo de 2027».
-String conAnio(String fecha, int anio) => segun(es: '$fecha de $anio', en: '$fecha, $anio');
+String conAnio(String fecha, int anio) =>
+    segun(es: '$fecha de $anio', en: '$fecha, $anio', fr: '$fecha $anio');
 
 /// «uno, dos y tres». Usa «e» delante del sonido i.
 String enumerar(Iterable<String> partes) {
   final l = partes.toList();
   if (l.length < 2) return l.join();
   final e = RegExp(r'^h?[ií]', caseSensitive: false).hasMatch(l.last);
-  final y = segun(es: e ? 'e' : 'y', en: 'and');
+  final y = segun(es: e ? 'e' : 'y', en: 'and', fr: 'et');
   return '${l.take(l.length - 1).join(', ')} $y ${l.last}';
 }

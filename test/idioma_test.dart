@@ -9,6 +9,7 @@ import 'package:tesoreria_acd/extracto_banco.dart';
 import 'package:tesoreria_acd/formato.dart';
 import 'package:tesoreria_acd/idioma.dart';
 import 'package:tesoreria_acd/idioma_en.dart';
+import 'package:tesoreria_acd/idioma_fr.dart';
 import 'package:tesoreria_acd/main.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/pdf.dart';
@@ -73,10 +74,20 @@ Set<String> datosDeFabrica() {
   };
 }
 
-final _espanol = RegExp(
-  r'[áéíóúñ¿¡«]|\b(de|del|el|la|los|las|para|con|sin|por|que|en|un|una|y|su|al)\b',
-  caseSensitive: false,
-);
+const diccionarios = {Idioma.en: ingles, Idioma.fr: frances};
+
+/// Señales de español que no aparecen en cada idioma.
+final _espanol = {
+  Idioma.es: RegExp('^(Por hacer|Cuadrado)\$'),
+  Idioma.en: RegExp(
+    r'[áéíóúñ¿¡«]|\b(de|del|el|la|los|las|para|con|sin|por|que|en|un|una|y|su|al)\b',
+    caseSensitive: false,
+  ),
+  Idioma.fr: RegExp(
+    r'[áíóúñ¿¡]|\b(del|el|los|las|para|con|sin|por|una|y|al|está)\b',
+    caseSensitive: false,
+  ),
+};
 
 class TemaEnMemoria extends PreferenciaTema {
   @override
@@ -90,26 +101,34 @@ void main() {
   setUp(() => idioma = Idioma.es);
   tearDown(() => idioma = Idioma.es);
 
-  test('Cada texto del código y cada dato de fábrica tiene traducción', () {
-    final claves = clavesDelCodigo();
-    expect(claves.length, greaterThan(900), reason: 'La búsqueda de tr() dejó de funcionar');
-    final faltan = {...claves, ...datosDeFabrica()}.where((c) => !ingles.containsKey(c));
-    expect(faltan, isEmpty);
+  test('Todos los idiomas tienen diccionario', () {
+    expect(diccionarios.keys, Idioma.values.where((i) => i != Idioma.es));
   });
 
-  test('No sobran traducciones de textos que ya no están en el código', () {
-    final usados = {...clavesDelCodigo(), ...clavesDelCodigo(todos: true), ...datosDeFabrica()};
-    expect(ingles.keys.where((c) => !usados.contains(c)), isEmpty);
-  });
+  for (final MapEntry(key: i, value: textos) in diccionarios.entries) {
+    group(i.nombre, () {
+      test('Cada texto del código y cada dato de fábrica tiene traducción', () {
+        final claves = clavesDelCodigo();
+        expect(claves.length, greaterThan(900), reason: 'La búsqueda de tr() dejó de funcionar');
+        final faltan = {...claves, ...datosDeFabrica()}.where((c) => !textos.containsKey(c));
+        expect(faltan, isEmpty);
+      });
 
-  test('Cada traducción conserva los huecos {0}, {1}…', () {
-    List<String> huecos(String t) =>
-        RegExp(r'\{\d+\}').allMatches(t).map((m) => m[0]!).toList()..sort();
-    for (final e in ingles.entries) {
-      expect(huecos(e.value), huecos(e.key), reason: e.key);
-      expect(e.value.trim(), isNotEmpty, reason: e.key);
-    }
-  });
+      test('No sobran traducciones de textos que ya no están en el código', () {
+        final usados = {...clavesDelCodigo(), ...clavesDelCodigo(todos: true), ...datosDeFabrica()};
+        expect(textos.keys.where((c) => !usados.contains(c)), isEmpty);
+      });
+
+      test('Cada traducción conserva los huecos {0}, {1}…', () {
+        List<String> huecos(String t) =>
+            RegExp(r'\{\d+\}').allMatches(t).map((m) => m[0]!).toList()..sort();
+        for (final e in textos.entries) {
+          expect(huecos(e.value), huecos(e.key), reason: e.key);
+          expect(e.value.trim(), isNotEmpty, reason: e.key);
+        }
+      });
+    });
+  }
 
   test('El español es el idioma de fábrica y la elección se conserva', () async {
     final dir = await Directory.systemTemp.createTemp('idioma-acd');
@@ -127,7 +146,7 @@ void main() {
     expect(idioma, Idioma.es);
   });
 
-  test('Fechas y listas en los dos idiomas', () {
+  test('Fechas y listas en cada idioma', () {
     final f = DateTime(2027, 3, 27);
     expect(
       [fechaCorta(f), fechaBreve(f), fechaLarga(f), conAnio(diaDelMes(f), 2027), mesAnio(3, 2027)],
@@ -140,6 +159,21 @@ void main() {
       ['Mar 27, 2027', 'Sat, Mar 27', 'Saturday, March 27', 'March 27, 2027', 'March 2027'],
     );
     expect(enumerar(['one', 'two', 'income']), 'one, two and income');
+    idioma = Idioma.fr;
+    expect(
+      [fechaCorta(f), fechaBreve(f), fechaLarga(f), conAnio(diaDelMes(f), 2027), mesAnio(3, 2027)],
+      ['27/03/2027', 'Sam. 27 mars', 'Samedi 27 mars', '27 mars 2027', 'mars 2027'],
+    );
+    expect(diaDelMes(DateTime(2027, 8, 1)), '1er août');
+    expect({for (var m = 1; m <= 12; m++) mesCorto(m)}, hasLength(12));
+    expect(enumerar(['un', 'deux', 'iris']), 'un, deux et iris');
+  });
+
+  test('En francés «de» se une a la vocal del valor', () {
+    idioma = Idioma.fr;
+    expect(tr('Cierre de {0}', ['avril']), 'Clôture d’avril');
+    expect(tr('Cierre de {0}', ['mars']), 'Clôture de mars');
+    expect(tr('De {0} a {1}', ['août', 'octobre']), 'D’août à octobre');
   });
 
   test('Cambiar de idioma no altera el libro ni lo que escribió la persona', () {
@@ -151,6 +185,9 @@ void main() {
     expect('${Datos.inicial().libro.toJson()}', contains('Ofrenda de gratitud'));
     expect(d.libro.nombreConcepto(idDiezmo), 'Mi concepto');
     expect(d.libro.nombreConcepto('ofrenda'), 'Offering');
+    idioma = Idioma.fr;
+    expect('${d.toJson()}', antes);
+    expect(d.libro.nombreConcepto('ofrenda'), 'Offrande');
   });
 
   group('Pantallas', () {
@@ -208,11 +245,15 @@ void main() {
     }.where((s) {
       // Nombres propios: los bancos, la emisora y el idioma.
       final resto = s.replaceAll(RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería ACD'), '');
-      return _espanol.hasMatch(resto) || (ingles[s] ?? s) != s;
+      // También las partes de un texto compuesto: «Today, Pendiente».
+      return _espanol[idioma]!.hasMatch(resto) ||
+          [s, ...s.split(RegExp(r'[,.:\n] ?'))]
+              .any((parte) => (diccionarios[idioma]?[parte] ?? parte) != parte);
     }).toSet();
 
-    testWidgets('En inglés no queda texto en español y todo cabe', (t) async {
-      idioma = Idioma.en;
+    for (final destino in diccionarios.keys)
+    testWidgets('${destino.nombre}: no queda texto en español y todo cabe', (t) async {
+      idioma = destino;
       final pantallas = <String, Widget>{
         'inicio': const Scaffold(body: PantallaInicio(), bottomNavigationBar: BarraPrincipal()),
         for (final v in VistaLibro.values) 'libro $v': const Scaffold(body: PantallaLibro()),
@@ -257,7 +298,8 @@ void main() {
         }
         await telefono(t, const SizedBox());
         await telefono(t, e.value);
-        expect(t.takeException(), isNull, reason: e.key);
+        final error = t.takeException();
+        if (error != null) quedan['${e.key}, no cabe'] = {'$error'.split('\n').first};
         final s = enEspanol(t);
         if (s.isNotEmpty) quedan[e.key] = s;
       }
@@ -285,6 +327,9 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('To do'), findsOneWidget);
       expect(find.text('Por hacer'), findsNothing);
+      await tema.elegirIdioma(Idioma.fr);
+      await t.pumpAndSettle();
+      expect(find.text('À faire'), findsOneWidget);
       await tema.elegirIdioma(Idioma.es);
       await t.pumpAndSettle();
       expect(find.text('Por hacer'), findsOneWidget);
@@ -299,9 +344,10 @@ void main() {
       expect(l.conceptos.firstWhere((c) => c.id == 'gratitud').nombre, 'Ofrenda de gratitud');
     });
 
-    test('Los PDF se generan en inglés', () async {
+    for (final destino in diccionarios.keys)
+    test('${destino.nombre}: los PDF se generan', () async {
       TestWidgetsFlutterBinding.ensureInitialized();
-      idioma = Idioma.en;
+      idioma = destino;
       final d = almacen.datos;
       for (final pdf in [
         await pdfInformeMensual(d, 3),

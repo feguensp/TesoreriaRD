@@ -266,7 +266,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
             lista('regla', tr('Día del mes'), reglas),
             if (reglas.indexOf(p['regla']) >= 2)
               Text(
-                tr('Día elegido según la primera fecha: {0}.', [diasSemana[DateTime.parse(p['inicio']).weekday - 1].toLowerCase()]),
+                tr('Día elegido según la primera fecha: {0}.', [diaEnFrase(DateTime.parse(p['inicio']).weekday)]),
               ),
           ],
           if (frecuencia != 'Una vez') fecha('fin', tr('Finaliza')),

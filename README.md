@@ -142,7 +142,7 @@ la iglesia. No se puede deshacer: haga antes un respaldo. Los que guardó fuera 
 
 ## Idioma
 
-En **Iglesia > Aplicación > Idioma**, elija **Español** (el inicial) o **English**. Cambia las pantallas,
+En **Iglesia > Aplicación > Idioma**, elija **Español** (el inicial), **English** o **Français**. Cambia las pantallas,
 los avisos, los PDF y el Excel. Lo que escribió en el libro queda igual.
 
 ## Apariencia

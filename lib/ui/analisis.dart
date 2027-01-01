@@ -554,7 +554,7 @@ class _Linea extends StatelessWidget {
     final tema = Theme.of(context);
     final muchos = valores.length > 5;
     String nombre(int i) => i == 0
-        ? segun(es: 'Inicio', en: 'Start')
+        ? segun(es: 'Inicio', en: 'Start', fr: 'Début')
         : muchos
         ? mesCorto(i)
         : meses[i - 1];

@@ -386,7 +386,11 @@ Future<Uint8List> _documento(
 
 /// «27 de marzo de 2027» y «27 mar. 2027».
 String _fecha(DateTime f) => conAnio(diaDelMes(f), f.year);
-String _fechaTabla(DateTime f) => segun(es: '${diaCorto(f)} ${f.year}', en: '${diaCorto(f)}, ${f.year}');
+String _fechaTabla(DateTime f) => segun(
+  es: '${diaCorto(f)} ${f.year}',
+  en: '${diaCorto(f)}, ${f.year}',
+  fr: '${diaCorto(f)} ${f.year}',
+);
 String _mes(int mes) => mesEnFrase(mes);
 String _hasta(int mes) => mes == 1 ? _mes(1) : tr('{0} a {1}', [_mes(1), _mes(mes)]);
 

@@ -155,7 +155,7 @@ class PantallaInicio extends StatelessWidget {
                       nota: [
                         if (c.vence.isBefore(hoy)) tr('Vencida') else if (c.vence == hoy) tr('Hoy'),
                         if (c.clase != 'Tarea' && d.sugerencia(c) != 0) rd(d.sugerencia(c)),
-                        c.situacion(hoy),
+                        trDato(c.situacion(hoy)),
                       ].take(2).join(', '),
                       alTocar: () => abrir(context, const PantallaAgenda()),
                     ),

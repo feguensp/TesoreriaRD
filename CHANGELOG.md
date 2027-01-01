@@ -7,7 +7,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
-- App en español e inglés, con los PDF, el Excel y los avisos. El español es el idioma inicial; se cambia en **Iglesia > Aplicación > Idioma**.
+- App en español, inglés y francés, con los PDF, el Excel y los avisos. El español es el idioma inicial; se cambia en **Iglesia > Aplicación > Idioma**.
 - Rediseño completo: cuatro páginas (Inicio, Libro, Informes, Iglesia) y un botón central para registrar. Sustituye al Tablero, a Registros y al menú **Más**.
 - Perfil de la iglesia con nombre, distrito, zona, campo, dirección, teléfono, logo y responsables.
 - Informes con membrete y logo de la iglesia local. Firman tesorero y anciano; Mayordomía y diácono son opcionales.

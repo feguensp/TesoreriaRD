@@ -80,6 +80,7 @@ void main() {
     await t.tap(find.text('Aplicación'));
     await t.pumpAndSettle();
     Future<void> elegir(String texto) async {
+      await t.scrollUntilVisible(find.text(texto), 200, scrollable: find.byType(Scrollable).last);
       await t.ensureVisible(find.text(texto));
       await t.pumpAndSettle();
       await t.tap(find.text(texto));
