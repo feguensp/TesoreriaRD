@@ -17,6 +17,7 @@ dependencies:
   file_picker: ^13.0.0
   cross_file: any
   pdf: ^3.11.0
+  cryptography: ^2.9.0
 
 dev_dependencies:
   flutter_test:

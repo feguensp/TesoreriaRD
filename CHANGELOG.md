@@ -6,6 +6,13 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Añadido
+
+- M02 y M06. Los sobres nuevos tienen identidad propia. El libro v2 conserva el reparto y la
+  tasa aplicada. Al importar v1 se usan las reglas disponibles en ese libro y se avisa si
+  coinciden varias líneas antiguas.
+- M09. Los respaldos externos se cifran con clave. Se pueden importar copias v1 sin cifrar.
+- M10. Vista previa de cambios en cuentas, departamentos, remesa y tránsito antes de actualizar saldos.
+
 - Registro de ingresos, egresos y traslados entre departamentos y cuentas.
 - Tablero, departamentos, conciliación, remesas, conteo del sábado y apertura de año.
 - Informes PDF, recibos, exportación a Excel, respaldo y restauración.
@@ -18,6 +25,15 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Script `dev.ps1` con las tareas de desarrollo.
 
 ### Corregido
+
+- M01 y M08. Una escritura fallida permite reintentar el sobre sin duplicarlo ni ofrecer
+  el recibo. Restaurar un archivo conserva el libro anterior hasta completar la escritura.
+- M03 y M04. Se protege la cuenta con saldo inicial o extractos y se puede desmarcar una
+  partida heredada sin duplicarla al repetir el arrastre.
+- M05. Si el redondeo supera el ingreso, se descuenta el exceso del destino que más se
+  redondeó hacia arriba. En empate se ajusta el último en el orden campo, mundial y radio.
+- M07. Se rechazan libros con referencias contables inválidas antes de activarlos.
+
 - Los montos con coma decimal se multiplicaban por 100. Lo dudoso ahora se rechaza con un aviso.
 - Al cambiar de año, las fechas de banco ya no pasan a otra partida ni se pierden.
 - Si los datos se dañan, se pueden recuperar las copias internas.

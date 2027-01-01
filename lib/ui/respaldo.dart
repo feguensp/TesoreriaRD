@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -6,16 +7,48 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../modelos.dart';
+import '../respaldo_seguro.dart';
 import 'comunes.dart';
+
+Future<String?> _clave(BuildContext context, {required bool crear}) {
+  var clave = '';
+  var repetida = '';
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(builder: (ctx, actualizar) => AlertDialog(
+      scrollable: true,
+      title: Text(crear ? 'Proteger respaldo' : 'Abrir respaldo'),
+      content: Column(mainAxisSize: MainAxisSize.min, children: [
+        if (crear) const Text('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.'),
+        TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
+          decoration: const InputDecoration(labelText:'Clave'),
+          onChanged: (v) => actualizar(() => clave = v)),
+        if (crear) TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
+          decoration: const InputDecoration(labelText:'Repita la clave'),
+          onChanged: (v) => actualizar(() => repetida = v)),
+      ]),
+      actions: [
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),
+        FilledButton(onPressed: clave.isEmpty || (crear && (clave.trim().length < 12 || clave != repetida))
+          ? null : ()=>Navigator.pop(ctx,clave),child:const Text('Continuar')),
+      ],
+    )));
+}
 
 Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
   final Datos nuevos;
   try {
+    if (protegido(bytes)) {
+      final clave = await _clave(context, crear:false);
+      if (clave == null) return;
+      bytes = await abrirProtegido(bytes,clave);
+    }
     nuevos = Almacen.leerRespaldo(bytes);
   } catch (e) {
-    aviso(context, 'No se pudo leer el respaldo: $e');
+    if (context.mounted) aviso(context, e is FormatException ? e.message : 'Clave incorrecta o respaldo dañado');
     return;
   }
+  if (!context.mounted) return;
   var ingresos = 0;
   var egresos = 0;
   for (final l in nuevos.libros.values) {
@@ -30,7 +63,12 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
           'Los datos actuales serán reemplazados.',
       boton: 'Restaurar');
   if (!si) return;
-  await almacen.restaurar(nuevos);
+  try {
+    await almacen.restaurar(nuevos);
+  } catch (e) {
+    if (context.mounted) aviso(context, 'No se restauró el respaldo: $e');
+    return;
+  }
   if (context.mounted) aviso(context, 'Datos restaurados');
 }
 
@@ -52,6 +90,7 @@ class PantallaRespaldo extends StatefulWidget {
 }
 
 class _PantallaRespaldoState extends State<PantallaRespaldo> {
+  bool _cifrando = false;
   late Future<List<File>> _copias = almacen.copias();
 
   @override
@@ -70,10 +109,23 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
           const SizedBox(height: 12),
           FilledButton.icon(
             icon: const Icon(Icons.backup),
-            label: const Text('Crear respaldo'),
-            onPressed: () async {
+            label: Text(_cifrando ? 'Cifrando…' : 'Crear respaldo'),
+            onPressed: _cifrando ? null : () async {
+              final clave = await _clave(context, crear:true);
+              if (clave == null || !context.mounted) return;
+              setState(() => _cifrando = true);
+              final Uint8List cifrado;
+              try {
+                cifrado = await proteger(almacen.bytesRespaldo(), clave);
+              } catch (_) {
+                if (context.mounted) aviso(context, 'No se pudo cifrar el respaldo');
+                return;
+              } finally {
+                if (mounted) setState(() => _cifrando = false);
+              }
+              if (!context.mounted) return;
               final hecho = await entregarArchivo(
-                  context, almacen.nombreRespaldo(), almacen.bytesRespaldo(), mimeJson);
+                  context, almacen.nombreRespaldo(), cifrado, mimeJson);
               if (hecho) {
                 await almacen.marcarRespaldo();
                 if (mounted) setState(() {});

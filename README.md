@@ -115,5 +115,6 @@ La app empieza en el año 2027. No importa el libro de Excel: los movimientos se
 ## Reinstalar la app
 
 Instale el APK, abra **Más > Respaldo y restauración > Restaurar desde un archivo** y elija su
-último respaldo (`Respaldo_Tesoreria_AAAA-MM-DD.json`). El archivo no está cifrado y contiene
-nombres y montos: guárdelo donde solo tengan acceso las personas autorizadas.
+último respaldo (`Respaldo_Tesoreria_AAAA-MM-DD.json`). Los nuevos respaldos requieren la clave de al menos
+12 caracteres elegida al exportar. Guárdela por separado. Si la pierde, no podrá abrir el archivo.
+La app también lee respaldos v1 sin clave. Proteja esos archivos porque contienen nombres y montos.

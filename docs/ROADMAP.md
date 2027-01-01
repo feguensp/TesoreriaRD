@@ -4,42 +4,54 @@ El [plan de trabajo](PLAN.md) detalla 10 mejoras (M) y 10 funciones nuevas (N), 
 
 ## Errores conocidos
 
-Hallados leyendo el código. E1 a E3 están corregidos y con pruebas escritas, **pendientes de
-ejecutarse** (`.\dev.ps1 test`).
+E1 a E6 tienen correcciones y pruebas locales. Falta la verificación en un teléfono.
 
 | # | Gravedad | Problema | Estado |
 | --- | --- | --- | --- |
 | E1 | Crítica | `250,50` se guardaba como 25,050.00 | Corregido, `test/formato_test.dart` |
 | E2 | Alta | Al cambiar de año, una fecha de banco podía pasar a otra partida o perderse | Corregido, `test/contabilidad_test.dart` |
 | E3 | Alta | Con datos dañados no se ofrecían las copias internas | Corregido, `test/almacen_test.dart` |
-| E4 | Media | Una partida del año anterior marcada por error no se puede desmarcar (`ui/conciliacion.dart`) | Pendiente |
-| E5 | Media | Editar una línea de un sobre no cambia las demás y puede separar el recibo (`ui/formularios.dart`) | Pendiente |
-| E6 | Media | Se puede eliminar una cuenta con saldo inicial y sin movimientos, y descuadra (`ui/ajustes.dart`) | Pendiente |
+| E4 | Media | Desmarcar partidas heredadas | Corregido · M04 |
+| E5 | Media | Evitar que una edición separe un recibo | Corregido en sobres con identificador · M02 |
+| E6 | Media | Proteger cuentas con saldo inicial | Corregido · M03 |
 
 ## Fase 0: que funcione
 
 - [ ] Compilar en GitHub o Android Studio y corregir los errores.
-- [ ] Pasar `flutter test`.
+- [x] Pasar `flutter test --no-pub`.
 - [ ] Crear la clave de firma y guardarla en dos lugares.
 - [x] Corregir E1, E2 y E3, cada uno con su prueba.
-- [ ] Guardar `pubspec.lock` en Git.
+- [x] Guardar `pubspec.lock` en Git.
 - [ ] Probar en el teléfono: registrar, respaldar, desinstalar, instalar y restaurar.
 
 **Criterio:** el APK firmado instala, las pruebas pasan y la restauración devuelve los mismos saldos.
 
 ## Fase 1 · Proteger los libros
 
-- [ ] M01, M08 y M07. Confirmar escrituras, restaurar sin pérdida y detectar referencias rotas.
-- [ ] M02, M03 y M04. Corregir E5, E6 y E4 respectivamente.
-- [ ] M05, M06 y M10. Validar el reparto con la Asociación, conservar las reglas históricas y revisar el arrastre anual.
-- [ ] Cubrir sobre y egreso con pruebas de pantalla. Ampliar pruebas de respaldo y cambio de año.
+- [x] M01. Confirmar el sobre después de escribirlo y permitir reintentos.
+- [x] M02. Editar el sobre completo y avisar sobre líneas antiguas ambiguas.
+- [x] M03. Bloquear la eliminación de cuentas con saldo inicial o extractos.
+- [x] M04. Desmarcar partidas bancarias y conservar la corrección al repetir el arrastre.
+- [x] M05. Evitar repartos negativos y probar importes de 1 a 100 centavos.
+- [ ] Confirmar el criterio de redondeo y desempate de M05 con la Asociación.
+- [x] M06. Conservar las reglas por operación y migrar libros v1.
+- [x] M07. Validar referencias al cargar y restaurar libros y al guardar sobres.
+- [x] M08. Comprobar que una restauración fallida conserva el saldo original.
+- [x] M10. Mostrar las diferencias antes de reemplazar los saldos iniciales.
+- [x] Probar la pantalla de edición del sobre, los respaldos y el cambio de año.
+- [ ] Probar en pantalla el guardado de sobre y egreso, el PDF y la cancelación del arrastre.
+
+Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
+[widget_test.dart](../test/widget_test.dart). El cierre mensual corresponde a N07.
 - [ ] Adoptar [la estructura propuesta](ARCHITECTURE.md) por etapas, activar flutter_lints y actualizar las API obsoletas.
 
 **Criterio de salida** — checks.yml pasa sin advertencias. Las pruebas reproducen los fallos anteriores y verifican su corrección, incluso al migrar un respaldo v1.
 
 ## Fase 2 · Control de acceso y revisión
 
-- [ ] M09 y N05. Proteger respaldos y separar permisos. Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
+- [x] M09. Cifrar exportaciones, leer v1 y probar la recuperación y el rechazo de claves incorrectas.
+- [ ] Restaurar un respaldo cifrado en otro teléfono y cotejar los saldos.
+- [ ] N05. Separar permisos. Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
 - [ ] N06 y N07. Registrar anulaciones, cerrar el mes y documentar reaperturas.
 
 **Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.

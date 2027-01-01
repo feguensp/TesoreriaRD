@@ -115,6 +115,8 @@ class Ingreso {
   Ingreso({
     required this.id,
     required this.fecha,
+    this.regla,
+    this.sobreId = '',
     this.recibo = '',
     this.aportante = '',
     required this.conceptoId,
@@ -127,6 +129,8 @@ class Ingreso {
   });
   String id;
   DateTime fecha;
+  Concepto? regla;
+  String sobreId;
   String recibo;
   String aportante;
   String conceptoId;
@@ -140,14 +144,15 @@ class Ingreso {
   Map<String, dynamic> toJson() {
     final b = fechaBanco;
     return {
-      'id': id, 'fecha': fechaIso(fecha), 'recibo': recibo, 'aportante': aportante,
+      'id': id, 'fecha': fechaIso(fecha), 'regla': regla?.toJson(), 'sobreId': sobreId, 'recibo': recibo, 'aportante': aportante,
       'concepto': conceptoId, 'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo,
       'monto': monto, 'fechaBanco': b == null ? '' : fechaIso(b), 'nota': nota,
     };
   }
 
   factory Ingreso.fromJson(Map<String, dynamic> j) => Ingreso(
-      id: _s(j['id']), fecha: _fecha(j['fecha']), recibo: _s(j['recibo']),
+      id: _s(j['id']), fecha: _fecha(j['fecha']), regla: j['regla'] == null ? null : Concepto.fromJson(j['regla'] as Map<String,dynamic>),
+      sobreId: _s(j['sobreId']), recibo: _s(j['recibo']),
       aportante: _s(j['aportante']), conceptoId: _s(j['concepto']), deptoId: _s(j['depto']),
       cuentaId: _s(j['cuenta']), metodo: _s(j['metodo']), monto: _i(j['monto']),
       fechaBanco: _fechaOpc(j['fechaBanco']), nota: _s(j['nota']));
@@ -165,6 +170,7 @@ class Egreso {
     required this.cuentaId,
     this.metodo = 'Efectivo',
     required this.monto,
+    this.tasaAplicada,
     this.exento = false,
     this.voto = '',
     this.ncf = '',
@@ -180,6 +186,7 @@ class Egreso {
   String cuentaId;
   String metodo;
   int monto;
+  double? tasaAplicada;
   bool exento;
   String voto;
   String ncf;
@@ -191,7 +198,7 @@ class Egreso {
       'id': id, 'fecha': fechaIso(fecha), 'comprobante': comprobante,
       'beneficiario': beneficiario, 'descripcion': descripcion, 'categoria': categoriaId,
       'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo, 'monto': monto,
-      'exento': exento, 'voto': voto, 'ncf': ncf,
+      'tasaAplicada': tasaAplicada, 'exento': exento, 'voto': voto, 'ncf': ncf,
       'fechaBanco': b == null ? '' : fechaIso(b),
     };
   }
@@ -200,7 +207,7 @@ class Egreso {
       id: _s(j['id']), fecha: _fecha(j['fecha']), comprobante: _s(j['comprobante']),
       beneficiario: _s(j['beneficiario']), descripcion: _s(j['descripcion']),
       categoriaId: _s(j['categoria']), deptoId: _s(j['depto']), cuentaId: _s(j['cuenta']),
-      metodo: _s(j['metodo']), monto: _i(j['monto']), exento: j['exento'] == true,
+      metodo: _s(j['metodo']), monto: _i(j['monto']), tasaAplicada: (j['tasaAplicada'] as num?)?.toDouble(), exento: j['exento'] == true,
       voto: _s(j['voto']), ncf: _s(j['ncf']), fechaBanco: _fechaOpc(j['fechaBanco']));
 }
 
@@ -397,6 +404,82 @@ class Libro {
   List<Extracto> extractos;
   List<Transito> transito;
   List<Conteo> conteos;
+
+  // Los respaldos antiguos no distinguen sobres coincidentes.
+  List<Ingreso> lineasSobre(Ingreso i) => i.sobreId.isEmpty
+      ? [i]
+      : ingresos.where((x) => x.sobreId == i.sobreId).toList();
+
+  bool ambiguo(Ingreso i) => i.sobreId.isEmpty && ingresos.any((x) =>
+      x.id != i.id && x.sobreId.isEmpty && x.recibo == i.recibo &&
+      x.fecha == i.fecha && x.aportante == i.aportante);
+
+  void validarReferencias() {
+    if (cuentas.isEmpty || conceptos.isEmpty || !departamentos.any((d)=>d.id==idGastosGenerales) ||
+        !categorias.any((c)=>c.id!=idRemesa)) {
+      throw FormatException('Año $anio · faltan catálogos contables');
+    }
+    if (!tasaImpuesto.isFinite || tasaImpuesto < 0 || tasaImpuesto > 0.1) {
+      throw FormatException('Año $anio · tasa inválida');
+    }
+    final fondos = departamentos.map((d) => d.id).toSet();
+    final bancos = cuentas.map((c) => c.id).toSet();
+    final tipos = conceptos.map((c) => c.id).toSet();
+    final gastos = categorias.map((c) => c.id).toSet();
+    void revisar(Set<String> ids, String id, String origen) {
+      if (id.isEmpty || !ids.contains(id)) {
+        throw FormatException('Año $anio · $origen · referencia inválida «$id»');
+      }
+    }
+    for (final i in ingresos) {
+      final linea = 'Recibo ${i.recibo}, línea ${i.id}';
+      final regla = i.regla;
+      if (regla != null && (regla.id != i.conceptoId || regla.local < -0.000000001 ||
+          [regla.campo, regla.mundial, regla.radio].any((v)=> !v.isFinite || v < 0))) {
+        throw FormatException('$linea · regla inválida');
+      }
+      revisar(tipos, i.conceptoId, linea);
+      revisar(bancos, i.cuentaId, linea);
+      if (i.deptoId.isNotEmpty) revisar(fondos, i.deptoId, linea);
+      final concepto = conceptos.firstWhere((c) => c.id == i.conceptoId);
+      if (i.regla != null && i.regla!.deptoId.isNotEmpty) revisar(fondos,i.regla!.deptoId,linea);
+      if (concepto.deptoId.isNotEmpty) revisar(fondos, concepto.deptoId, linea);
+    }
+    for (final c in conceptos) {
+      if ([c.campo,c.mundial,c.radio].any((v)=> !v.isFinite || v < 0) || c.local < -0.000000001) {
+        throw FormatException('Distribución inválida: ${c.nombre}');
+      }
+      if (c.deptoId.isNotEmpty) revisar(fondos, c.deptoId, c.nombre);
+    }
+    for (final e in egresos) {
+      final tasa = e.tasaAplicada;
+      if (tasa != null && (!tasa.isFinite || tasa < 0 || tasa > 0.1)) {
+        throw FormatException('Egreso ${e.id} · tasa inválida');
+      }
+      revisar(gastos, e.categoriaId, e.id);
+      revisar(bancos, e.cuentaId, e.id);
+      if (e.deptoId.isNotEmpty) revisar(fondos, e.deptoId, e.id);
+    }
+    for (final t in trasladosCuenta) {
+      revisar(bancos, t.desdeId, t.id);
+      revisar(bancos, t.haciaId, t.id);
+    }
+    for (final t in trasladosDepto) {
+      revisar(fondos, t.desdeId, t.id);
+      revisar(fondos, t.haciaId, t.id);
+    }
+    for (final t in transito) { revisar(bancos, t.cuentaId, t.id); }
+    for (final e in extractos) { revisar(bancos, e.cuentaId, 'Extracto ${e.mes}'); }
+  }
+
+  bool cuentaEnUso(String id) =>
+      cuentas.length <= 1 ||
+      cuentas.any((c) => c.id == id && c.inicial != 0) ||
+      extractos.any((e) => e.cuentaId == id) ||
+      ingresos.any((x) => x.cuentaId == id) ||
+      egresos.any((x) => x.cuentaId == id) ||
+      transito.any((x) => x.cuentaId == id) ||
+      trasladosCuenta.any((x) => x.desdeId == id || x.haciaId == id);
 
   String nombreCuenta(String id) {
     for (final c in cuentas) {

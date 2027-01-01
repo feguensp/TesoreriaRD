@@ -124,6 +124,25 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                     if (f != null) await almacen.cambiar(() => p.marcar(f));
                   },
                 ),
+              ExpansionTile(
+                title: const Text('Partidas marcadas del libro'),
+                children: [
+                  for (final p in Calculo(l).marcadas(cuentaId))
+                    ListTile(
+                      title: Text(p.descripcion),
+                      subtitle: Text('Banco: ${fechaCorta(p.fechaBanco!)} · ${rd(p.monto)}'),
+                      trailing: IconButton(
+                        tooltip: 'Quitar fecha bancaria',
+                        icon: const Icon(Icons.undo),
+                        onPressed: () async {
+                          if (await confirmar(context, 'Quitar fecha bancaria', p.descripcion, boton: 'Desmarcar')) {
+                            await almacen.cambiar(() => p.marcar(null));
+                          }
+                        },
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         );

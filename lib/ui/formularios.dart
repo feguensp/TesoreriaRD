@@ -14,13 +14,13 @@ Widget _botonGuardar(VoidCallback alPulsar) => Padding(
           onPressed: alPulsar, icon: const Icon(Icons.check), label: const Text('Guardar')),
     );
 
-List<Widget> _accionBorrar(BuildContext context, bool visible, VoidCallback borrar) => [
+List<Widget> _accionBorrar(BuildContext context, bool visible, VoidCallback borrar, {String titulo = 'Eliminar registro'}) => [
       if (visible)
         IconButton(
           icon: const Icon(Icons.delete),
           onPressed: () async {
             final si = await confirmar(
-                context, 'Eliminar registro', 'Esta acción no se puede deshacer.');
+                context, titulo, 'Esta acción no se puede deshacer.');
             if (!si || !context.mounted) return;
             borrar();
             Navigator.pop(context);
@@ -52,6 +52,9 @@ class _FormIngresoState extends State<FormIngreso> {
   final recibo = TextEditingController();
   final aportante = TextEditingController();
   final nota = TextEditingController();
+  late final List<Ingreso> originales;
+  late final String sobreId;
+  bool _guardando = false;
   final lineas = <_Linea>[];
 
   @override
@@ -66,9 +69,12 @@ class _FormIngresoState extends State<FormIngreso> {
     recibo.text = o?.recibo ?? _siguienteRecibo(l);
     aportante.text = o?.aportante ?? '';
     nota.text = o?.nota ?? '';
-    lineas.add(o == null
-        ? _Linea(l.conceptos.first.id, '', '')
-        : _Linea(o.conceptoId, o.deptoId, montoEditable(o.monto)));
+    originales = o == null ? [] : l.lineasSobre(o);
+    sobreId = o == null || o.sobreId.isEmpty ? nuevoId() : o.sobreId;
+    if (o == null) lineas.add(_Linea(l.conceptos.first.id, '', ''));
+    for (final original in originales) {
+      lineas.add(_Linea(original.conceptoId, original.deptoId, montoEditable(original.monto)));
+    }
   }
 
   String _siguienteRecibo(Libro l) {
@@ -97,12 +103,13 @@ class _FormIngresoState extends State<FormIngreso> {
       aviso(context, 'Escriba un monto mayor que cero en cada línea');
       return;
     }
-    final l = almacen.libro;
     final o = widget.original;
     final nuevos = <Ingreso>[
       for (var i = 0; i < lineas.length; i++)
         Ingreso(
-          id: o?.id ?? nuevoId(),
+          id: i < originales.length ? originales[i].id : nuevoId(),
+          regla: i < originales.length && originales[i].conceptoId == lineas[i].conceptoId ? originales[i].regla : null,
+          sobreId: sobreId,
           fecha: fecha,
           recibo: recibo.text.trim(),
           aportante: aportante.text.trim(),
@@ -111,14 +118,20 @@ class _FormIngresoState extends State<FormIngreso> {
           cuentaId: cuentaId,
           metodo: metodo,
           monto: montos[i],
-          fechaBanco: fechaBanco,
+          fechaBanco: i < originales.length && fechaBanco == o?.fechaBanco
+              ? originales[i].fechaBanco : fechaBanco,
           nota: nota.text.trim(),
         ),
     ];
-    await almacen.cambiar(() {
-      if (o != null) l.ingresos.removeWhere((x) => x.id == o.id);
-      l.ingresos.addAll(nuevos);
-    });
+    if (_guardando) return;
+    _guardando = true;
+    try {
+      await almacen.guardarSobre(nuevos, reemplazar: originales.map((i) => i.id).toSet());
+    } catch (e) {
+      _guardando = false;
+      if (mounted) aviso(context, 'No se guardó el sobre. Reintente. $e');
+      return;
+    }
     if (!mounted) return;
     final compartir = await confirmar(
         context, 'Guardado', '¿Desea compartir el recibo?', boton: 'Compartir recibo');
@@ -132,18 +145,20 @@ class _FormIngresoState extends State<FormIngreso> {
     final o = widget.original;
     return Scaffold(
       appBar: AppBar(
-        title: Text(o == null ? 'Nuevo ingreso' : 'Editar ingreso'),
+        title: Text(o == null ? 'Nuevo ingreso' : 'Editar sobre'),
         actions: [
           if (o != null)
             IconButton(
                 icon: const Icon(Icons.receipt_long), onPressed: () => compartirRecibo(context, o)),
           ..._accionBorrar(context, o != null,
-              () => almacen.cambiar(() => l.ingresos.removeWhere((x) => x.id == o?.id))),
+              () => almacen.cambiar(() => l.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id))), titulo: 'Eliminar sobre completo (${originales.length} líneas)'),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (o != null && l.ambiguo(o))
+            const Text('Recibo antiguo con líneas coincidentes. Revise el original. Solo se editará o imprimirá esta línea.'),
           CampoFecha(
               etiqueta: 'Fecha',
               valor: fecha,
@@ -177,7 +192,7 @@ class _FormIngresoState extends State<FormIngreso> {
             ),
           if (lineas.length > 1) ...[
             TextButton(
-              onPressed: () => setState(() => lineas.removeLast()),
+              onPressed: () => setState(() => lineas.removeLast().monto.dispose()),
               child: const Text('Quitar la última línea'),
             ),
             Text(
@@ -208,15 +223,15 @@ class _FormIngresoState extends State<FormIngreso> {
   }
 }
 
-Future<void> compartirRecibo(BuildContext context, Ingreso i) {
+Future<void> compartirRecibo(BuildContext context, Ingreso i) async {
   final l = almacen.libro;
-  // Las líneas del mismo sobre: mismo recibo, fecha y aportante.
-  final lineas = i.recibo.isEmpty
-      ? [i]
-      : l.ingresos
-          .where((x) =>
-              x.recibo == i.recibo && x.aportante == i.aportante && x.fecha == i.fecha)
-          .toList();
+  if (l.ambiguo(i)) {
+    final seguir = await confirmar(context, 'Recibo antiguo',
+        'Existen líneas coincidentes sin identificador de sobre. El PDF incluirá únicamente esta línea.',
+        boton: 'Continuar');
+    if (!seguir || !context.mounted) return;
+  }
+  final lineas = l.lineasSobre(i);
   final numero = i.recibo.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
   return generarPdf(context, 'Recibo_${numero}_${fechaIso(i.fecha)}.pdf',
       () => pdfRecibo(almacen.datos, lineas));
@@ -291,6 +306,8 @@ class _FormEgresoState extends State<FormEgreso> {
       cuentaId: cuentaId,
       metodo: metodo,
       monto: m,
+      tasaAplicada: o != null && o.cuentaId == cuentaId ? o.tasaAplicada :
+          (Calculo(l).cuenta(cuentaId)?.esBanco == true ? l.tasaImpuesto : 0),
       exento: exento,
       voto: voto.text.trim(),
       ncf: ncf.text.trim(),
@@ -308,7 +325,7 @@ class _FormEgresoState extends State<FormEgreso> {
     final l = almacen.libro;
     final o = widget.original;
     final m = leerMonto(monto.text) ?? 0;
-    final imp = Calculo(l).impuestoDe(cuentaId, metodo, m, exento);
+    final imp = Calculo(l).impuestoDe(cuentaId, metodo, m, exento, tasa: o?.cuentaId == cuentaId ? o?.tasaAplicada : null);
     return Scaffold(
       appBar: AppBar(
         title: Text(o == null ? 'Nuevo egreso' : 'Editar egreso'),

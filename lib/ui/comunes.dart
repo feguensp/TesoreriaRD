@@ -26,6 +26,7 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
     context: context,
     builder: (c) => AlertDialog(
       title: Text(titulo),
+      scrollable: true,
       content: Text(texto),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),

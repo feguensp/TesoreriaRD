@@ -114,32 +114,54 @@ class Calculo {
     return null;
   }
 
+  void fijarReglas() {
+    for (final i in libro.ingresos) {
+      i.regla ??= Concepto.fromJson(concepto(i.conceptoId)!.toJson());
+    }
+    for (final e in libro.egresos) {
+      e.tasaAplicada ??= cuenta(e.cuentaId)?.esBanco == true ? libro.tasaImpuesto : 0;
+    }
+  }
+
   Reparto reparto(Ingreso i) {
-    final c = concepto(i.conceptoId);
+    final c = i.regla ?? concepto(i.conceptoId);
     if (c == null) return Reparto(0, 0, 0, i.monto);
-    final campo = (i.monto * c.campo).round();
-    final mundial = (i.monto * c.mundial).round();
-    final radio = (i.monto * c.radio).round();
-    return Reparto(campo, mundial, radio, i.monto - campo - mundial - radio);
+    final exactos = [i.monto * c.campo, i.monto * c.mundial, i.monto * c.radio];
+    final partes = exactos.map((v) => v.round()).toList();
+    var local = i.monto - partes.reduce((a,b) => a+b);
+    // Mantener los resultados del Excel salvo si los redondeos exceden el ingreso.
+    if (local < 0) {
+      if (c.campo + c.mundial + c.radio > 1.000000001) {
+        throw StateError('Distribución superior al 100 %: ${c.nombre}');
+      }
+      var mayor = 0;
+      for (var k = 1; k < partes.length; k++) {
+        if (partes[k] - exactos[k] >= partes[mayor] - exactos[mayor]) mayor = k;
+      }
+      partes[mayor] += local;
+      local = 0;
+    }
+    return Reparto(partes[0], partes[1], partes[2], local);
   }
 
   /// Departamento al que va la parte local ('' = se distribuye por porcentaje).
   String deptoDeIngreso(Ingreso i) {
-    final id = i.deptoId.isNotEmpty ? i.deptoId : (concepto(i.conceptoId)?.deptoId ?? '');
+    final id = i.deptoId.isNotEmpty ? i.deptoId : (i.regla?.deptoId ?? concepto(i.conceptoId)?.deptoId ?? '');
     return libro.departamentos.any((d) => d.id == id) ? id : '';
   }
 
   bool esRemesa(Egreso e) => e.categoriaId == idRemesa;
 
-  int impuestoDe(String cuentaId, String metodo, int monto, bool exento) {
+  int impuestoDe(String cuentaId, String metodo, int monto, bool exento, {double? tasa}) {
     if (exento) return 0;
     if (metodo != 'Cheque' && metodo != 'Transferencia') return 0;
+    if (tasa != null) return (monto * tasa).round();
     final c = cuenta(cuentaId);
     if (c == null || !c.esBanco) return 0;
     return (monto * libro.tasaImpuesto).round();
   }
 
-  int impuesto(Egreso e) => impuestoDe(e.cuentaId, e.metodo, e.monto, e.exento);
+  int impuesto(Egreso e) => impuestoDe(e.cuentaId, e.metodo, e.monto, e.exento, tasa: e.tasaAplicada);
   int total(Egreso e) => e.monto + impuesto(e);
 
   String deptoDeEgreso(Egreso e) =>
@@ -326,9 +348,15 @@ class Calculo {
     return r;
   }
 
+  List<Partida> marcadas(String cuentaId) => _partidas(cuentaId, 12, (b) => b != null);
+
   List<Partida> enTransito(String cuentaId, int mes) {
     final corte = DateTime(libro.anio, mes + 1, 0);
     bool pendienteBanco(DateTime? b) => b == null || b.isAfter(corte);
+    return _partidas(cuentaId, mes, pendienteBanco);
+  }
+
+  List<Partida> _partidas(String cuentaId, int mes, bool Function(DateTime?) pendienteBanco) {
     final lista = <Partida>[];
     for (final t in libro.transito) {
       if (t.cuentaId == cuentaId && pendienteBanco(t.fechaBanco)) {
@@ -407,6 +435,7 @@ class Calculo {
     nuevo.trasladosCuenta = [];
     nuevo.extractos = [];
     nuevo.conteos = [];
+    nuevo.transito = [];
     trasladarSaldos(nuevo);
     return nuevo;
   }
@@ -433,7 +462,7 @@ class Calculo {
             cuentaId: c.id,
             monto: p.monto,
             descripcion: p.descripcion,
-            fechaBanco: yaMarcadas[p.id] ?? p.fechaBanco));
+            fechaBanco: yaMarcadas.containsKey(p.id) ? yaMarcadas[p.id] : p.fechaBanco));
       }
     }
     destino.transito = arrastre;

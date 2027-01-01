@@ -77,7 +77,12 @@ cumplan la misma igualdad.
 
 ## Seguridad y privacidad
 
-- El respaldo no está cifrado y contiene nombres y montos.
+- El archivo local y las copias internas siguen en JSON sin cifrar. El formato v2 conserva
+  el identificador del sobre y las reglas aplicadas a ingresos y egresos. Al leer v1 se toman
+  las reglas disponibles en el libro y se mantienen separadas las líneas sin identificador.
+- La exportación v2 envuelve el JSON en un archivo con sal aleatoria de 16 bytes y una caja
+  AES-256-GCM (nonce de 12 bytes, contenido cifrado y etiqueta de 16 bytes). La clave se deriva
+  con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. La app no guarda la contraseña.
 - La app no tiene bloqueo con PIN o huella.
 - Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
   defecto). **Decisión pendiente:** dejarlo como segunda copia o desactivarlo.

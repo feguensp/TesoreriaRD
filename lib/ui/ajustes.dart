@@ -76,7 +76,7 @@ class _FormIglesiaState extends State<FormIglesia> {
           FilledButton(
             onPressed: () async {
               final t = double.tryParse(tasa.text.trim().replaceAll(',', '.'));
-              if (t == null || t < 0 || t > 10) {
+              if (t == null || !t.isFinite || t < 0 || t > 10) {
                 aviso(context, 'Revise el porcentaje del impuesto');
                 return;
               }
@@ -257,7 +257,7 @@ class _FormConfigState extends State<FormConfig> {
             suma += d.porcentaje;
           }
         }
-        if (pc < 0 || suma > 1.000001) {
+        if (!pc.isFinite || pc < 0 || suma > 1.000001) {
           return 'Los porcentajes sumarían ${pct(suma)}; no pueden pasar de 100%';
         }
         final x = Departamento(
@@ -271,7 +271,7 @@ class _FormConfigState extends State<FormConfig> {
         _poner(l.departamentos, x, (d) => d.id == id);
       case Tipo.conceptos:
         final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
-        if (a < 0 || b < 0 || c < 0 || a + b + c > 1.000001) {
+        if (a < 0 || b < 0 || c < 0 || !(a+b+c).isFinite || a + b + c > 1.000000001) {
           return 'La suma de los porcentajes no puede pasar de 100%';
         }
         final x = Concepto(
@@ -295,14 +295,10 @@ class _FormConfigState extends State<FormConfig> {
   bool _enUso(String id) {
     final l = almacen.libro;
     return switch (widget.tipo) {
-      Tipo.cuentas => l.cuentas.length <= 1 ||
-          l.ingresos.any((x) => x.cuentaId == id) ||
-          l.egresos.any((x) => x.cuentaId == id) ||
-          l.transito.any((x) => x.cuentaId == id) ||
-          l.trasladosCuenta.any((x) => x.desdeId == id || x.haciaId == id),
+      Tipo.cuentas => l.cuentaEnUso(id),
       Tipo.departamentos => id == idGastosGenerales ||
           l.departamentos.length <= 2 ||
-          l.ingresos.any((x) => x.deptoId == id) ||
+          l.ingresos.any((x) => x.deptoId == id || x.regla?.deptoId == id) ||
           l.egresos.any((x) => x.deptoId == id) ||
           l.conceptos.any((x) => x.deptoId == id) ||
           l.trasladosDepto.any((x) => x.desdeId == id || x.haciaId == id) ||
@@ -452,11 +448,38 @@ class PantallaAnios extends StatelessWidget {
               if (anterior != null)
                 OutlinedButton(
                   onPressed: () async {
-                    final si = await confirmar(context, 'Actualizar saldos',
-                        'Reemplaza los saldos iniciales de ${d.activo} con el cierre de ${anterior.anio}.',
-                        boton: 'Actualizar');
-                    if (!si) return;
-                    await almacen.cambiar(() => Calculo(anterior).trasladarSaldos(d.libro));
+                    final actual = d.libro;
+                    final propuesta = Libro.fromJson(actual.toJson());
+                    Calculo(anterior).trasladarSaldos(propuesta);
+                    try {
+                      propuesta.validarReferencias();
+                    } on FormatException catch (e) {
+                      aviso(context, e.message);
+                      return;
+                    }
+                    final cambios = <String>[];
+                    void comparar(String nombre, int antes, int despues) {
+                      if (antes != despues) cambios.add('$nombre: ${rd(antes)} → ${rd(despues)}');
+                    }
+                    comparar('Remesa pendiente',actual.pendienteAnterior,propuesta.pendienteAnterior);
+                    for (final (i,c) in actual.cuentas.indexed) {
+                      comparar('Cuenta · ${c.nombre}', c.inicial, propuesta.cuentas[i].inicial);
+                    }
+                    for (final (i,f) in actual.departamentos.indexed) {
+                      comparar('Departamento · ${f.nombre}', f.inicial, propuesta.departamentos[i].inicial);
+                    }
+                    String detalle(Transito t) => '${t.cuentaId} · ${t.descripcion} · ${rd(t.monto)} · ${fechaCorta(t.fecha)} · ${t.fechaBanco == null ? "pendiente" : fechaCorta(t.fechaBanco!)}';
+                    final antes = {for(final t in actual.transito)t.id:detalle(t)};
+                    final despues = {for(final t in propuesta.transito)t.id:detalle(t)};
+                    for (final id in {...antes.keys,...despues.keys}) {
+                      if(antes[id]!=despues[id]) cambios.add('Tránsito $id: ${antes[id] ?? "—"} → ${despues[id] ?? "—"}');
+                    }
+                    if (cambios.isEmpty) {
+                      aviso(context,'Los saldos ya están actualizados');
+                      return;
+                    }
+                    final si = await confirmar(context,'Actualizar saldos de ${actual.anio}',cambios.join('\n\n'),boton:'Actualizar');
+                    if (si) await almacen.cambiar(() => d.libros[actual.anio] = propuesta);
                   },
                   child: Text('Actualizar saldos iniciales desde ${anterior.anio}'),
                 ),

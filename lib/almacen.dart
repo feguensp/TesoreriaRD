@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'contabilidad.dart';
 import 'modelos.dart';
 
 /// Una copia interna que se puede leer.
@@ -74,42 +75,62 @@ class Almacen extends ChangeNotifier {
   }
 
   /// Aplica un cambio, refresca la pantalla y guarda.
-  Future<void> cambiar(void Function() accion) {
+  Future<void> cambiar(void Function() accion) => _encolar(() async {
     accion();
     notifyListeners();
-    return guardar();
+    await _guardarActual();
+  });
+
+  // La cola continúa incluso después de un error de escritura.
+  Future<void> _encolar(Future<void> Function() tarea) {
+    final resultado = _cola.then((_) => tarea());
+    _cola = resultado.catchError((Object _) {});
+    return resultado;
   }
 
-  Future<void> guardar() {
+  Future<void> _guardarActual() async {
     final texto = jsonEncode(_envoltura());
-    _cola = _cola.then((_) => _escribir(texto));
-    return _cola;
-  }
-
-  Future<void> _escribir(String texto) async {
     try {
-      final tmp = File('${_archivo.path}.tmp');
-      await tmp.writeAsString(texto, flush: true);
-      if (await _archivo.exists()) {
-        await _archivo.copy('${_archivo.path}.bak');
-      }
-      await tmp.rename(_archivo.path);
-      if (errorGuardado != null) {
-        errorGuardado = null;
-        notifyListeners();
-      }
+      await _escribir(texto);
+      errorGuardado = null;
     } catch (e) {
       errorGuardado = 'No se pudo guardar: $e';
-      notifyListeners();
     }
+    notifyListeners();
   }
 
-  Map<String, dynamic> _envoltura() => {
-        'app': 'tesoreria_acd',
-        'version': 1,
-        'creado': DateTime.now().toIso8601String(),
-        'datos': datos.toJson(),
-      };
+  Future<void> guardarSobre(List<Ingreso> nuevos, {Set<String> reemplazar = const {}}) =>
+      _encolar(() async {
+        final copia = Datos.fromJson(datos.toJson());
+        final ingresos = copia.libro.ingresos;
+        ingresos.removeWhere((i) => reemplazar.contains(i.id));
+        ingresos.addAll(nuevos);
+        copia.libro.validarReferencias();
+        Calculo(copia.libro).fijarReglas();
+        await _escribir(jsonEncode(_envoltura(copia)));
+        libro.ingresos = ingresos;
+        errorGuardado = null;
+        notifyListeners();
+      });
+
+  Future<void> _escribir(String texto, {bool restaurando = false}) async {
+    final tmp = File('${_archivo.path}.tmp');
+    await tmp.writeAsString(texto, flush: true);
+    if (await _archivo.exists()) {
+      final sufijo = restaurando && !listo
+          ? 'danado_${DateTime.now().millisecondsSinceEpoch}'
+          : 'bak';
+      await _archivo.copy('${_archivo.path}.$sufijo');
+    }
+    await tmp.rename(_archivo.path);
+  }
+
+  Map<String, dynamic> _envoltura([Datos? origen]) => {
+    'app': 'tesoreria_acd',
+    'version': 2,
+    'creado': DateTime.now().toIso8601String(),
+    'datos': (origen ?? datos).toJson(),
+  };
 
   Uint8List bytesRespaldo() => Uint8List.fromList(utf8.encode(jsonEncode(_envoltura())));
 
@@ -121,26 +142,34 @@ class Almacen extends ChangeNotifier {
     if (j is! Map || j['app'] != 'tesoreria_acd' || j['datos'] is! Map) {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
-    if (j['version'] != 1) {
+    if (j['version'] != 1 && j['version'] != 2) {
       throw const FormatException('El respaldo es de una versión más nueva de la app.');
     }
-    return Datos.fromJson(Map<String, dynamic>.from(j['datos'] as Map));
+    final datos = Datos.fromJson(Map<String, dynamic>.from(j['datos'] as Map));
+    for (final libro in datos.libros.values) {
+      libro.validarReferencias();
+      Calculo(libro).fijarReglas();
+    }
+    return datos;
   }
 
-  Future<void> restaurar(Datos nuevos) async {
+  Future<void> restaurar(Datos nuevos) => _encolar(() async {
+    final texto = jsonEncode(_envoltura(nuevos));
+    final validado = leerRespaldo(utf8.encode(texto));
     if (listo) {
-      await _copia('antes_de_restaurar');
-    } else if (await _archivo.exists()) {
-      // Conserva el archivo dañado por si se puede rescatar algo.
-      await _archivo.rename('${_archivo.path}.danado_${DateTime.now().millisecondsSinceEpoch}');
+      await _copias.create(recursive: true);
+      await File(
+        '${_copias.path}/antes_de_restaurar.json',
+      ).writeAsBytes(bytesRespaldo(), flush: true);
     }
-    datos = nuevos;
+    await _escribir(texto, restaurando: true);
+    datos = validado;
     listo = true;
     errorCarga = null;
+    errorGuardado = null;
     _ajustarMes();
     notifyListeners();
-    await guardar();
-  }
+  });
 
   Future<void> marcarRespaldo() => cambiar(() => datos.ultimoRespaldo = DateTime.now());
 
