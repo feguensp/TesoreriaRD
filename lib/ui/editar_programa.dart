@@ -262,7 +262,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
           fecha('inicio', tr('Primera fecha')),
           lista('frecuencia', tr('Repetición'), frecuencias.keys),
           if (frecuencia.startsWith('Cada N'))
-            Campo(tr('Intervalo (N)'), controles['intervalo']!, numero: true),
+            Campo(tr('Intervalo (N)'), controles['intervalo']!, teclado: TextInputType.number),
           if (mensual) ...[
             lista('regla', tr('Día del mes'), reglas),
             if (reglas.indexOf(p['regla']) >= 2)

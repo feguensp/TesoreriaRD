@@ -399,7 +399,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       Campo(tr('Nombre de la iglesia local'), iglesia),
       Pareja(
         Campo(tr('Distrito'), distrito),
-        Campo(tr('Zona'), zona, numero: true, nota: tr('De 1 a 99')),
+        Campo(tr('Zona'), zona, teclado: TextInputType.number, nota: tr('De 1 a 99')),
         flexUno: 2,
       ),
       Campo(tr('Campo (asociación o misión)'), asociacion),

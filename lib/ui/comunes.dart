@@ -379,10 +379,12 @@ const _tecladoNumerico = TextInputType.numberWithOptions(decimal: true, signed: 
 
 class Campo extends StatelessWidget {
   const Campo(this.etiqueta, this.control,
-      {super.key, this.numero = false, this.alCambiar, this.nota, this.enfocar = false});
+      {super.key, this.numero = false, this.teclado, this.alCambiar, this.nota, this.enfocar = false});
   final String etiqueta;
   final TextEditingController control;
   final bool numero;
+  /// Otro teclado, como el de teléfono o el de solo dígitos.
+  final TextInputType? teclado;
   final ValueChanged<String>? alCambiar;
   final String? nota;
   final bool enfocar;
@@ -394,7 +396,7 @@ class Campo extends StatelessWidget {
       controller: control,
       autofocus: enfocar,
       style: Theme.of(context).textTheme.bodyLarge,
-      keyboardType: numero ? _tecladoNumerico : TextInputType.text,
+      keyboardType: teclado ?? (numero ? _tecladoNumerico : TextInputType.text),
       textCapitalization: TextCapitalization.sentences,
       onChanged: alCambiar,
     ),

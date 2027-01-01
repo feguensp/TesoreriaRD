@@ -735,7 +735,12 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
           ),
           Titulo(tr('Comprobantes')),
           Pareja(
-            Campo(metodo == 'Cheque' ? tr('Cheque No.') : tr('Comprobante No.'), comprobante),
+            Campo(
+              metodo == 'Cheque' ? tr('Cheque No.') : tr('Comprobante No.'),
+              comprobante,
+              // Otros comprobantes pueden llevar letras.
+              teclado: metodo == 'Cheque' ? TextInputType.number : null,
+            ),
             Campo(tr('NCF o factura'), ncf),
           ),
           Pareja(

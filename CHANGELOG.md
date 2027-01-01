@@ -7,6 +7,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- El teléfono se escribe con el teclado de marcar. La zona, el intervalo y el número de cheque, con el de números.
 - El sobre nuevo trae puestos solo Diezmo y Ofrenda. El orden de los demás conceptos se cambia en **Iglesia > Reglas del libro > Conceptos de ingreso**.
 - Guía de bienvenida al instalar: iglesia, firmas, reparto, departamentos y saldos. Se puede saltar o importar un respaldo.
 - En la guía se agregan, cambian o quitan cuentas y departamentos. Banreservas y la Asociación Fiduciaria Dominicana de los Adventistas se agregan con un toque, también en **Iglesia > Reglas del libro > Cuentas**.
