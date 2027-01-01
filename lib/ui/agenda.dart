@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import '../agenda.dart';
 import '../almacen.dart';
 import '../avisos_android.dart';
@@ -224,16 +223,10 @@ class _Agenda extends State<PantallaAgenda> {
       if (v == null) return;
       nota = v['Nota']!;
       if (v['Adjuntar soporte'] == 'si') {
-        final f = await FilePicker.pickFile();
-        if (f == null) return;
-        final bytes = await f.readAsBytes();
-        exigir(bytes.isNotEmpty && bytes.length <= 3000000, 'Máximo 3 MB por soporte');
-        exigir(
-          RegExp(r'\.(pdf|jpe?g|png)$', caseSensitive: false).hasMatch(f.name),
-          'Use un PDF, JPG o PNG',
-        );
-        archivo = f.name.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-        evidencia = base64Encode(bytes);
+        final soporte = await elegirSoporte();
+        if (soporte == null) return;
+        archivo = soporte.nombre;
+        evidencia = base64Encode(soporte.bytes);
       }
     } else if (opcion == 'Posponer') {
       nueva = await fechaAgenda(context, mover(c.vence.isAfter(hoy) ? c.vence : hoy, 1));

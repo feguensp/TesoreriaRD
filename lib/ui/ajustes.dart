@@ -4,6 +4,7 @@ import '../almacen.dart';
 import '../agenda.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../gestion.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'configuracion.dart';
@@ -52,7 +53,7 @@ class FormIglesia extends StatefulWidget {
   State<FormIglesia> createState() => _FormIglesiaState();
 }
 
-class _FormIglesiaState extends State<FormIglesia> {
+class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez {
   final iglesia = TextEditingController(text: almacen.datos.iglesia);
   final distrito = TextEditingController(text: almacen.datos.distrito);
   final asociacion = TextEditingController(text: almacen.datos.asociacion);
@@ -92,7 +93,7 @@ class _FormIglesiaState extends State<FormIglesia> {
                 aviso(context, avisoMonto);
                 return;
               }
-              await almacen.cambiar(() {
+              await guardarYCerrar(() {
                 final d = almacen.datos;
                 d.iglesia = iglesia.text.trim();
                 d.distrito = distrito.text.trim();
@@ -101,7 +102,6 @@ class _FormIglesiaState extends State<FormIglesia> {
                 d.libro.tasaImpuesto = t / 100;
                 d.libro.pendienteAnterior = leerMonto(pendiente.text) ?? 0;
               });
-              if (context.mounted) Navigator.pop(context);
             },
             child: const Text('Guardar'),
           ),
@@ -185,7 +185,7 @@ class FormConfig extends StatefulWidget {
   State<FormConfig> createState() => _FormConfigState();
 }
 
-class _FormConfigState extends State<FormConfig> {
+class _FormConfigState extends State<FormConfig> with GuardarUnaVez {
   final nombre = TextEditingController();
   final inicial = TextEditingController(text: '0.00');
   final director = TextEditingController();
@@ -242,16 +242,22 @@ class _FormConfigState extends State<FormConfig> {
     super.dispose();
   }
 
-  double _fraccion(TextEditingController c) =>
-      (double.tryParse(c.text.trim().replaceAll(',', '.').replaceAll('%', '')) ?? 0) / 100;
+  /// Un texto que no es un número se rechaza: leerlo como 0 cambiaría el reparto sin avisar.
+  double _fraccion(TextEditingController c) {
+    final texto = c.text.trim().replaceAll(',', '.').replaceAll('%', '').trim();
+    final valor = texto.isEmpty ? 0.0 : double.tryParse(texto);
+    if (valor == null || !valor.isFinite) throw StateError('Porcentaje no válido: ${c.text}');
+    return valor / 100;
+  }
 
-  /// Devuelve un mensaje de error o null si se guardó.
-  String? _aplicar() {
+  /// Lanza StateError con el motivo si los datos no son válidos.
+  void _aplicar() {
     final l = almacen.libro;
     final id = widget.id ?? nuevoId();
     final n = nombre.text.trim();
-    if (n.isEmpty) return 'Escriba el nombre';
-    if (!montoValido(inicial.text) || !montoValido(partida.text)) return avisoMonto;
+    exigir(n.isNotEmpty, 'Escriba el nombre');
+    exigir(montoValido(inicial.text) && montoValido(partida.text), avisoMonto);
+    exigir((leerMonto(partida.text) ?? 0) >= 0, 'La partida no puede ser negativa');
     switch (widget.tipo) {
       case Tipo.cuentas:
         final x = Cuenta(
@@ -265,9 +271,8 @@ class _FormConfigState extends State<FormConfig> {
             suma += d.porcentaje;
           }
         }
-        if (!pc.isFinite || pc < 0 || suma > 1.000001) {
-          return 'Los porcentajes sumarían ${pct(suma)}; no pueden pasar de 100%';
-        }
+        exigir(pc >= 0 && suma <= 1.000001,
+            'Los porcentajes sumarían ${pct(suma)}; no pueden pasar de 100%');
         final x = Departamento(
             id: id,
             nombre: n,
@@ -279,16 +284,14 @@ class _FormConfigState extends State<FormConfig> {
         _poner(l.departamentos, x, (d) => d.id == id);
       case Tipo.conceptos:
         final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
-        if (a < 0 || b < 0 || c < 0 || !(a+b+c).isFinite || a + b + c > 1.000000001) {
-          return 'La suma de los porcentajes no puede pasar de 100%';
-        }
+        exigir(a >= 0 && b >= 0 && c >= 0 && a + b + c <= 1.000000001,
+            'La suma de los porcentajes no puede pasar de 100%');
         final x = Concepto(
             id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId);
         _poner(l.conceptos, x, (k) => k.id == id);
       case Tipo.categorias:
         _poner(l.categorias, Categoria(id: id, nombre: n), (k) => k.id == id);
     }
-    return null;
   }
 
   void _poner<T>(List<T> lista, T nuevo, bool Function(T) es) {
@@ -334,7 +337,7 @@ class _FormConfigState extends State<FormConfig> {
     final si = await confirmar(context, 'Eliminar', '¿Eliminar "${nombre.text}"?');
     if (!si || !mounted) return;
     final l = almacen.libro;
-    await almacen.cambiar(() {
+    await guardarYCerrar(() {
       switch (widget.tipo) {
         case Tipo.cuentas:
           l.cuentas.removeWhere((x) => x.id == id);
@@ -346,7 +349,6 @@ class _FormConfigState extends State<FormConfig> {
           l.categorias.removeWhere((x) => x.id == id);
       }
     });
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -401,20 +403,14 @@ class _FormConfigState extends State<FormConfig> {
                 opciones: {'': 'Distribuir por porcentaje', ...opcionesDeptos(almacen.libro)},
                 alCambiar: (v) => setState(() => deptoId = v)),
           ],
-          const Text('Los cambios de porcentaje recalculan todo el año activo.'),
+          if (t == Tipo.departamentos)
+            const Text('Los cambios de porcentaje recalculan todo el año activo.'),
+          if (t == Tipo.conceptos)
+            const Text(
+                'Se aplican a los ingresos nuevos. Los ya registrados conservan su distribución.'),
           const SizedBox(height: 12),
           FilledButton(
-            onPressed: () async {
-              String? error;
-              await almacen.cambiar(() => error = _aplicar());
-              if (!context.mounted) return;
-              final mensaje = error;
-              if (mensaje != null) {
-                aviso(context, mensaje);
-              } else {
-                Navigator.pop(context);
-              }
-            },
+            onPressed: () => guardarYCerrar(_aplicar),
             child: const Text('Guardar'),
           ),
         ],
@@ -444,15 +440,15 @@ class PantallaAnios extends StatelessWidget {
                 ListTile(
                   title: Text('Año $a'),
                   trailing: a == d.activo ? const Icon(Icons.check) : null,
-                  onTap: () => almacen.cambiar(() => d.activo = a),
+                  onTap: () => guardarCambio(context, () => d.activo = a),
                 ),
               FilledButton(
                 onPressed: () async {
                   final si = await confirmar(context, 'Abrir ${ultimo + 1}',
                       'Se crea el año ${ultimo + 1} con los saldos de cierre de $ultimo.',
                       boton: 'Crear');
-                  if (!si) return;
-                  await almacen.cambiar(() {
+                  if (!si || !context.mounted) return;
+                  await guardarCambio(context, () {
                     final nuevo = Calculo(d.libros[ultimo]!).libroSiguiente();
                     d.libros[nuevo.anio] = nuevo;
                     d.activo = nuevo.anio;
@@ -495,7 +491,7 @@ class PantallaAnios extends StatelessWidget {
                       return;
                     }
                     final si = await confirmar(context,'Actualizar saldos de ${actual.anio}',cambios.join('\n\n'),boton:'Actualizar');
-                    if (si) await almacen.cambiar(() => d.libros[actual.anio] = propuesta);
+                    if (si && context.mounted) await guardarCambio(context, () => d.libros[actual.anio] = propuesta);
                   },
                   child: Text('Actualizar saldos iniciales desde ${anterior.anio}'),
                 ),

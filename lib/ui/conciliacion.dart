@@ -46,7 +46,8 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
     }
     final mes = almacen.mes;
     final l = almacen.libro;
-    await almacen.cambiar(() {
+    if (!mounted) return;
+    await guardarCambio(context, () {
       l.extractos.removeWhere((x) => x.cuentaId == cuentaId && x.mes == mes);
       l.extractos.add(Extracto(
           cuentaId: cuentaId,
@@ -121,7 +122,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                   trailing: Text(rd(p.monto)),
                   onTap: () async {
                     final f = await elegirFecha(context, p.fecha, permiteSiguiente: true);
-                    if (f != null) await almacen.cambiar(() => p.marcar(f));
+                    if (f != null && context.mounted) await guardarCambio(context, () => p.marcar(f));
                   },
                 ),
               ExpansionTile(
@@ -135,8 +136,9 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                         tooltip: 'Quitar fecha bancaria',
                         icon: const Icon(Icons.undo),
                         onPressed: () async {
-                          if (await confirmar(context, 'Quitar fecha bancaria', p.descripcion, boton: 'Desmarcar')) {
-                            await almacen.cambiar(() => p.marcar(null));
+                          if (await confirmar(context, 'Quitar fecha bancaria', p.descripcion, boton: 'Desmarcar') &&
+                              context.mounted) {
+                            await guardarCambio(context, () => p.marcar(null));
                           }
                         },
                       ),

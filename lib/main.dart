@@ -5,6 +5,7 @@ import 'almacen.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/ajustes.dart';
+import 'ui/comunes.dart';
 import 'ui/gestion_local.dart';
 import 'ui/departamentos.dart';
 import 'ui/informes.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   runApp(TesoreriaApp(tema: tema));
   almacen.addListener(avisosAndroid.actualizar);
   almacen.cargar();
+  limpiarTemporales();
 }
 
 class TesoreriaApp extends StatelessWidget {
@@ -65,6 +67,13 @@ class _InicioState extends State<Inicio> {
   void initState() {
     super.initState();
     _ciclo = AppLifecycleListener(
+      onHide: almacen.ocultar,
+      onShow: () {
+        // Las pantallas abiertas encima de Inicio no vuelven a comprobar el permiso.
+        if (almacen.reanudar() && mounted) {
+          Navigator.of(context).popUntil((ruta) => ruta.isFirst);
+        }
+      },
       onResume: () {
         avisosAndroid.actualizar();
         if (mounted) setState(() {});
@@ -109,9 +118,21 @@ class _InicioState extends State<Inicio> {
                     width: double.infinity,
                     color: Theme.of(context).colorScheme.errorContainer,
                     padding: const EdgeInsets.all(8),
-                    child: Text(
-                      error,
-                      style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            error,
+                            style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Descartar aviso',
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                          icon: const Icon(Icons.close),
+                          onPressed: almacen.descartarError,
+                        ),
+                      ],
                     ),
                   ),
                 ),

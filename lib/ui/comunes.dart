@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../almacen.dart';
 import '../formato.dart';
+import '../gestion.dart';
 import '../modelos.dart';
 
 const mimePdf = 'application/pdf';
@@ -18,6 +19,90 @@ const mimeJson = 'application/json';
 
 void aviso(BuildContext context, String texto) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+}
+
+/// Evita que dos toques seguidos registren dos veces y solo cierra el formulario si se guardó.
+mixin GuardarUnaVez<T extends StatefulWidget> on State<T> {
+  bool _guardando = false;
+
+  Future<void> guardarYCerrar(void Function() accion, {String motivo = ''}) async {
+    if (_guardando) return;
+    _guardando = true;
+    final guardado = await guardarCambio(context, accion, motivo: motivo);
+    // Tras guardar sigue bloqueado: la pantalla aún recibe toques mientras se cierra.
+    if (!guardado) {
+      _guardando = false;
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+}
+
+/// Guarda y, si falla, explica la causa en la pantalla actual.
+Future<bool> guardarCambio(BuildContext context, void Function() accion,
+    {String motivo = ''}) async {
+  final guardado = await almacen.cambiar(accion, motivo: motivo);
+  if (!guardado && context.mounted) aviso(context, almacen.errorGuardado ?? 'No se guardó');
+  return guardado;
+}
+
+const _carpetaEntregas = 'entregas';
+
+/// Nombre sin rutas: los identificadores pueden venir de un respaldo ajeno.
+String nombreSeguro(String nombre) {
+  final limpio = nombre
+      .replaceAll(RegExp(r'[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]'), '_')
+      .replaceAll(RegExp(r'^\.+'), '');
+  return limpio.isEmpty ? 'archivo' : limpio;
+}
+
+/// Borra informes y copias que quedaron en la caché de la app: contienen nombres y montos.
+Future<void> limpiarTemporales() async {
+  // En otros sistemas la carpeta temporal se comparte con otros programas.
+  if (!Platform.isAndroid) return;
+  try {
+    final dir = await getTemporaryDirectory();
+    for (final nombre in [_carpetaEntregas, 'share_plus']) {
+      final carpeta = Directory('${dir.path}/$nombre');
+      if (await carpeta.exists()) await carpeta.delete(recursive: true);
+    }
+    // Las versiones anteriores dejaban los archivos sueltos en la caché.
+    await for (final f in dir.list()) {
+      if (f is File && RegExp(r'\.(pdf|xlsx|csv|json|jpe?g|png)$').hasMatch(f.path.toLowerCase())) {
+        await f.delete();
+      }
+    }
+    await FilePicker.clearTemporaryFiles();
+  } catch (_) {
+    // Se reintenta al volver a abrir la app.
+  }
+}
+
+/// Lee un archivo elegido por el usuario y borra la copia temporal del selector.
+Future<({String nombre, Uint8List bytes})?> elegirArchivo({required int maximo}) async {
+  final f = await FilePicker.pickFile();
+  if (f == null) return null;
+  try {
+    final tamano = f.lengthSync() ?? await f.length();
+    exigir(tamano == null || tamano <= maximo, 'El archivo supera ${maximo ~/ 1000000} MB');
+    return (nombre: f.name, bytes: await f.readAsBytes());
+  } finally {
+    try {
+      await FilePicker.clearTemporaryFiles();
+    } catch (_) {}
+  }
+}
+
+/// PDF o imagen de hasta 3 MB.
+Future<({String nombre, Uint8List bytes})?> elegirSoporte() async {
+  final f = await elegirArchivo(maximo: 3000000);
+  if (f == null) return null;
+  exigir(f.bytes.isNotEmpty, 'El archivo está vacío');
+  exigir(
+    RegExp(r'\.(pdf|jpe?g|png)$', caseSensitive: false).hasMatch(f.nombre),
+    'Adjunte un PDF, JPG o PNG',
+  );
+  return (nombre: f.nombre.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_'), bytes: f.bytes);
 }
 
 Future<String?> pedirMotivo(BuildContext context){
@@ -49,6 +134,7 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
 /// Ofrece compartir o guardar un archivo. Devuelve true si se entregó.
 Future<bool> entregarArchivo(
     BuildContext context, String nombre, Uint8List bytes, String mime) async {
+  nombre = nombreSeguro(nombre);
   if (almacen.listo && !almacen.autorizado) {aviso(context,'Solo tesorería puede exportar archivos');return false;}
   final accion = await showModalBottomSheet<String>(
     context: context,
@@ -80,13 +166,19 @@ Future<bool> entregarArchivo(
       return true;
     }
     final dir = await getTemporaryDirectory();
-    final archivo = File('${dir.path}/$nombre');
-    await archivo.writeAsBytes(bytes, flush: true);
-    final resultado = await SharePlus.instance
-        .share(ShareParams(files: [XFile(archivo.path, mimeType: mime)], subject: nombre));
-    return resultado.status != ShareResultStatus.dismissed;
+    final archivo = File('${dir.path}/$_carpetaEntregas/$nombre');
+    await archivo.parent.create(recursive: true);
+    try {
+      await archivo.writeAsBytes(bytes, flush: true);
+      // share_plus comparte su propia copia, así que esta se puede borrar al volver.
+      final resultado = await SharePlus.instance
+          .share(ShareParams(files: [XFile(archivo.path, mimeType: mime)], subject: nombre));
+      return resultado.status != ShareResultStatus.dismissed;
+    } finally {
+      if (await archivo.exists()) await archivo.delete();
+    }
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo entregar el archivo: $e');
+    if (context.mounted) aviso(context, 'No se pudo entregar el archivo: ${mensajeError(e)}');
     return false;
   }
 }
@@ -97,7 +189,7 @@ Future<void> generarPdf(
     final bytes = await crear();
     if (context.mounted) await entregarArchivo(context, nombre, bytes, mimePdf);
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo generar el informe: $e');
+    if (context.mounted) aviso(context, 'No se pudo generar el informe: ${mensajeError(e)}');
   }
 }
 

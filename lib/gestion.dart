@@ -8,6 +8,13 @@ void exigir(bool ok, String mensaje) {
   if (!ok) throw StateError(mensaje);
 }
 
+/// Texto para el usuario, sin el prefijo técnico de la excepción.
+String mensajeError(Object e) => switch (e) {
+  StateError(:final message) => message,
+  FormatException(:final message) => message,
+  _ => '$e',
+};
+
 String periodoId(int anio, int mes) => '$anio-${mes.toString().padLeft(2, '0')}';
 String normal(String valor) => valor.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
@@ -461,6 +468,8 @@ void validarGestion(Datos datos) {
     if (!valido) throw const FormatException('Expediente incompleto o vínculo inválido');
   }
 
+  bool esFecha(Object? v) => v is String && DateTime.tryParse(v) != null;
+
   for (final r in datos.registros) {
     comprobar(
       tipos.contains(r['tipo']) &&
@@ -513,7 +522,33 @@ void validarGestion(Datos datos) {
               fechaIso(DateTime.parse(r['inicio'])) == r['inicio'],
         );
       case 'Cierre':
-        comprobar(r['cerrado'] is bool && r['periodo'] is String && r['informe'] is String);
+        comprobar(
+          r['cerrado'] is bool &&
+              RegExp(r'^\d{4}-(0[1-9]|1[0-2])$').hasMatch('${r['periodo']}') &&
+              r['informe'] is String,
+        );
+      // Estos campos se leen al dibujar el Tablero: un valor inválido impediría abrir la app.
+      case 'Serie':
+        comprobar(r['plan'] is String && r['pausa'] is bool && esFecha(r['desde']));
+      case 'Actividad':
+        comprobar(
+          r['clave'] is String &&
+              r['plan'] is String &&
+              r['titulo'] is String &&
+              r['estado'] is String &&
+              r['monto'] is int &&
+              esFecha(r['vence']),
+        );
+      case 'Presupuesto':
+        comprobar(r['depto'] is String && r['monto'] is int);
+      case 'Avisos':
+        for (final k in ['activo', 'sonido', 'resumen', 'Tarea', 'Ingreso', 'Egreso']) {
+          comprobar(r[k] is bool?);
+        }
+        for (final k in ['silencio', 'despertar']) {
+          final hora = r[k];
+          comprobar(hora == null || hora is int && hora >= 0 && hora < 24);
+        }
     }
   }
   comprobar(perfiles.isEmpty || datos.tipo('Perfil').any((r) => r['rol'] == 'Tesorería'));

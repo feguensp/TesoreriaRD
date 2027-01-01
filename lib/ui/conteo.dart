@@ -78,6 +78,7 @@ class FormConteo extends StatefulWidget {
 }
 
 class _FormConteoState extends State<FormConteo> {
+  bool _guardando = false;
   late DateTime fecha;
   final cantidades = <int, TextEditingController>{};
   final culto = TextEditingController();
@@ -128,7 +129,7 @@ class _FormConteoState extends State<FormConteo> {
     return false;
   }
 
-  Future<void> _guardar(Conteo c) => almacen.cambiar(() {
+  Future<bool> _guardar(Conteo c) => guardarCambio(context, () {
     almacen.libro.conteos.removeWhere((x) => x.id == c.id);
     almacen.libro.conteos.add(c);
   });
@@ -162,11 +163,12 @@ class _FormConteoState extends State<FormConteo> {
                 if (!si || !context.mounted) return;
                 final motivo = await pedirMotivo(context);
                 if (motivo == null || !context.mounted) return;
-                await almacen.cambiar(
+                final borrado = await guardarCambio(
+                  context,
                   () => almacen.libro.conteos.removeWhere((x) => x.id == o.id),
                   motivo: motivo,
                 );
-                if (context.mounted) Navigator.pop(context);
+                if (borrado && context.mounted) Navigator.pop(context);
               },
             ),
         ],
@@ -207,15 +209,18 @@ class _FormConteoState extends State<FormConteo> {
           ]),
           FilledButton(
             onPressed: () async {
-              if (!_montosValidos()) return;
+              if (_guardando || !_montosValidos()) return;
+              _guardando = true;
               try {
                 if (widget.auxiliar) {
                   await almacen.registrarConteo(_leer(), culto.text);
-                } else {
-                  await _guardar(_leer());
+                } else if (!await _guardar(_leer())) {
+                  _guardando = false;
+                  return;
                 }
               } catch (e) {
-                if (context.mounted) aviso(context, '$e');
+                _guardando = false;
+                if (context.mounted) aviso(context, mensajeError(e));
                 return;
               }
               if (context.mounted) Navigator.pop(context);

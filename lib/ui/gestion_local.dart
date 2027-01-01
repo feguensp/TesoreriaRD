@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import '../almacen.dart';
 import '../agenda.dart';
 import 'agenda.dart';
@@ -129,7 +128,7 @@ Future<void> intentar(BuildContext context, Future<void> Function() tarea) async
     await tarea();
   } catch (e) {
     if (context.mounted)
-      aviso(context, e is StateError ? e.message : 'No se completó la operación: $e');
+      aviso(context, mensajeError(e));
   }
 }
 
@@ -649,14 +648,8 @@ class _GestionLocalState extends State<GestionLocal> {
         boton: 'Adjuntar soporte',
       );
       if (v == null) return;
-      final f = await FilePicker.pickFile();
-      if (f == null) return;
-      final bytes = await f.readAsBytes();
-      final nombre = f.name.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_');
-      exigir(
-        RegExp(r'\.(pdf|jpe?g|png)$', caseSensitive: false).hasMatch(nombre),
-        'Adjunte un PDF, JPG o PNG',
-      );
+      final soporte = await elegirSoporte();
+      if (soporte == null) return;
       await almacen.operar(
         (x, u) => x.solicitar(
           u,
@@ -664,8 +657,8 @@ class _GestionLocalState extends State<GestionLocal> {
           leerMonto(v['Monto']!)!,
           v['Beneficiario']!,
           v['Descripción']!,
-          nombre,
-          bytes,
+          soporte.nombre,
+          soporte.bytes,
         ),
       );
     }),

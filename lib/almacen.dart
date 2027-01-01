@@ -89,6 +89,30 @@ class Almacen extends ChangeNotifier {
 
   void salir() {
     _sesion = null;
+    _oculta = null;
+    notifyListeners();
+  }
+
+  /// Tiempo fuera de la app tras el cual se vuelve a pedir la clave del perfil.
+  static const esperaSesion = Duration(minutes: 5);
+  DateTime? _oculta;
+
+  void ocultar([DateTime? ahora]) => _oculta = ahora ?? DateTime.now();
+
+  /// Cierra la sesión si la app estuvo oculta demasiado tiempo. Devuelve true si la cerró.
+  bool reanudar([DateTime? ahora]) {
+    final desde = _oculta;
+    _oculta = null;
+    if (_sesion == null || desde == null) return false;
+    final fuera = (ahora ?? DateTime.now()).difference(desde);
+    // Negativo: se atrasó el reloj mientras la app estaba oculta.
+    if (!fuera.isNegative && fuera < esperaSesion) return false;
+    salir();
+    return true;
+  }
+
+  void descartarError() {
+    errorGuardado = null;
     notifyListeners();
   }
 
@@ -215,24 +239,27 @@ class Almacen extends ChangeNotifier {
   }
 
   // Los formularios anteriores conservan referencias al libro abierto.
-  Future<void> cambiar(void Function() accion, {String motivo = ''}) => _encolar(() async {
+  /// Devuelve false si no se guardó; el motivo queda en [errorGuardado].
+  Future<bool> cambiar(void Function() accion, {String motivo = ''}) => _encolar(() async {
     final antes = Datos.fromJson(datos.toJson());
     final autor = usuario;
     try {
       exigir(autorizado, 'Solo tesorería puede realizar esta operación');
       accion();
       await _confirmar(antes, datos, autor, motivo);
+      return true;
     } catch (e) {
       datos = antes;
-      errorGuardado = 'No se guardó: $e';
+      errorGuardado = 'No se guardó: ${mensajeError(e)}';
       notifyListeners();
+      return false;
     }
   });
 
   // La cola continúa incluso después de un error de escritura.
-  Future<void> _encolar(Future<void> Function() tarea) {
+  Future<T> _encolar<T>(Future<T> Function() tarea) {
     final resultado = _cola.then((_) => tarea());
-    _cola = resultado.catchError((Object _) {});
+    _cola = resultado.then<void>((_) {}, onError: (Object _) {});
     return resultado;
   }
 

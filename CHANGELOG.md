@@ -37,7 +37,19 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Icono y mockups en `images/`.
 - Script `dev.ps1` con las tareas de desarrollo.
 
+### Seguridad
+
+- La sesión de un perfil se cierra tras cinco minutos con la app en segundo plano.
+- Los informes y respaldos compartidos ya no quedan en la caché del teléfono.
+- Se rechazan los respaldos con registros de agenda, presupuesto o cierre malformados.
+- La clave de firma solo llega al paso de GitHub que la usa. Las acciones se fijan por commit.
+
 ### Corregido
+
+- Dos toques seguidos en Guardar registraban el movimiento dos veces.
+- Si falla el guardado, el formulario sigue abierto y explica la causa.
+- Un porcentaje ilegible se guardaba como 0 %. Ahora se rechaza.
+- El APK de GitHub usaba otro identificador de paquete y no actualizaba la app instalada desde el PC.
 
 - M01 y M08. Una escritura fallida permite reintentar el sobre sin duplicarlo ni ofrecer
   el recibo. Restaurar un archivo conserva el libro anterior hasta completar la escritura.

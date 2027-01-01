@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../gestion.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
@@ -24,7 +25,7 @@ List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Func
             if (!si || !context.mounted) return;
             final motivo=await pedirMotivo(context);
             if(motivo==null||!context.mounted)return;
-            try{await borrar(motivo);}catch(e){if(context.mounted)aviso(context,'$e');return;}
+            try{await borrar(motivo);}catch(e){if(context.mounted)aviso(context,mensajeError(e));return;}
             if(!context.mounted)return;
             Navigator.pop(context);
           },
@@ -136,7 +137,7 @@ class _FormIngresoState extends State<FormIngreso> {
       await almacen.guardarSobre(nuevos, reemplazar: originales.map((i) => i.id).toSet());
     } catch (e) {
       _guardando = false;
-      if (mounted) aviso(context, 'No se guardó el sobre. Reintente. $e');
+      if (mounted) aviso(context, 'No se guardó el sobre. Reintente. ${mensajeError(e)}');
       return;
     }
     if (!mounted) return;
@@ -252,7 +253,7 @@ class FormEgreso extends StatefulWidget {
   State<FormEgreso> createState() => _FormEgresoState();
 }
 
-class _FormEgresoState extends State<FormEgreso> {
+class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez {
   late DateTime fecha;
   DateTime? fechaBanco;
   late String categoriaId;
@@ -321,11 +322,10 @@ class _FormEgresoState extends State<FormEgreso> {
       ncf: ncf.text.trim(),
       fechaBanco: fechaBanco,
     );
-    await almacen.cambiar(() {
+    await guardarYCerrar(() {
       if (o != null) l.egresos.removeWhere((x) => x.id == o.id);
       l.egresos.add(nuevo);
     });
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -403,7 +403,7 @@ class FormTrasladoDepto extends StatefulWidget {
   State<FormTrasladoDepto> createState() => _FormTrasladoDeptoState();
 }
 
-class _FormTrasladoDeptoState extends State<FormTrasladoDepto> {
+class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVez {
   late DateTime fecha;
   late String desde;
   late String hacia;
@@ -443,11 +443,10 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> {
     final nuevo = TrasladoDepto(
         id: o?.id ?? nuevoId(), fecha: fecha, desdeId: desde, haciaId: hacia, monto: m,
         motivo: motivo.text.trim(), voto: voto.text.trim());
-    await almacen.cambiar(() {
+    await guardarYCerrar(() {
       if (o != null) l.trasladosDepto.removeWhere((x) => x.id == o.id);
       l.trasladosDepto.add(nuevo);
     });
-    if (mounted) Navigator.pop(context);
   }
 
   @override
@@ -494,7 +493,7 @@ class FormTrasladoCuenta extends StatefulWidget {
   State<FormTrasladoCuenta> createState() => _FormTrasladoCuentaState();
 }
 
-class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> {
+class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUnaVez {
   late DateTime fecha;
   DateTime? fechaBanco;
   late String desde;
@@ -537,11 +536,10 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> {
         id: o?.id ?? nuevoId(), fecha: fecha, desdeId: desde, haciaId: hacia, monto: m,
         referencia: referencia.text.trim(), descripcion: descripcion.text.trim(),
         fechaBanco: fechaBanco);
-    await almacen.cambiar(() {
+    await guardarYCerrar(() {
       if (o != null) l.trasladosCuenta.removeWhere((x) => x.id == o.id);
       l.trasladosCuenta.add(nuevo);
     });
-    if (mounted) Navigator.pop(context);
   }
 
   @override

@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
 import '../formato.dart';
+import '../gestion.dart';
 import '../modelos.dart';
 import '../respaldo_seguro.dart';
 import 'comunes.dart';
@@ -77,12 +77,10 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
 
 Future<void> restaurarDeArchivo(BuildContext context) async {
   try {
-    final archivo = await FilePicker.pickFile();
-    if (archivo == null) return;
-    final bytes = await archivo.readAsBytes();
-    if (context.mounted) await _restaurarDesde(context, bytes);
+    final archivo = await elegirArchivo(maximo: 500000000);
+    if (archivo != null && context.mounted) await _restaurarDesde(context, archivo.bytes);
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo abrir el archivo: $e');
+    if (context.mounted) aviso(context, 'No se pudo abrir el archivo: ${mensajeError(e)}');
   }
 }
 

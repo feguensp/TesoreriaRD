@@ -86,7 +86,7 @@ cumplan la misma igualdad.
 - El libro v3 agrega códigos de aportante y registros de gestión. Los lectores admiten v1 y
   v2 sin expedientes. La envoltura cifrada externa conserva su versión independiente.
 - Los perfiles opcionales restringen las pantallas y operaciones de la app. La sesión se
-  mantiene en memoria. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
+  mantiene en memoria y se cierra tras cinco minutos en segundo plano. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
   El libro guarda una prueba cifrada por perfil. El almacenamiento local sigue legible para
   quien tenga acceso directo a los archivos. La bitácora forma parte del libro restaurable.
 - Los adjuntos e informes se guardan en base64. El tamaño del libro y de las copias aumenta
