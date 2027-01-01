@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../agenda.dart';
+import '../aportantes.dart';
 import 'agenda.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
@@ -387,12 +388,16 @@ class _GestionLocalState extends State<GestionLocal> {
               ? IconButton(
                   icon: const Icon(Icons.picture_as_pdf),
                   tooltip: 'Ver informe',
-                  onPressed: () => entregarArchivo(
+                  onPressed: () => ejecutar(() async {
+                    final bytes = await almacen.adjunto(r['informe']);
+                    if (!mounted) return;
+                    await entregarArchivo(
                     context,
                     'Cierre_${p}_${r['id']}.pdf',
-                    base64Decode(r['informe']),
+                    bytes,
                     mimePdf,
-                  ),
+                  );
+                  }),
                 )
               : null,
         ),
@@ -673,10 +678,12 @@ class _GestionLocalState extends State<GestionLocal> {
               Text('${s['beneficiario']} · ${rd(s['monto'])} · ${deptos[s['depto']]}'),
               Text(s['descripcion']),
               accion('Soporte · ${s['archivo']}', () async {
+                final bytes = await almacen.adjunto(s['soporte']);
+                if (!mounted) return;
                 await entregarArchivo(
                   context,
                   'Soporte_${s['id']}_${s['archivo']}'.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_'),
-                  base64Decode(s['soporte']),
+                  bytes,
                   'application/octet-stream',
                 );
               }),
@@ -741,13 +748,9 @@ class _GestionLocalState extends State<GestionLocal> {
       });
       if (v == null || !mounted) return;
       final filas = d.estado(v['Aportante']!, int.parse(v['Desde']!), int.parse(v['Hasta']!));
-      exigir(filas.isNotEmpty, 'Sin aportes en el período');
-      exigir(
-        filas.map((i) => normal(i.aportante)).toSet().length == 1,
-        'Hay nombres distintos bajo el mismo código. Revise los sobres',
-      );
+      final quien = d.nombreDeEstado(v['Aportante']!, filas);
       final total = filas.fold<int>(0, (n, i) => n + i.monto);
-      final nombre = '${filas.first.aportante} · ${v['Aportante']}';
+      final nombre = '$quien · ${v['Aportante']}';
       final texto = [
         '${d.iglesia} · Estado de aportes ${l.anio}',
         nombre,

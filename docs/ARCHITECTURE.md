@@ -13,6 +13,10 @@ lib/
   modelos.dart        Datos y configuración inicial
   contabilidad.dart   Reglas contables (sin Flutter)
   almacen.dart        Estado, guardado, copias y respaldo
+  adjuntos.dart       Soportes e informes como archivos aparte
+  aportantes.dart     Directorio de aportantes
+  extracto_banco.dart Lectura del CSV del banco y coincidencias (sin Flutter)
+  bloqueo.dart        Huella o PIN del teléfono
   excel.dart          Exportación .xlsx
   pdf.dart            Informes y recibos
   formato.dart        Montos y fechas
@@ -86,11 +90,17 @@ cumplan la misma igualdad.
 - El libro v3 agrega códigos de aportante y registros de gestión. Los lectores admiten v1 y
   v2 sin expedientes. La envoltura cifrada externa conserva su versión independiente.
 - Los perfiles opcionales restringen las pantallas y operaciones de la app. La sesión se
-  mantiene en memoria y se cierra tras cinco minutos en segundo plano. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
+  mantiene en memoria y se cierra tras una hora en segundo plano. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
   El libro guarda una prueba cifrada por perfil. El almacenamiento local sigue legible para
   quien tenga acceso directo a los archivos. La bitácora forma parte del libro restaurable.
-- Los adjuntos e informes se guardan en base64. El tamaño del libro y de las copias aumenta
-  con cada archivo. No hay bloqueo biométrico.
+- Desde v5, los adjuntos e informes están en `adjuntos/`, con su SHA-256 como nombre. El libro guarda
+  `adjunto:<sha256>`, y al leer se comprueba la huella. El archivo se escribe antes que el libro que lo
+  menciona. Al abrir un libro v4 se migran, y se borran los que no menciona ningún libro ni copia
+  interna. El respaldo exportado los lleva dentro, en base64.
+- El bloqueo con huella o PIN es opcional y se guarda en el teléfono, no en el libro. Es una capa
+  sobre el navegador de la app, no una ruta, para que ningún cierre de pantalla la quite. Por eso
+  no se usa el gesto «atrás» predictivo. No cifra los archivos.
+- `MainActivity` oculta el contenido en recientes. La genera `tool/configurar_android.dart`.
 - Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
   defecto). **Decisión pendiente:** dejarlo como segunda copia o desactivarlo.
 

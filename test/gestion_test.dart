@@ -105,7 +105,7 @@ void main() {
     expect(a.rol, 'Bloqueado');
     await expectLater(a.entrar('Ana', 'incorrecta'), throwsStateError);
     await a.entrar('Ana', clave);
-    expect(a.bytesRespaldo, throwsStateError);
+    await expectLater(a.bytesRespaldo(), throwsStateError);
     await a.registrarConteo(conteo('c'), 'Culto');
     await expectLater(a.guardarSobre([ingreso('a')]), throwsStateError);
     a.salir();
@@ -131,7 +131,7 @@ void main() {
     expect(Calculo(l).saldoCuenta('caja', 1), -500);
     await expectLater(a.operar((x, u) => x.libro.egresos.clear()), throwsStateError);
     await a.operar((x, u) => x.libro.egresos.clear(), motivo: 'Duplicado');
-    await a.restaurar(Almacen.leerRespaldo(a.bytesRespaldo()));
+    await a.restaurar(Almacen.leerRespaldo(await a.bytesRespaldo()));
     final r = a.datos.tipo('Movimiento').last;
     expect(r['anterior']['monto'], 500);
     expect(r['usuario'], 'Ana');
@@ -184,9 +184,9 @@ void main() {
     );
     aprobar();
     expect(aprobar, throwsStateError);
-    await a.restaurar(Almacen.leerRespaldo(a.bytesRespaldo()));
+    await a.restaurar(Almacen.leerRespaldo(await a.bytesRespaldo()));
     expect(a.libro.egresos.single.id, a.datos.tipo('Decisión').last['egreso']);
-    expect(base64Decode(a.datos.tipo('Solicitud').last['soporte']), [1, 2, 3]);
+    expect(await a.adjunto(a.datos.tipo('Solicitud').last['soporte']), [1, 2, 3]);
   });
   test('N10 homónimos, anónimos, período y anulaciones', () async {
     Ingreso aporte(String id) => ingreso(id)

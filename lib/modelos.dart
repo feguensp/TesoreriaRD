@@ -12,6 +12,7 @@ const List<String> metodosPago = [
 const String idGastosGenerales = 'gg';
 const String idRemesa = 'remesa';
 const String idDiezmo = 'diezmo';
+const String idDesignada = 'designada';
 
 int _contador = 0;
 String nuevoId() {
@@ -416,6 +417,20 @@ class Libro {
       x.id != i.id && x.sobreId.isEmpty && x.recibo == i.recibo &&
       x.fecha == i.fecha && x.aportante == i.aportante);
 
+  /// Otros sobres con el mismo número. «1» y «0001» son el mismo recibo.
+  List<Ingreso> recibosRepetidos(String recibo, [Set<String> excepto = const {}]) {
+    String clave(String r) => int.tryParse(r.trim())?.toString() ?? r.trim().toLowerCase();
+    final buscado = clave(recibo);
+    if (buscado.isEmpty) return [];
+    return ingresos.where((i) => !excepto.contains(i.id) && clave(i.recibo) == buscado).toList();
+  }
+
+  /// Una ofrenda designada sin destino se reparte por porcentaje entre los departamentos.
+  bool designadaSinDestino(String conceptoId, String deptoId) =>
+      conceptoId == idDesignada &&
+      deptoId.isEmpty &&
+      conceptos.any((c) => c.id == conceptoId && c.deptoId.isEmpty);
+
   void validarReferencias() {
     if (cuentas.isEmpty || conceptos.isEmpty || !departamentos.any((d)=>d.id==idGastosGenerales) ||
         !categorias.any((c)=>c.id!=idRemesa)) {
@@ -635,7 +650,7 @@ class Datos {
         c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
         c('inversion', 'Fondo de Inversión'),
         c('protemplo', 'Pro-templo / Construcción', 0, 0, 0, 'construccion'),
-        c('designada', 'Ofrenda designada a departamento'),
+        c(idDesignada, 'Ofrenda designada a departamento'),
         c('social', 'Ofrenda de acción social', 0, 0, 0, 'diacono'),
         c('actividades', 'Actividades y ventas departamentales'),
         c('donaciones', 'Donaciones'),

@@ -8,6 +8,8 @@ import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'adjuntos.dart';
+import 'aportantes.dart';
 import 'contabilidad.dart';
 import 'modelos.dart';
 import 'gestion.dart';
@@ -33,10 +35,13 @@ class Almacen extends ChangeNotifier {
   String? errorCarga;
   String? errorGuardado;
   int mes = 1;
-  Future<void> _cola = Future<void>.value();
+  Future<void>? _cola; // null hasta la primera operación
 
   File get _archivo => File('${_dir.path}/tesoreria.json');
   Directory get _copias => Directory('${_dir.path}/copias');
+  Adjuntos get _adjuntos => Adjuntos(Directory('${_dir.path}/adjuntos'));
+
+  Future<Uint8List> adjunto(String valor) => _adjuntos.leer(valor);
 
   Libro get libro => datos.libro;
 
@@ -53,13 +58,40 @@ class Almacen extends ChangeNotifier {
       _ajustarMes();
       errorCarga = null;
       listo = true;
+      await _migrarAdjuntos();
       await _copiaDiaria();
+      await _limpiarAdjuntos();
     } catch (e) {
       // No se sobrescribe nada: el usuario decide cómo recuperar.
       errorCarga = '$e';
     }
     notifyListeners();
   }
+
+  /// Los libros v4 y anteriores llevaban los archivos dentro.
+  Future<void> _migrarAdjuntos() => _encolar(() async {
+    try {
+      final copia = Datos.fromJson(datos.toJson());
+      if (await _adjuntos.separar(copia) == 0) return;
+      await _escribir(jsonEncode(_envoltura(copia)));
+      datos = copia;
+    } catch (_) {
+      // El libro sigue completo en el formato anterior. Se reintenta al guardar.
+    }
+  });
+
+  Future<void> _limpiarAdjuntos() => _encolar(() async {
+    try {
+      final libros = [
+        await for (final f in _dir.list())
+          if (f is File && f.uri.pathSegments.last.startsWith('tesoreria.json')) f,
+        ...await copias(),
+      ];
+      await _adjuntos.limpiar(libros);
+    } catch (_) {
+      // Solo ahorra espacio.
+    }
+  });
 
   void _ajustarMes() {
     final hoy = DateTime.now();
@@ -94,7 +126,7 @@ class Almacen extends ChangeNotifier {
   }
 
   /// Tiempo fuera de la app tras el cual se vuelve a pedir la clave del perfil.
-  static const esperaSesion = Duration(minutes: 5);
+  static const esperaSesion = Duration(hours: 1);
   DateTime? _oculta;
 
   void ocultar([DateTime? ahora]) => _oculta = ahora ?? DateTime.now();
@@ -232,6 +264,7 @@ class Almacen extends ChangeNotifier {
     }
     verificarCambios(antes, propuesta, autor, motivo);
     propuesta.libro.validarReferencias();
+    await _adjuntos.separar(propuesta);
     await _escribir(jsonEncode(_envoltura(propuesta)));
     datos = propuesta;
     errorGuardado = null;
@@ -258,21 +291,29 @@ class Almacen extends ChangeNotifier {
 
   // La cola continúa incluso después de un error de escritura.
   Future<T> _encolar<T>(Future<T> Function() tarea) {
-    final resultado = _cola.then((_) => tarea());
+    final anterior = _cola;
+    final resultado = anterior == null ? Future.sync(tarea) : anterior.then((_) => tarea());
     _cola = resultado.then<void>((_) {}, onError: (Object _) {});
     return resultado;
   }
 
-  Future<void> guardarSobre(List<Ingreso> nuevos, {Set<String> reemplazar = const {}}) =>
+  Future<void> guardarSobre(
+    List<Ingreso> nuevos, {
+    Set<String> reemplazar = const {},
+    Aportante? alDirectorio,
+  }) =>
       _encolar(() async {
         exigir(autorizado, 'Acceso restringido');
         final copia = Datos.fromJson(datos.toJson());
+        // Antes que los sobres: sus códigos también cuentan como ocupados.
+        if (alDirectorio != null) copia.guardarAportante(usuario, alDirectorio, nuevo: true);
         final ingresos = copia.libro.ingresos;
         ingresos.removeWhere((i) => reemplazar.contains(i.id));
         ingresos.addAll(nuevos);
         copia.libro.validarReferencias();
         Calculo(copia.libro).fijarReglas();
         verificarCambios(datos, copia, usuario, 'Edición del sobre');
+        await _adjuntos.separar(copia);
         await _escribir(jsonEncode(_envoltura(copia)));
         datos.registros
           ..clear()
@@ -296,15 +337,22 @@ class Almacen extends ChangeNotifier {
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
     'app': 'tesoreria_acd',
-    'version': 4,
+    'version': 5,
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),
   };
 
-  Uint8List bytesRespaldo() {
+  /// Copia completa, con los adjuntos dentro.
+  Future<({Uint8List bytes, int faltan})> prepararRespaldo() async {
     exigir(autorizado, 'Solo tesorería puede exportar el libro');
-    return _bytesLocales();
+    final r = await _adjuntos.incluir(datos);
+    return (
+      bytes: Uint8List.fromList(utf8.encode(jsonEncode(_envoltura(r.datos)))),
+      faltan: r.faltan,
+    );
   }
+
+  Future<Uint8List> bytesRespaldo() async => (await prepararRespaldo()).bytes;
 
   Uint8List _bytesLocales() => Uint8List.fromList(utf8.encode(jsonEncode(_envoltura())));
 
@@ -316,11 +364,12 @@ class Almacen extends ChangeNotifier {
     if (j is! Map || j['app'] != 'tesoreria_acd' || j['datos'] is! Map) {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
-    if (j['version'] != 1 && j['version'] != 2 && j['version'] != 3 && j['version'] != 4) {
+    final version = j['version'];
+    if (version is! int || version < 1 || version > 5) {
       throw const FormatException('El respaldo es de una versión más nueva de la app.');
     }
     final cuerpo = Map<String, dynamic>.from(j['datos'] as Map);
-    if ((j['version'] == 3 || j['version'] == 4) && cuerpo['registros'] is! List)
+    if (version >= 3 && cuerpo['registros'] is! List)
       throw const FormatException('Faltan los expedientes');
     final datos = Datos.fromJson(cuerpo);
     validarGestion(datos);
@@ -336,15 +385,15 @@ class Almacen extends ChangeNotifier {
 
   Future<void> restaurar(Datos nuevos) => _encolar(() async {
     if (listo) exigir(autorizado, 'Acceso restringido');
-    final texto = jsonEncode(_envoltura(nuevos));
-    final validado = leerRespaldo(utf8.encode(texto));
+    final validado = leerRespaldo(utf8.encode(jsonEncode(_envoltura(nuevos))));
+    await _adjuntos.separar(validado);
     if (listo) {
       await _copias.create(recursive: true);
       await File(
         '${_copias.path}/antes_de_restaurar.json',
-      ).writeAsBytes(bytesRespaldo(), flush: true);
+      ).writeAsBytes(_bytesLocales(), flush: true);
     }
-    await _escribir(texto, restaurando: true);
+    await _escribir(jsonEncode(_envoltura(validado)), restaurando: true);
     _sesion = null;
     datos = validado;
     listo = true;

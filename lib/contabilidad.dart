@@ -58,7 +58,13 @@ class Partida {
     required this.monto,
     required this.descripcion,
     required this.marcar,
+    this.grupo = '',
+    this.referencia = '',
+    this.impuesto = 0,
   });
+  final String grupo; // sobre al que pertenece: el banco lo muestra como un solo depósito
+  final String referencia;
+  final int impuesto; // incluido en monto; el banco suele cobrarlo en otra línea
   final String id; // identifica el movimiento de origen, no su posición
   final DateTime? fechaBanco; // posterior al corte, si ya se anotó
   final DateTime fecha;
@@ -350,6 +356,9 @@ class Calculo {
 
   List<Partida> marcadas(String cuentaId) => _partidas(cuentaId, 12, (b) => b != null);
 
+  /// Partidas del año sin fecha de banco, sin importar el mes.
+  List<Partida> sinBanco(String cuentaId) => _partidas(cuentaId, 12, (b) => b == null);
+
   List<Partida> enTransito(String cuentaId, int mes) {
     final corte = DateTime(libro.anio, mes + 1, 0);
     bool pendienteBanco(DateTime? b) => b == null || b.isAfter(corte);
@@ -373,6 +382,7 @@ class Calculo {
             fechaBanco: i.fechaBanco,
             fecha: i.fecha,
             monto: i.monto,
+            grupo: i.sobreId,
             descripcion: 'Ingreso ${i.recibo} ${libro.nombreConcepto(i.conceptoId)} ${i.aportante}',
             marcar: (f) => i.fechaBanco = f));
       }
@@ -384,6 +394,8 @@ class Calculo {
             fechaBanco: e.fechaBanco,
             fecha: e.fecha,
             monto: -total(e),
+            referencia: e.comprobante,
+            impuesto: impuesto(e),
             descripcion: 'Egreso ${e.comprobante} ${e.beneficiario}',
             marcar: (f) => e.fechaBanco = f));
       }
@@ -397,6 +409,7 @@ class Calculo {
             fechaBanco: t.fechaBanco,
             fecha: t.fecha,
             monto: entra ? t.monto : -t.monto,
+            referencia: t.referencia,
             descripcion: 'Traslado ${t.referencia} ${t.descripcion}',
             marcar: (f) => t.fechaBanco = f));
       }

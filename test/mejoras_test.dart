@@ -141,7 +141,7 @@ void main() {
   });
   test('Migrar v1 conserva importes y fija las reglas disponibles', () async {
     l.ingresos.add(linea('viejo'));
-    final anterior = jsonDecode(utf8.decode(a.bytesRespaldo())) as Map;
+    final anterior = jsonDecode(utf8.decode(await a.bytesRespaldo())) as Map;
     anterior['version'] = 1;
     final ingreso = anterior['datos']['libros'][0]['ingresos'][0] as Map;
     ingreso.remove('regla');
@@ -153,11 +153,11 @@ void main() {
     expect(migrado.monto, 10000);
     expect(migrado.sobreId, isEmpty);
     expect(migrado.regla!.campo, 0.2);
-    expect(jsonDecode(utf8.decode(a.bytesRespaldo()))['version'], 4);
+    expect(jsonDecode(utf8.decode(await a.bytesRespaldo()))['version'], 5);
   });
   test('M09 recuperar v2, rechazar clave incorrecta', () async {
     a.datos.iglesia = 'Nombre confidencial';
-    final plano = a.bytesRespaldo();
+    final plano = await a.bytesRespaldo();
     expect(protegido(plano), isFalse);
     final bytes = await proteger(plano, 'clave de ejemplo');
     expect(protegido(bytes), isTrue);

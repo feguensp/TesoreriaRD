@@ -35,9 +35,9 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    await ausentarse(const Duration(minutes: 1));
+    await ausentarse(const Duration(minutes: 59));
     expect(find.text('Anotar saldo del estado de cuenta'), findsOneWidget);
-    await ausentarse(const Duration(minutes: 6));
+    await ausentarse(const Duration(minutes: 61));
     expect(find.text('Anotar saldo del estado de cuenta'), findsNothing);
     expect(find.text('Seleccione su perfil'), findsOneWidget);
   });

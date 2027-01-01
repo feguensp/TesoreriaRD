@@ -118,7 +118,7 @@ void main() {
     await expectLater(pagar(), throwsStateError);
     expect(a.libro.egresos.length, 1);
     expect(Calculo(a.libro).saldoCuenta('popular', 1), -10020);
-    final copia = Almacen.leerRespaldo(a.bytesRespaldo());
+    final copia = Almacen.leerRespaldo(await a.bytesRespaldo());
     expect(copia.agenda(enero), isEmpty);
     expect(copia.agenda(marzo).length, 2);
     expect(copia.tipo('Actividad').single['movimiento'], copia.libro.egresos.single.id);
@@ -160,8 +160,8 @@ void main() {
       evidencia: 'YWJj',
     );
     await a.operar((x, u) => x.cierre(u, 1, informe: 'pdf'));
-    await a.restaurar(Almacen.leerRespaldo(a.bytesRespaldo()));
-    expect(a.datos.tipo('Actividad').single['evidencia'], 'YWJj');
+    await a.restaurar(Almacen.leerRespaldo(await a.bytesRespaldo()));
+    expect(await a.adjunto(a.datos.tipo('Actividad').single['evidencia']), utf8.encode('abc'));
     expect(a.datos.cerrado('2027-01'), true);
   });
   test('V3 se abre sin agenda y conserva los expedientes', () {

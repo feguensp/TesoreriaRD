@@ -54,6 +54,7 @@ void main() {
   stdout.writeln('Nombre de la app configurado.');
   instalarIcono();
   configurarAvisos(gradle, manifiesto);
+  configurarBloqueo();
 }
 
 void instalarIcono() {
@@ -122,4 +123,57 @@ dependencies {
         );
     manifiesto.writeAsStringSync(m);
   }
+}
+
+// local_auth necesita una FragmentActivity y, en Android 8 y anteriores, un tema AppCompat.
+void configurarBloqueo() {
+  final actividad = Directory('android/app/src/main/kotlin')
+      .listSync(recursive: true)
+      .whereType<File>()
+      .firstWhere((f) => f.path.endsWith('MainActivity.kt'));
+  final paquete = RegExp(
+    r'^package .+$',
+    multiLine: true,
+  ).firstMatch(actividad.readAsStringSync())![0]!.trim();
+  actividad.writeAsStringSync('''$paquete
+
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import io.flutter.embedding.android.FlutterFragmentActivity
+
+class MainActivity : FlutterFragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Oculta el contenido en la vista de apps recientes.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(false)
+        } else {
+            // Antes de Android 13 la única forma también impide las capturas de pantalla.
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+}
+''');
+
+  var temas = 0;
+  final inicio = RegExp(r'(<style name="LaunchTheme" parent=")[^"]*(")');
+  for (final carpeta in Directory('android/app/src/main/res').listSync().whereType<Directory>()) {
+    final estilos = File('${carpeta.path}/styles.xml');
+    if (!estilos.existsSync()) continue;
+    final texto = estilos.readAsStringSync();
+    if (!inicio.hasMatch(texto)) continue;
+    estilos.writeAsStringSync(
+      texto.replaceFirstMapped(
+        inicio,
+        (m) => '${m[1]}Theme.AppCompat.DayNight.NoActionBar${m[2]}',
+      ),
+    );
+    temas++;
+  }
+  if (temas == 0) {
+    stderr.writeln('No se encontró LaunchTheme en styles.xml.');
+    exit(1);
+  }
+  stdout.writeln('Bloqueo y vista de recientes configurados.');
 }

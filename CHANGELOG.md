@@ -7,6 +7,12 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Directorio de aportantes con sugerencias al escribir el nombre y código automático.
+- Importación del estado de cuenta en CSV, con propuestas de conciliación que se confirman a mano.
+- Aviso al guardar un recibo repetido o una «Ofrenda designada» sin departamento. También salen en Alertas.
+- Bloqueo opcional con la huella o el PIN del teléfono.
+- Libro v5: los soportes e informes se guardan como archivos aparte. El respaldo los sigue incluyendo.
+  Las versiones anteriores de la app no abren respaldos v5.
 - Ajustes de apariencia con modo del sistema, claro u oscuro. La selección se conserva en el dispositivo.
 - N11–N14. Agenda con fechas únicas o recurrentes, plantillas, alertas contables y avisos locales opcionales de Android.
 - N15–N18. Programación de ingresos y egresos, confirmación o vínculo manual, calendario y proyección de caja.
@@ -39,7 +45,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Seguridad
 
-- La sesión de un perfil se cierra tras cinco minutos con la app en segundo plano.
+- La sesión de un perfil se cierra tras una hora con la app en segundo plano.
+- La vista de apps recientes no muestra el contenido. Antes de Android 13 esto también impide las capturas.
 - Los informes y respaldos compartidos ya no quedan en la caché del teléfono.
 - Se rechazan los respaldos con registros de agenda, presupuesto o cierre malformados.
 - La clave de firma solo llega al paso de GitHub que la usa. Las acciones se fijan por commit.

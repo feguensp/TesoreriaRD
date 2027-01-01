@@ -118,6 +118,32 @@ Sistema sigue el modo del teléfono y es la opción inicial. El cambio se aplica
 y se guarda en el dispositivo para todos los perfiles. Restaurar un libro no cambia el tema.
 También puede abrir Ajustes desde la pantalla de acceso.
 
+## Huella o PIN
+
+En **Más → Ajustes → Seguridad**, active **Huella o PIN al abrir**. Usa el bloqueo de pantalla del
+teléfono, así que este debe tener uno. Se vuelve a pedir tras cinco minutos fuera de la app, sin
+perder el formulario abierto. Es independiente de los perfiles, cuya sesión caduca tras una hora.
+
+## Aportantes y recibos
+
+Al registrar un sobre, escriba el nombre y elija a la persona en la lista: el código se completa solo.
+Si es nueva, deje activado **Agregar al directorio**. Para corregir nombres o dejar de sugerir a
+alguien, abra **Más → Directorio de aportantes**.
+
+La app avisa si el número de recibo ya existe o si una «Ofrenda designada» no tiene departamento.
+En ese caso puede corregirlo o guardar de todos modos.
+
+## Importar el estado de cuenta
+
+1. Descargue del banco el estado de cuenta en **CSV**. Si solo ofrece Excel, ábralo y guárdelo como CSV.
+2. Abra **Más → Conciliación bancaria**, elija la cuenta y toque **Importar estado de cuenta (CSV)**.
+3. Si la app no reconoce las columnas, indíquelas.
+4. Revise las propuestas. Las claras vienen marcadas; las dudosas, no.
+5. Toque **Conciliar**. Nada cambia en el libro antes de ese paso.
+
+Los movimientos del banco que no están en la app se muestran para que los registre.
+Puede importar el mismo archivo otra vez: lo ya conciliado no se repite.
+
 ## Agenda de tesorería
 
 Abra **Agenda** desde el tablero o desde **Más**. El botón **+** permite elegir una plantilla,
@@ -198,7 +224,7 @@ Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
    Al cerrar, se conserva el PDF y se protegen los saldos y registros acumulados hasta ese mes.
    Reabra los cierres posteriores primero y documente el motivo de cada reapertura.
 
-Antes de actualizar, guarde un respaldo. El formato local v4 incluye agenda, perfiles, historial,
+Antes de actualizar, guarde un respaldo. El formato local v5 incluye agenda, perfiles, historial,
 actas, soportes e informes. Las copias anteriores no incluyen estos datos. Una restauración
 reemplaza el libro completo y recupera también los perfiles que tenía al exportarse.
 

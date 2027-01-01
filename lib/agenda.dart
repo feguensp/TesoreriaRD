@@ -276,6 +276,20 @@ extension Agenda on Datos {
       if (!delAnio('Lote').any((r) => r['conteo'] == conteo.id))
         alertas.add('Conteo sin confirmar · ${fechaIso(conteo.fecha)}');
     }
+    for (final i in libro.ingresos.where((i) => i.fecha.month <= mes)) {
+      if (i.regla?.deptoId.isNotEmpty != true && libro.designadaSinDestino(i.conceptoId, i.deptoId))
+        alertas.add('Ofrenda designada sin departamento · recibo ${i.recibo} · ${fechaIso(i.fecha)}');
+    }
+    final sobres = <String, Set<String>>{};
+    for (final i in libro.ingresos.where((i) => i.recibo.trim().isNotEmpty)) {
+      // Las líneas antiguas sin identificador pueden ser del mismo sobre.
+      (sobres['${int.tryParse(i.recibo.trim()) ?? normal(i.recibo)}'] ??= {}).add(
+        i.sobreId.isEmpty ? '${fechaIso(i.fecha)}|${i.aportante}' : i.sobreId,
+      );
+    }
+    for (final e in sobres.entries.where((e) => e.value.length > 1)) {
+      alertas.add('Recibo repetido · ${e.key} en ${e.value.length} sobres');
+    }
     for (final lote in tipo('Lote')) {
       if ((lote['cajas'] as Map).keys.any((k) => porDepositar(lote, k) > 0))
         alertas.add('Efectivo por depositar · ${lote['culto']} · ${lote['fecha']}');

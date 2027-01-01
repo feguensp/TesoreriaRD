@@ -54,7 +54,9 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 - [x] N05. Separar perfiles de tesorería, conteo y revisión.
 - [x] N06. Conservar originales y motivos de anulación en bitácora.
 - [x] N07. Proteger el cierre mensual y conservar informes al reabrir.
-- [ ] Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
+- [x] Ofrecer bloqueo con huella o PIN y ocultar el contenido en recientes.
+- [ ] Probar el bloqueo en un teléfono con Android 8 o anterior y en otro con Android 13 o posterior.
+- [ ] Decidir sobre allowBackup.
 
 **Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.
 
@@ -64,6 +66,8 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 - [x] N02. Aplicar depósitos parciales al efectivo del lote.
 - [x] N03. Comparar semanas y códigos y exportar el cotejo sin nombres.
 - [x] N04. Vincular egresos de remesa y acuses al período de origen.
+- [x] Importar el estado de cuenta en CSV y proponer coincidencias.
+- [ ] Probar la importación con un archivo real de cada banco.
 - [ ] Validar códigos y archivos con la Asociación y ensayar en Android.
 - [ ] Aplicar [DESIGN.md](DESIGN.md) en tema.dart, primero D1 a D3 y luego D4 a D9. Probar con letra grande y TalkBack.
 

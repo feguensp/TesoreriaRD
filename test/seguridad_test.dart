@@ -77,7 +77,7 @@ void main() {
     );
   });
 
-  test('La sesión se cierra tras cinco minutos fuera de la app', () async {
+  test('La sesión se cierra tras una hora fuera de la app', () async {
     final dir = await Directory.systemTemp.createTemp('sesion');
     addTearDown(() => dir.delete(recursive: true));
     final a = Almacen(directorio: dir);
@@ -91,16 +91,16 @@ void main() {
 
     await a.crearPerfil('Ana', 'Tesorería', 'clave-de-prueba-1');
     a.ocultar(t);
-    expect(a.reanudar(t.add(const Duration(minutes: 4))), isFalse);
+    expect(a.reanudar(t.add(const Duration(minutes: 59))), isFalse);
     expect(a.autorizado, isTrue);
     a.ocultar(t);
-    expect(a.reanudar(t.add(const Duration(minutes: 5))), isTrue);
+    expect(a.reanudar(t.add(const Duration(hours: 1))), isTrue);
     expect(a.autorizado, isFalse);
 
     await a.entrar('Ana', 'clave-de-prueba-1');
     a.ocultar(t);
     expect(a.reanudar(t.subtract(const Duration(hours: 1))), isTrue, reason: 'reloj atrasado');
-  });
+  }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('El nombre de un archivo entregado no puede salir de su carpeta', () {
     expect(nombreSeguro('Conteo_../../tesoreria.json'), isNot(contains('/')));

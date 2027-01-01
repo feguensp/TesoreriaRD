@@ -46,6 +46,40 @@ Future<bool> guardarCambio(BuildContext context, void Function() accion,
   return guardado;
 }
 
+/// Avisa de un recibo repetido o de una ofrenda designada sin destino. True si se sigue.
+Future<bool> revisarIngreso(
+  BuildContext context, {
+  String? recibo,
+  Set<String> excepto = const {},
+  required Iterable<(String concepto, String depto)> lineas,
+}) async {
+  final l = almacen.libro;
+  final repetidos = recibo == null ? const <Ingreso>[] : l.recibosRepetidos(recibo, excepto);
+  if (repetidos.isNotEmpty) {
+    final otros = {
+      for (final i in repetidos)
+        '${fechaCorta(i.fecha)} · ${i.aportante.isEmpty ? 'Anónimo' : i.aportante} · ${rd(i.monto)}',
+    };
+    final seguir = await confirmar(
+      context,
+      'Recibo repetido',
+      'El recibo $recibo ya está registrado:\n\n${otros.take(5).join('\n')}',
+      boton: 'Guardar de todos modos',
+    );
+    if (!seguir || !context.mounted) return false;
+  }
+  if (lineas.any((x) => l.designadaSinDestino(x.$1, x.$2))) {
+    return confirmar(
+      context,
+      'Ofrenda designada sin departamento',
+      'Si continúa, este dinero se repartirá por porcentaje entre todos los departamentos. '
+          'Para respetar la designación, cancele y elija el departamento.',
+      boton: 'Repartir por porcentaje',
+    );
+  }
+  return true;
+}
+
 const _carpetaEntregas = 'entregas';
 
 /// Nombre sin rutas: los identificadores pueden venir de un respaldo ajeno.

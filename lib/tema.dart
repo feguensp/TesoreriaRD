@@ -57,5 +57,12 @@ ThemeData temaTesoreria(Brightness brillo) {
     tertiaryContainer: oscuro ? const Color(0xFF483510) : const Color(0xFFFFEDC6),
     onTertiaryContainer: oscuro ? const Color(0xFFFFE3A8) : const Color(0xFF503400),
   );
-  return ThemeData(colorScheme: esquema, useMaterial3: true);
+  return ThemeData(
+    colorScheme: esquema,
+    useMaterial3: true,
+    // El gesto «atrás» predictivo cierra rutas aunque la app esté bloqueada (ver GuardiaBloqueo).
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
+    ),
+  );
 }

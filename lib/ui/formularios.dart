@@ -2,11 +2,13 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../aportantes.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import 'aportantes.dart';
 import 'comunes.dart';
 
 Widget _botonGuardar(VoidCallback alPulsar) => Padding(
@@ -60,6 +62,7 @@ class _FormIngresoState extends State<FormIngreso> {
   late final List<Ingreso> originales;
   late final String sobreId;
   bool _guardando = false;
+  bool? _alDirectorio; // null: según el caso
   final lineas = <_Linea>[];
 
   @override
@@ -82,6 +85,16 @@ class _FormIngresoState extends State<FormIngreso> {
       lineas.add(_Linea(original.conceptoId, original.deptoId, montoEditable(original.monto)));
     }
   }
+
+  bool get _puedeAgregar =>
+      persona.text.trim().isEmpty &&
+      !const {'', 'anonimo'}.contains(sinAcentos(aportante.text));
+  Aportante? get _homonimo => almacen.datos.aportantes
+      .where((a) => normal(a.nombre) == normal(aportante.text))
+      .firstOrNull;
+  // Al editar un sobre antiguo o con un homónimo, la decisión es del usuario.
+  bool get _agregar =>
+      _puedeAgregar && (_alDirectorio ?? (widget.original == null && _homonimo == null));
 
   String _siguienteRecibo(Libro l) {
     var mayor = 0;
@@ -111,6 +124,28 @@ class _FormIngresoState extends State<FormIngreso> {
       return;
     }
     final o = widget.original;
+    final nombre = aportante.text.trim();
+    final dueno = almacen.datos.aportante(persona.text);
+    final mismaPersona = o != null && o.personaId == persona.text.trim() && o.aportante == nombre;
+    if (dueno != null && nombre.isNotEmpty && !mismaPersona && normal(dueno.nombre) != normal(nombre)) {
+      aviso(context, 'El código ${dueno.codigo} pertenece a ${dueno.nombre}');
+      return;
+    }
+    if (_guardando) return;
+    _guardando = true;
+    final numero = recibo.text.trim();
+    final seguir = await revisarIngreso(
+      context,
+      recibo: o != null && o.recibo == numero ? null : numero,
+      excepto: originales.map((i) => i.id).toSet(),
+      lineas: lineas.map((x) => (x.conceptoId, x.deptoId)),
+    );
+    if (!seguir || !mounted) {
+      _guardando = false;
+      return;
+    }
+    final nuevo = _agregar ? Aportante(almacen.datos.siguienteCodigo(), nombre) : null;
+    final codigo = nuevo?.codigo ?? dueno?.codigo ?? persona.text.trim();
     final nuevos = <Ingreso>[
       for (var i = 0; i < lineas.length; i++)
         Ingreso(
@@ -119,8 +154,8 @@ class _FormIngresoState extends State<FormIngreso> {
           sobreId: sobreId,
           fecha: fecha,
           recibo: recibo.text.trim(),
-          personaId: aportante.text.trim().isEmpty ? '' : persona.text.trim(),
-          aportante: aportante.text.trim(),
+          personaId: nombre.isEmpty ? '' : codigo,
+          aportante: nombre,
           conceptoId: lineas[i].conceptoId,
           deptoId: lineas[i].deptoId,
           cuentaId: cuentaId,
@@ -131,10 +166,9 @@ class _FormIngresoState extends State<FormIngreso> {
           nota: nota.text.trim(),
         ),
     ];
-    if (_guardando) return;
-    _guardando = true;
     try {
-      await almacen.guardarSobre(nuevos, reemplazar: originales.map((i) => i.id).toSet());
+      await almacen.guardarSobre(nuevos,
+          reemplazar: originales.map((i) => i.id).toSet(), alDirectorio: nuevo);
     } catch (e) {
       _guardando = false;
       if (mounted) aviso(context, 'No se guardó el sobre. Reintente. ${mensajeError(e)}');
@@ -172,8 +206,18 @@ class _FormIngresoState extends State<FormIngreso> {
               valor: fecha,
               alCambiar: (v) => setState(() => fecha = v ?? fecha)),
           Campo('Recibo / Sobre No.', recibo),
-          Campo('Aportante', aportante),
-          Campo('Código del aportante (para su estado)', persona),
+          CampoAportante(nombre: aportante, codigo: persona, alCambiar: () => setState(() {})),
+          Campo('Código del aportante (para su estado)', persona, alCambiar: (_) => setState(() {})),
+          if (_puedeAgregar)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.only(bottom: 12),
+              title: const Text('Agregar al directorio'),
+              subtitle: Text(_homonimo == null
+                  ? 'Se le asignará el código ${almacen.datos.siguienteCodigo()}'
+                  : 'Ya existe ${_homonimo!.nombre} (${_homonimo!.codigo}). Elíjalo en la lista o active esto si es otra persona.'),
+              value: _agregar,
+              onChanged: (v) => setState(() => _alDirectorio = v),
+            ),
           for (var i = 0; i < lineas.length; i++) ...[
             Selector(
               etiqueta: 'Concepto',

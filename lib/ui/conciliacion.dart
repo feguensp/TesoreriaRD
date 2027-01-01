@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
+import 'importar_banco.dart';
 
 class PantallaConciliacion extends StatefulWidget {
   const PantallaConciliacion({super.key});
@@ -99,6 +100,10 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
               FilledButton(
                   onPressed: () => _editarSaldo(c),
                   child: const Text('Anotar saldo del estado de cuenta')),
+              OutlinedButton.icon(
+                  onPressed: () => importarEstadoDeCuenta(context, cuentaId),
+                  icon: const Icon(Icons.upload_file),
+                  label: const Text('Importar estado de cuenta (CSV)')),
               Rejilla([
                 Dato('Estado de cuenta', o(c.estadoCuenta)),
                 Dato('(+) Depósitos en tránsito', rd(c.depositos)),

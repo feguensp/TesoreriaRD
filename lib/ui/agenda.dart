@@ -148,6 +148,15 @@ class _Agenda extends State<PantallaAgenda> {
       );
       if (ref == null) return;
       referencia = ref[etiqueta]!;
+      if (ingreso) {
+        if (!mounted) return;
+        final seguir = await revisarIngreso(
+          context,
+          recibo: referencia,
+          lineas: [(p['concepto'], p['depto'] ?? '')],
+        );
+        if (!seguir) return;
+      }
     }
     await almacen.operar(
       (x, u) => x.confirmarMovimiento(
@@ -367,15 +376,19 @@ class _Agenda extends State<PantallaAgenda> {
                 : IconButton(
                     tooltip: 'Recuperar soporte',
                     icon: const Icon(Icons.attach_file),
-                    onPressed: () => entregarArchivo(
+                    onPressed: () => ejecutar(() async {
+                      final bytes = await almacen.adjunto(r['evidencia']);
+                      if (!mounted) return;
+                      await entregarArchivo(
                       context,
                       'Agenda_${r['id']}_${r['archivo']}'.replaceAll(
                         RegExp(r'[^A-Za-z0-9_.-]'),
                         '_',
                       ),
-                      base64Decode(r['evidencia']),
+                      bytes,
                       'application/octet-stream',
-                    ),
+                    );
+                    }),
                   ),
           ),
       ];

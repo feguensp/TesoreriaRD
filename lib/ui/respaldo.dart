@@ -116,13 +116,27 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
               if (clave == null || !context.mounted) return;
               setState(() => _cifrando = true);
               final Uint8List cifrado;
+              final int faltan;
               try {
-                cifrado = await proteger(almacen.bytesRespaldo(), clave);
+                final copia = await almacen.prepararRespaldo();
+                faltan = copia.faltan;
+                cifrado = await proteger(copia.bytes, clave);
               } catch (_) {
                 if (context.mounted) aviso(context, 'No se pudo cifrar el respaldo');
                 return;
               } finally {
                 if (mounted) setState(() => _cifrando = false);
+              }
+              if (!context.mounted) return;
+              if (faltan > 0 &&
+                  !await confirmar(
+                    context,
+                    'Faltan archivos',
+                    '$faltan soportes o informes no están en este teléfono y no irán en el respaldo. '
+                        'Los registros y montos sí están completos.',
+                    boton: 'Continuar',
+                  )) {
+                return;
               }
               if (!context.mounted) return;
               final hecho = await entregarArchivo(

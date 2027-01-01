@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'adjuntos.dart';
 import 'contabilidad.dart';
 import 'modelos.dart';
 
@@ -444,7 +445,7 @@ void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
 
 void validarGestion(Datos datos) {
   const tipos = {
-    'Programa','Actividad','Serie','Avisos',
+    'Aportante','Programa','Actividad','Serie','Avisos',
     'Ajuste',
     'Perfil',
     'Cierre',
@@ -509,7 +510,15 @@ void validarGestion(Datos datos) {
       case 'Acuse':
         comprobar(datos.tipo('Remesa').any((p) => p['id'] == r['pago']));
       case 'Solicitud':
-        comprobar(base64Decode(r['soporte']).isNotEmpty);
+        comprobar(esAdjunto(r['soporte']) || base64Decode(r['soporte']).isNotEmpty);
+      case 'Aportante':
+        comprobar(
+          r['codigo'] is String &&
+              (r['codigo'] as String).trim().isNotEmpty &&
+              r['nombre'] is String &&
+              r['activo'] is bool? &&
+              r['anterior'] is String?,
+        );
       case 'Decisión':
         comprobar(
           decisiones.add(r['solicitud']) &&

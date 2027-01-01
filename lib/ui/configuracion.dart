@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../bloqueo.dart';
 import '../tema.dart';
 import 'agenda.dart';
 import 'comunes.dart';
@@ -59,6 +60,30 @@ class PantallaConfiguracion extends StatelessWidget {
             ),
           ),
           if (almacen.listo && almacen.autorizado) ...[
+            const SizedBox(height: 20),
+            Text('Seguridad', style: estilo),
+            Card(
+              child: ListenableBuilder(
+                listenable: bloqueo,
+                builder: (context, _) => SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint),
+                  title: const Text('Huella o PIN al abrir'),
+                  subtitle: const Text(
+                    'Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.',
+                  ),
+                  value: bloqueo.activo,
+                  onChanged: (v) async {
+                    try {
+                      final hecho = await bloqueo.cambiar(v);
+                      final error = bloqueo.error;
+                      if (!hecho && error != null && context.mounted) aviso(context, error);
+                    } catch (_) {
+                      if (context.mounted) aviso(context, 'No se pudo guardar la preferencia.');
+                    }
+                  },
+                ),
+              ),
+            ),
             const SizedBox(height: 20),
             Text('Agenda', style: estilo),
             Card(

@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
+import 'bloqueo.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/ajustes.dart';
+import 'ui/bloqueo.dart';
 import 'ui/comunes.dart';
 import 'ui/gestion_local.dart';
 import 'ui/departamentos.dart';
@@ -17,6 +19,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final tema = PreferenciaTema();
   await tema.cargar();
+  await bloqueo.cargar();
   runApp(TesoreriaApp(tema: tema));
   almacen.addListener(avisosAndroid.actualizar);
   almacen.cargar();
@@ -29,7 +32,7 @@ class TesoreriaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TemaActual(preferencia: tema, child: const _Aplicacion());
+    return TemaActual(preferencia: tema, child: const GuardiaBloqueo(child: _Aplicacion()));
   }
 }
 
@@ -50,6 +53,7 @@ class _Aplicacion extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      builder: conBloqueo,
       home: const Inicio(),
     );
   }

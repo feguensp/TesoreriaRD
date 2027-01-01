@@ -4,6 +4,7 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
+import 'aportantes.dart';
 import 'comunes.dart';
 
 Future<DateTime?> fechaAgenda(BuildContext context, DateTime valor) => showDatePicker(
@@ -197,7 +198,10 @@ class _Editor extends State<EditarPrograma> {
             ),
           ] else ...[
             const Text('El registro contable requiere confirmación.'),
-            Campo(ingreso ? 'Aportante' : 'Beneficiario', controles['persona']!),
+            if (ingreso)
+              CampoAportante(nombre: controles['persona']!, codigo: controles['personaId']!)
+            else
+              Campo('Beneficiario', controles['persona']!),
             if (ingreso)
               Campo('Código del aportante (opcional)', controles['personaId']!)
             else

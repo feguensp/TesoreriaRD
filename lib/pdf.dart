@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'aportantes.dart';
 import 'contabilidad.dart';
 import 'formato.dart';
 import 'gestion.dart';
@@ -333,14 +334,12 @@ Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas) {
 
 Future<Uint8List> pdfEstadoIndividual(Datos d, String codigo, int desde, int hasta) {
   final filas = d.estado(codigo, desde, hasta);
-  if (filas.isEmpty || filas.map((i) => normal(i.aportante)).toSet().length != 1) {
-    throw StateError('Revise el código y el nombre del aportante');
-  }
+  final nombre = d.nombreDeEstado(codigo, filas);
   final total = filas.fold<int>(0, (n, i) => n + i.monto);
   return _documento([
     _encabezado(d, 'Estado individual de aportes',
         '${meses[desde - 1]} - ${meses[hasta - 1]} de ${d.activo}'),
-    _seccion('${filas.first.aportante} · $codigo'),
+    _seccion('$nombre · $codigo'),
     _tabla(['Fecha', 'Recibo', 'Concepto', 'Monto'],
         [for (final i in filas)
           [fechaCorta(i.fecha), i.recibo, d.libro.nombreConcepto(i.conceptoId), rd(i.monto)]],

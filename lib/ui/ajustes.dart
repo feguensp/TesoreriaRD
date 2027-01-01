@@ -9,6 +9,7 @@ import '../modelos.dart';
 import 'comunes.dart';
 import 'configuracion.dart';
 import 'agenda.dart';
+import 'aportantes.dart';
 import 'conciliacion.dart';
 import 'conteo.dart';
 import 'movimientos.dart';
@@ -29,6 +30,7 @@ class PantallaAjustes extends StatelessWidget {
           opcion(Icons.settings_outlined, 'Ajustes', () => const PantallaConfiguracion()),
           opcion(Icons.event_note,'Agenda',()=>const PantallaAgenda()),
           opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
+          opcion(Icons.contacts_outlined, 'Directorio de aportantes', () => const PantallaAportantes()),
           opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
           for(final s in Seccion.values) opcion(s.icono,s.titulo,()=>GestionLocal(s)),
           const Divider(),
