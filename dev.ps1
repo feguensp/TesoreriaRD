@@ -16,7 +16,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 
-$Key = Join-Path $PSScriptRoot 'tesoreria.jks'              # como en el README; Git la ignora
+$Key = Join-Path $PSScriptRoot 'tesoreria.jks'              # como en docs/DEVELOPMENT.md; Git la ignora
 $AndroidKey = Join-Path $PSScriptRoot 'android\tesoreria.jks'
 $Apk = 'build\app\outputs\flutter-apk\app-release.apk'
 

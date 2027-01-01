@@ -27,7 +27,7 @@ En `modelos.dart`, la ofrenda ordinaria comienza con 20 % para campo, 20 % mundi
 
 ## Diez funciones nuevas
 
-Implementación local en `gestion.dart` y `ui/gestion_local.dart`. Consulte la [guía de operación](../README.md#operación-por-culto-y-por-mes) para conocer el alcance y las restricciones.
+Implementación local en `gestion.dart` y `ui/gestion_local.dart`. Consulte la [guía de usuario](../user_guide/README.md) para conocer el alcance y las restricciones.
 
 | ID | Función propuesta | Prueba de aceptación |
 | --- | --- | --- |
