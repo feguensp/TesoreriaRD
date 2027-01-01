@@ -69,7 +69,10 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
     if (context.mounted) aviso(context, 'No se restauró el respaldo: $e');
     return;
   }
-  if (context.mounted) aviso(context, 'Datos restaurados');
+  if (context.mounted) {
+    aviso(context, 'Datos restaurados');
+    if (!almacen.autorizado) Navigator.popUntil(context,(route)=>route.isFirst);
+  }
 }
 
 Future<void> restaurarDeArchivo(BuildContext context) async {

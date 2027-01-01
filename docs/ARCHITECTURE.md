@@ -83,7 +83,14 @@ cumplan la misma igualdad.
 - La exportación v2 envuelve el JSON en un archivo con sal aleatoria de 16 bytes y una caja
   AES-256-GCM (nonce de 12 bytes, contenido cifrado y etiqueta de 16 bytes). La clave se deriva
   con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. La app no guarda la contraseña.
-- La app no tiene bloqueo con PIN o huella.
+- El libro v3 agrega códigos de aportante y registros de gestión. Los lectores admiten v1 y
+  v2 sin expedientes. La envoltura cifrada externa conserva su versión independiente.
+- Los perfiles opcionales restringen las pantallas y operaciones de la app. La sesión se
+  mantiene en memoria. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
+  El libro guarda una prueba cifrada por perfil. El almacenamiento local sigue legible para
+  quien tenga acceso directo a los archivos. La bitácora forma parte del libro restaurable.
+- Los adjuntos e informes se guardan en base64. El tamaño del libro y de las copias aumenta
+  con cada archivo. No hay bloqueo biométrico.
 - Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
   defecto). **Decisión pendiente:** dejarlo como segunda copia o desactivarlo.
 

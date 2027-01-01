@@ -3,14 +3,21 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../modelos.dart';
+import '../gestion.dart';
 import '../pdf.dart';
 import 'comunes.dart';
 import 'movimientos.dart';
 
 /// Total de sobres registrados ese día (efectivo, cheque y transferencia).
-int totalSobres(DateTime fecha) {
+Ficha? loteConfirmado(String? id) =>
+    almacen.datos.delAnio('Lote').where((r) => r['conteo'] == id).firstOrNull;
+
+int totalSobres(DateTime fecha, {String? conteo}) {
+  final lote = loteConfirmado(conteo);
+  final asignadas = almacen.datos.asignadas;
   var t = 0;
   for (final i in almacen.libro.ingresos) {
+    if (lote == null ? asignadas.contains(i.id) : !lote['lineas'].contains(i.id)) continue;
     final metodoContado =
         i.metodo == 'Efectivo' || i.metodo == 'Cheque' || i.metodo == 'Transferencia';
     if (metodoContado && fechaIso(i.fecha) == fechaIso(fecha)) t += i.monto;
@@ -33,10 +40,22 @@ class PantallaConteos extends StatelessWidget {
             children: [
               for (final c in lista)
                 ListTile(
-                  title: Text(fechaCorta(c.fecha)),
-                  subtitle: Text('Diferencia: ${rd(c.total - totalSobres(c.fecha))}'),
+                  title: Text(
+                    '${fechaCorta(c.fecha)} · ${loteConfirmado(c.id)?['culto'] ?? 'Sin confirmar'}',
+                  ),
+                  subtitle: Text('Diferencia: ${rd(c.total - totalSobres(c.fecha, conteo: c.id))}'),
                   trailing: Text(rd(c.total)),
-                  onTap: () => abrir(context, FormConteo(original: c)),
+                  onTap: () {
+                    if (loteConfirmado(c.id) == null) {
+                      abrir(context, FormConteo(original: c));
+                    } else {
+                      generarPdf(
+                        context,
+                        'Conteo_${c.id}.pdf',
+                        () => pdfConteo(almacen.datos, c, totalSobres(c.fecha, conteo: c.id)),
+                      );
+                    }
+                  },
                 ),
             ],
           ),
@@ -51,7 +70,8 @@ class PantallaConteos extends StatelessWidget {
 }
 
 class FormConteo extends StatefulWidget {
-  const FormConteo({super.key, this.original});
+  const FormConteo({super.key, this.original, this.auxiliar = false});
+  final bool auxiliar;
   final Conteo? original;
   @override
   State<FormConteo> createState() => _FormConteoState();
@@ -60,6 +80,7 @@ class FormConteo extends StatefulWidget {
 class _FormConteoState extends State<FormConteo> {
   late DateTime fecha;
   final cantidades = <int, TextEditingController>{};
+  final culto = TextEditingController();
   final transferencia = TextEditingController();
   final cheques = TextEditingController();
 
@@ -81,57 +102,70 @@ class _FormConteoState extends State<FormConteo> {
     for (final c in cantidades.values) {
       c.dispose();
     }
+    culto.dispose();
     transferencia.dispose();
     cheques.dispose();
     super.dispose();
   }
 
   Conteo _leer() => Conteo(
-        id: widget.original?.id ?? nuevoId(),
-        fecha: fecha,
-        cantidades: {
-          for (final e in cantidades.entries) e.key: int.tryParse(e.value.text.trim()) ?? 0,
-        },
-        transferencia: leerMonto(transferencia.text) ?? 0,
-        cheques: leerMonto(cheques.text) ?? 0,
-      );
+    id: widget.original?.id ?? nuevoId(),
+    fecha: fecha,
+    cantidades: {for (final e in cantidades.entries) e.key: int.tryParse(e.value.text.trim()) ?? 0},
+    transferencia: leerMonto(transferencia.text) ?? 0,
+    cheques: leerMonto(cheques.text) ?? 0,
+  );
 
   bool _montosValidos() {
+    if (cantidades.values.any(
+      (c) => c.text.trim().isNotEmpty && (int.tryParse(c.text.trim()) ?? -1) < 0,
+    )) {
+      aviso(context, 'Use cantidades enteras no negativas');
+      return false;
+    }
     if (montoValido(transferencia.text) && montoValido(cheques.text)) return true;
     aviso(context, avisoMonto);
     return false;
   }
 
   Future<void> _guardar(Conteo c) => almacen.cambiar(() {
-        almacen.libro.conteos.removeWhere((x) => x.id == c.id);
-        almacen.libro.conteos.add(c);
-      });
+    almacen.libro.conteos.removeWhere((x) => x.id == c.id);
+    almacen.libro.conteos.add(c);
+  });
 
   @override
   Widget build(BuildContext context) {
     final c = _leer();
-    final sobres = totalSobres(fecha);
+    final sobres = widget.auxiliar ? 0 : totalSobres(fecha);
     final o = widget.original;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Conteo'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.picture_as_pdf),
-            onPressed: () {
-              if (!_montosValidos()) return;
-              generarPdf(context, 'Conteo_${fechaIso(fecha)}.pdf',
-                  () => pdfConteo(almacen.datos, _leer(), totalSobres(fecha)));
-            },
-          ),
+          if (!widget.auxiliar)
+            IconButton(
+              icon: const Icon(Icons.picture_as_pdf),
+              onPressed: () {
+                if (!_montosValidos()) return;
+                generarPdf(
+                  context,
+                  'Conteo_${fechaIso(fecha)}.pdf',
+                  () => pdfConteo(almacen.datos, _leer(), totalSobres(fecha)),
+                );
+              },
+            ),
           if (o != null)
             IconButton(
               icon: const Icon(Icons.delete),
               onPressed: () async {
                 final si = await confirmar(context, 'Eliminar conteo', '¿Eliminar este conteo?');
                 if (!si || !context.mounted) return;
-                await almacen
-                    .cambiar(() => almacen.libro.conteos.removeWhere((x) => x.id == o.id));
+                final motivo = await pedirMotivo(context);
+                if (motivo == null || !context.mounted) return;
+                await almacen.cambiar(
+                  () => almacen.libro.conteos.removeWhere((x) => x.id == o.id),
+                  motivo: motivo,
+                );
                 if (context.mounted) Navigator.pop(context);
               },
             ),
@@ -140,27 +174,50 @@ class _FormConteoState extends State<FormConteo> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          if (widget.auxiliar) Campo('Culto', culto),
           CampoFecha(
-              etiqueta: 'Fecha del sábado',
-              valor: fecha,
-              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+            etiqueta: 'Fecha del sábado',
+            valor: fecha,
+            alCambiar: (v) => setState(() => fecha = v ?? fecha),
+          ),
           for (final d in denominaciones)
-            Campo('Cantidad de RD\$ $d', cantidades[d]!,
-                numero: true, alCambiar: (_) => setState(() {})),
-          Campo('Transferencias (monto)', transferencia,
-              numero: true, alCambiar: (_) => setState(() {})),
+            Campo(
+              'Cantidad de RD\$ $d',
+              cantidades[d]!,
+              numero: true,
+              alCambiar: (_) => setState(() {}),
+            ),
+          Campo(
+            'Transferencias (monto)',
+            transferencia,
+            numero: true,
+            alCambiar: (_) => setState(() {}),
+          ),
           Campo('Cheques (monto)', cheques, numero: true, alCambiar: (_) => setState(() {})),
           Rejilla([
             Dato('Efectivo', rd(c.efectivo)),
             Dato('Total contado', rd(c.total)),
-            Dato('Según sobres', rd(sobres)),
-            Dato('Diferencia', rd(c.total - sobres),
-                color: c.total == sobres ? Colors.green.shade700 : Colors.red),
+            if (!widget.auxiliar) Dato('Sin asignar del día', rd(sobres)),
+            if (!widget.auxiliar)
+              Dato(
+                'Diferencia',
+                rd(c.total - sobres),
+                color: c.total == sobres ? Colors.green.shade700 : Colors.red,
+              ),
           ]),
           FilledButton(
             onPressed: () async {
               if (!_montosValidos()) return;
-              await _guardar(_leer());
+              try {
+                if (widget.auxiliar) {
+                  await almacen.registrarConteo(_leer(), culto.text);
+                } else {
+                  await _guardar(_leer());
+                }
+              } catch (e) {
+                if (context.mounted) aviso(context, '$e');
+                return;
+              }
               if (context.mounted) Navigator.pop(context);
             },
             child: const Text('Guardar'),

@@ -20,6 +20,15 @@ void aviso(BuildContext context, String texto) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
 }
 
+Future<String?> pedirMotivo(BuildContext context){
+  var texto='';
+  return showDialog<String>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,actualizar)=>AlertDialog(
+    title:const Text('Motivo de anulación'),
+    content:TextField(autofocus:true,onChanged:(v)=>actualizar(()=>texto=v.trim())),
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:texto.isEmpty?null:()=>Navigator.pop(ctx,texto),child:const Text('Anular'))]
+  )));
+}
+
 Future<bool> confirmar(BuildContext context, String titulo, String texto,
     {String boton = 'Eliminar'}) async {
   final r = await showDialog<bool>(
@@ -40,6 +49,7 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
 /// Ofrece compartir o guardar un archivo. Devuelve true si se entregó.
 Future<bool> entregarArchivo(
     BuildContext context, String nombre, Uint8List bytes, String mime) async {
+  if (almacen.listo && !almacen.autorizado) {aviso(context,'Solo tesorería puede exportar archivos');return false;}
   final accion = await showModalBottomSheet<String>(
     context: context,
     builder: (c) => SafeArea(

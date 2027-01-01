@@ -14,15 +14,18 @@ Widget _botonGuardar(VoidCallback alPulsar) => Padding(
           onPressed: alPulsar, icon: const Icon(Icons.check), label: const Text('Guardar')),
     );
 
-List<Widget> _accionBorrar(BuildContext context, bool visible, VoidCallback borrar, {String titulo = 'Eliminar registro'}) => [
+List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Function(String) borrar, {String titulo = 'Anular registro'}) => [
       if (visible)
         IconButton(
           icon: const Icon(Icons.delete),
           onPressed: () async {
             final si = await confirmar(
-                context, titulo, 'Esta acción no se puede deshacer.');
+                context, titulo, 'Se conservará el original en la bitácora.',boton:'Continuar');
             if (!si || !context.mounted) return;
-            borrar();
+            final motivo=await pedirMotivo(context);
+            if(motivo==null||!context.mounted)return;
+            try{await borrar(motivo);}catch(e){if(context.mounted)aviso(context,'$e');return;}
+            if(!context.mounted)return;
             Navigator.pop(context);
           },
         ),
@@ -50,6 +53,7 @@ class _FormIngresoState extends State<FormIngreso> {
   late String cuentaId;
   late String metodo;
   final recibo = TextEditingController();
+  final persona = TextEditingController();
   final aportante = TextEditingController();
   final nota = TextEditingController();
   late final List<Ingreso> originales;
@@ -67,6 +71,7 @@ class _FormIngresoState extends State<FormIngreso> {
     cuentaId = o?.cuentaId ?? l.cuentas.first.id;
     metodo = o?.metodo ?? 'Efectivo';
     recibo.text = o?.recibo ?? _siguienteRecibo(l);
+    persona.text = o?.personaId ?? '';
     aportante.text = o?.aportante ?? '';
     nota.text = o?.nota ?? '';
     originales = o == null ? [] : l.lineasSobre(o);
@@ -89,6 +94,7 @@ class _FormIngresoState extends State<FormIngreso> {
   @override
   void dispose() {
     recibo.dispose();
+    persona.dispose();
     aportante.dispose();
     nota.dispose();
     for (final x in lineas) {
@@ -112,6 +118,7 @@ class _FormIngresoState extends State<FormIngreso> {
           sobreId: sobreId,
           fecha: fecha,
           recibo: recibo.text.trim(),
+          personaId: aportante.text.trim().isEmpty ? '' : persona.text.trim(),
           aportante: aportante.text.trim(),
           conceptoId: lineas[i].conceptoId,
           deptoId: lineas[i].deptoId,
@@ -151,7 +158,7 @@ class _FormIngresoState extends State<FormIngreso> {
             IconButton(
                 icon: const Icon(Icons.receipt_long), onPressed: () => compartirRecibo(context, o)),
           ..._accionBorrar(context, o != null,
-              () => almacen.cambiar(() => l.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id))), titulo: 'Eliminar sobre completo (${originales.length} líneas)'),
+              (m) => almacen.operar((d,u) => d.libro.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id)), motivo:m), titulo: 'Anular sobre completo (${originales.length} líneas)'),
         ],
       ),
       body: ListView(
@@ -165,6 +172,7 @@ class _FormIngresoState extends State<FormIngreso> {
               alCambiar: (v) => setState(() => fecha = v ?? fecha)),
           Campo('Recibo / Sobre No.', recibo),
           Campo('Aportante', aportante),
+          Campo('Código del aportante (para su estado)', persona),
           for (var i = 0; i < lineas.length; i++) ...[
             Selector(
               etiqueta: 'Concepto',
@@ -330,7 +338,7 @@ class _FormEgresoState extends State<FormEgreso> {
       appBar: AppBar(
         title: Text(o == null ? 'Nuevo egreso' : 'Editar egreso'),
         actions: _accionBorrar(context, o != null,
-            () => almacen.cambiar(() => l.egresos.removeWhere((x) => x.id == o?.id))),
+            (m) => almacen.operar((d,u) => d.libro.egresos.removeWhere((x) => x.id == o?.id),motivo:m)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -450,7 +458,7 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> {
       appBar: AppBar(
         title: const Text('Traslado entre departamentos'),
         actions: _accionBorrar(context, o != null,
-            () => almacen.cambiar(() => l.trasladosDepto.removeWhere((x) => x.id == o?.id))),
+            (m) => almacen.operar((d,u) => d.libro.trasladosDepto.removeWhere((x) => x.id == o?.id),motivo:m)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -544,7 +552,7 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> {
       appBar: AppBar(
         title: const Text('Traslado entre cuentas'),
         actions: _accionBorrar(context, o != null,
-            () => almacen.cambiar(() => l.trasladosCuenta.removeWhere((x) => x.id == o?.id))),
+            (m) => almacen.operar((d,u) => d.libro.trasladosCuenta.removeWhere((x) => x.id == o?.id),motivo:m)),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

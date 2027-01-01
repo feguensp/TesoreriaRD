@@ -6,8 +6,7 @@ App local (sin internet) con las reglas del libro de Excel: ingresos por sobre, 
 impuesto bancario, departamentos por porcentaje o partida, traslados, conciliación, remesas,
 conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
 
-> **Estado:** este código se escribió sin poder compilarlo. Espere algunos errores en la primera
-> compilación. Copie el mensaje completo del error y pídame la corrección.
+> **Estado**. Pruebas locales de Flutter disponibles. Falta validar el flujo completo en Android.
 
 ## Pantallas
 
@@ -111,6 +110,41 @@ Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima d
 4. **Más > Respaldo**: haga un respaldo cada semana y guárdelo fuera de la app.
 
 La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
+
+## Operación por culto y por mes
+
+Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
+
+1. **Perfiles locales**. En un equipo compartido, cree primero un perfil de Tesorería y luego
+   los de Conteo y Revisión. Si omite este paso, el equipo continúa en modo de un solo usuario
+   con acceso completo. Guarde las claves en un lugar seguro. Cierre sesión desde **Más** antes
+   de entregar el teléfono. Las claves de perfil son independientes de la clave del respaldo.
+2. **Lotes y depósitos**. Use un conteo por culto. Registre la ofrenda suelta como ingreso sin
+   aportante. Seleccione los sobres completos del día e indique dos responsables distintos.
+   Los nombres documentan la revisión sin exigir dos inicios de sesión. Revise antes de confirmar.
+   Los registros vinculados quedan protegidos. Deposite el efectivo en uno o varios traslados
+   desde caja al banco. El dinero transferido directamente al banco queda fuera del efectivo.
+3. **Cotejo semanal**. Seleccione el inicio de siete días, el concepto, el código del campo y el
+   importe reportado. Repita por concepto. El CSV incluye la última comparación guardada de
+   cada concepto sin nombres. Si cambia un ingreso, vuelva a cotejarlo. No hay conexión con Ecclesia 7.
+4. **Expedientes de remesa**. Registre cada pago una vez como egreso de remesa y vincúlelo
+   al período de origen. Para pagar diciembre en enero, abra el libro de enero. Use un egreso
+   por período y comprobante. Registre el acuse cuando responda el campo.
+5. **Presupuesto de junta** y **Solicitudes de gasto**. Registre el presupuesto anual con acta.
+   Adjunte un PDF, JPG o PNG de hasta 3 MB por solicitud. Rechazar conserva la solicitud.
+   Aprobar y pagar registra el egreso de caja de inmediato. Para pagos bancarios use el formulario
+   de egresos habitual.
+6. **Estado individual**. Asigne el mismo código a todos los sobres de una persona y códigos
+   distintos a homónimos. Seleccione el intervalo de meses y verifique el destinatario del PDF.
+   Los aportes sin nombre o código quedan fuera del estado.
+7. **Bitácora** y **Cierres mensuales**. Para anular un movimiento libre, ábralo y registre el
+   motivo. No se pueden anular directamente movimientos vinculados a expedientes confirmados.
+   Al cerrar, se conserva el PDF y se protegen los saldos y registros acumulados hasta ese mes.
+   Reabra los cierres posteriores primero y documente el motivo de cada reapertura.
+
+Antes de actualizar, guarde un respaldo. El formato local v3 incluye perfiles, historial,
+actas, soportes e informes. Las copias anteriores no incluyen estos datos. Una restauración
+reemplaza el libro completo y recupera también los perfiles que tenía al exportarse.
 
 ## Reinstalar la app
 

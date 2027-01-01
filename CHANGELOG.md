@@ -7,6 +7,13 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- N01 y N02. Lotes por culto, dos responsables, cuadre por medio de pago y depósitos parciales.
+- N03 y N04. Cotejo de siete días con CSV sin aportantes, aplicación de pagos de remesa y acuses.
+- N05 a N07. Perfiles locales opcionales, bitácora, anulaciones con motivo, cierres y reaperturas con PDF histórico.
+- N08 y N09. Presupuesto de junta y solicitudes con soporte, acta y pago único en efectivo.
+- N10. Estados individuales en PDF por código y meses con revisión del destinatario.
+- Libro v3 con lectura de formatos anteriores. Los perfiles y adjuntos viajan en el respaldo.
+
 - M02 y M06. Los sobres nuevos tienen identidad propia. El libro v2 conserva el reparto y la
   tasa aplicada. Al importar v1 se usan las reglas disponibles en ese libro y se avisa si
   coinciden varias líneas antiguas.

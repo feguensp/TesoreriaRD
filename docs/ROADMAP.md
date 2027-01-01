@@ -51,15 +51,20 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 
 - [x] M09. Cifrar exportaciones, leer v1 y probar la recuperación y el rechazo de claves incorrectas.
 - [ ] Restaurar un respaldo cifrado en otro teléfono y cotejar los saldos.
-- [ ] N05. Separar permisos. Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
-- [ ] N06 y N07. Registrar anulaciones, cerrar el mes y documentar reaperturas.
+- [x] N05. Separar perfiles de tesorería, conteo y revisión.
+- [x] N06. Conservar originales y motivos de anulación en bitácora.
+- [x] N07. Proteger el cierre mensual y conservar informes al reabrir.
+- [ ] Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
 
 **Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.
 
 ## Fase 3 · Del sábado a la remesa
 
-- [ ] N01 y N02. Cuadrar cada culto y seguir el efectivo hasta el depósito.
-- [ ] N03 y N04. Cotejar el reporte semanal y controlar pagos parciales y acuses de remesa.
+- [x] N01. Cuadrar sobres y ofrenda suelta por culto con dos responsables.
+- [x] N02. Aplicar depósitos parciales al efectivo del lote.
+- [x] N03. Comparar semanas y códigos y exportar el cotejo sin nombres.
+- [x] N04. Vincular egresos de remesa y acuses al período de origen.
+- [ ] Validar códigos y archivos con la Asociación y ensayar en Android.
 - [ ] Aplicar [DESIGN.md](DESIGN.md) en tema.dart, primero D1 a D3 y luego D4 a D9. Probar con letra grande y TalkBack.
 
 **Criterio de salida** — Registrar un sobre de diezmo y ofrenda en menos de 30 segundos y completar el [ensayo del sábado](PLAN.md#ensayo-de-un-sábado-y-su-cierre) sin diferencias.
@@ -74,7 +79,12 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 
 ## Fase 5 · Presupuesto y atención al aportante
 
-- [ ] N08 y N09. Vincular presupuesto, solicitudes, actas y comprobantes.
-- [ ] N10. Generar estados individuales con revisión del destinatario.
+- [x] N08. Comparar presupuesto, ejecución y saldo por departamento.
+- [x] N09. Resolver solicitudes de efectivo con acta y soporte recuperable.
+- [x] N10. Revisar y exportar estados individuales por código.
+- [ ] Probar selección de soportes y entrega de PDF y CSV en un teléfono.
+
+Cobertura local en [gestion_test.dart](../test/gestion_test.dart) y
+[gestion_ui_test.dart](../test/gestion_ui_test.dart). La aceptación de campo sigue pendiente.
 
 **Criterio de salida** — La junta puede rastrear un gasto hasta su aprobación y cada aportante recibe únicamente su propio detalle.

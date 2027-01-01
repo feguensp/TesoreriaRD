@@ -1,0 +1,519 @@
+import 'dart:convert';
+import 'contabilidad.dart';
+import 'modelos.dart';
+
+typedef Ficha = Map<String, dynamic>;
+
+void exigir(bool ok, String mensaje) {
+  if (!ok) throw StateError(mensaje);
+}
+
+String periodoId(int anio, int mes) => '$anio-${mes.toString().padLeft(2, '0')}';
+String normal(String valor) => valor.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+extension Gestion on Datos {
+  Iterable<Ficha> tipo(String clase) => registros.where((r) => r['tipo'] == clase);
+  Iterable<Ficha> delAnio(String clase) => tipo(clase).where((r) => r['anio'] == activo);
+  Ficha registrar(String clase, String usuario, Ficha campos) {
+    final r = <String, dynamic>{
+      ...campos,
+      'tipo': clase,
+      'id': nuevoId(),
+      'anio': activo,
+      'usuario': usuario,
+      'instante': DateTime.now().toIso8601String(),
+    };
+    registros.add(r);
+    return r;
+  }
+
+  bool cerrado(String periodo) =>
+      tipo('Cierre').where((r) => r['periodo'] == periodo).lastOrNull?['cerrado'] == true;
+  void cierre(String usuario, int mes, {String motivo = '', String informe = ''}) {
+    final p = periodoId(activo, mes);
+    final abrir = cerrado(p);
+    exigir(
+      abrir ? motivo.trim().isNotEmpty : informe.isNotEmpty,
+      abrir ? 'Indique el motivo' : 'Falta el informe',
+    );
+    exigir(abrir || Calculo(libro).resumen(mes).cuadrado, 'Revise el cuadre antes del cierre');
+    registrar('Cierre', usuario, {
+      'periodo': p,
+      'cerrado': !abrir,
+      'motivo': motivo,
+      'informe': informe,
+    });
+  }
+
+  Set<String> get asignadas =>
+      delAnio('Lote').expand((r) => (r['lineas'] as List).cast<String>()).toSet();
+  Ficha confirmarLote(
+    String usuario,
+    Conteo conteo,
+    String culto,
+    String uno,
+    String dos,
+    Set<String> ids,
+  ) {
+    exigir(
+      culto.trim().isNotEmpty &&
+          uno.trim().isNotEmpty &&
+          dos.trim().isNotEmpty &&
+          normal(uno) != normal(dos),
+      'Indique culto y dos responsables distintos',
+    );
+    final fecha = fechaIso(conteo.fecha);
+    exigir(
+      libro.conteos.contains(conteo) &&
+          !delAnio('Lote').any(
+            (r) =>
+                r['conteo'] == conteo.id ||
+                (r['fecha'] == fecha && normal(r['culto']) == normal(culto)),
+          ),
+      'Conteo o culto ya registrado',
+    );
+    final filas = libro.ingresos.where((i) => ids.contains(i.id)).toList();
+    exigir(
+      filas.isNotEmpty && filas.length == ids.length && !ids.any(asignadas.contains),
+      'Revise las líneas del lote',
+    );
+    final medios = {
+      'Efectivo': conteo.efectivo,
+      'Cheque': conteo.cheques,
+      'Transferencia': conteo.transferencia,
+    };
+    final cajas = <String, int>{};
+    for (final i in filas) {
+      exigir(
+        fechaIso(i.fecha) == fecha &&
+            medios.containsKey(i.metodo) &&
+            libro.lineasSobre(i).every((x) => ids.contains(x.id)),
+        'Seleccione sobres completos del mismo día',
+      );
+      medios[i.metodo] = medios[i.metodo]! - i.monto;
+      if (i.metodo == 'Efectivo') {
+        exigir(
+          !libro.cuentas.firstWhere((c) => c.id == i.cuentaId).esBanco,
+          'El efectivo debe ingresar en caja',
+        );
+        cajas.update(i.cuentaId, (n) => n + i.monto, ifAbsent: () => i.monto);
+      }
+    }
+    exigir(medios.values.every((v) => v == 0), 'Diferencia en centavos por medio: $medios');
+    return registrar('Lote', usuario, {
+      'fecha': fecha,
+      'culto': culto,
+      'conteo': conteo.id,
+      'lineas': ids.toList(),
+      'cajas': cajas,
+      'total': conteo.total,
+      'responsables': '$uno / $dos',
+    });
+  }
+
+  int porDepositar(Ficha lote, String caja) =>
+      (lote['cajas'][caja] as int) -
+      tipo('Depósito')
+          .where((r) => r['lote'] == lote['id'] && r['caja'] == caja)
+          .fold<int>(0, (s, r) => s + (r['monto'] as int));
+  void depositar(
+    String usuario,
+    Ficha lote,
+    String caja,
+    String banco,
+    int monto,
+    DateTime fecha,
+    String ref,
+  ) {
+    exigir(
+      tipo('Lote').contains(lote) &&
+          fecha.year == activo &&
+          !fecha.isBefore(DateTime.parse(lote['fecha'])) &&
+          ref.trim().isNotEmpty,
+      'Revise fecha y comprobante',
+    );
+    exigir(
+      libro.cuentas.any((c) => c.id == banco && c.esBanco) &&
+          libro.cuentas.any((c) => c.id == caja && !c.esBanco),
+      'Revise caja y banco',
+    );
+    exigir(monto > 0 && monto <= porDepositar(lote, caja), 'Monto fuera del efectivo pendiente');
+    exigir(
+      !libro.trasladosCuenta.any((t) => t.haciaId == banco && normal(t.referencia) == normal(ref)),
+      'Comprobante repetido',
+    );
+    final t = TrasladoCuenta(
+      id: nuevoId(),
+      fecha: fecha,
+      desdeId: caja,
+      haciaId: banco,
+      monto: monto,
+      referencia: ref,
+      descripcion: 'Depósito · ${lote['culto']}',
+    );
+    libro.trasladosCuenta.add(t);
+    registrar('Depósito', usuario, {
+      'lote': lote['id'],
+      'traslado': t.id,
+      'caja': caja,
+      'monto': monto,
+      'referencia': ref,
+      'fecha': fechaIso(fecha),
+    });
+  }
+
+  Map<String, int> semana(DateTime inicio) {
+    final totales = <String, int>{};
+    final fin = DateTime(inicio.year, inicio.month, inicio.day + 7);
+    for (final l in libros.values) {
+      for (final i in l.ingresos) {
+        if (!i.fecha.isBefore(inicio) && i.fecha.isBefore(fin))
+          totales.update(i.conceptoId, (n) => n + i.monto, ifAbsent: () => i.monto);
+      }
+    }
+    return totales;
+  }
+
+  Ficha cotejar(String usuario, DateTime inicio, String concepto, String codigo, int reportado) {
+    exigir(
+      RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]*$').hasMatch(codigo) && reportado >= 0,
+      'Revise código e importe',
+    );
+    final codigos = {
+      for (final r in tipo('Cotejo').where((r) => r['inicio'] == fechaIso(inicio)))
+        r['concepto']: r['codigo'],
+    };
+    codigos.remove(concepto);
+    exigir(
+      !codigos.values.any((c) => normal(c) == normal(codigo)),
+      'Código ya asignado a otro concepto esta semana',
+    );
+    final local = semana(inicio)[concepto] ?? 0;
+    return registrar('Cotejo', usuario, {
+      'inicio': fechaIso(inicio),
+      'concepto': concepto,
+      'codigo': codigo,
+      'local': local,
+      'reportado': reportado,
+      'diferencia': local - reportado,
+    });
+  }
+
+  int enviado(String p, {bool confirmado = false}) => tipo('Remesa')
+      .where(
+        (r) => r['periodo'] == p && (!confirmado || tipo('Acuse').any((a) => a['pago'] == r['id'])),
+      )
+      .fold<int>(0, (s, r) => s + (r['monto'] as int));
+  int obligado(String p) {
+    final fecha = DateTime.parse('$p-01');
+    return Calculo(libros[fecha.year]!).remesa(fecha.month).total;
+  }
+
+  Ficha aplicarPago(String usuario, Egreso e, String periodo, String comprobante) {
+    exigir(
+      libro.egresos.contains(e) && e.categoriaId == idRemesa && comprobante.trim().isNotEmpty,
+      'Seleccione un egreso de remesa y su comprobante',
+    );
+    exigir(!tipo('Remesa').any((r) => r['egreso'] == e.id), 'Pago ya aplicado');
+    exigir(
+      periodo.compareTo(periodoId(e.fecha.year, e.fecha.month)) <= 0 &&
+          e.monto <= obligado(periodo) - enviado(periodo),
+      'Revise período e importe pendiente',
+    );
+    return registrar('Remesa', usuario, {
+      'egreso': e.id,
+      'periodo': periodo,
+      'monto': e.monto,
+      'comprobante': comprobante,
+      'fecha': fechaIso(e.fecha),
+    });
+  }
+
+  void acusar(String usuario, Ficha pago, String acuse) {
+    exigir(
+      tipo('Remesa').contains(pago) &&
+          acuse.trim().isNotEmpty &&
+          !tipo('Acuse').any((r) => r['pago'] == pago['id']),
+      'Acuse inválido o repetido',
+    );
+    registrar('Acuse', usuario, {'pago': pago['id'], 'acuse': acuse});
+  }
+
+  void presupuestar(String usuario, String depto, int monto, String acta) {
+    exigir(
+      libro.departamentos.any((d) => d.id == depto) && monto >= 0 && acta.trim().isNotEmpty,
+      'Revise departamento, importe y acta',
+    );
+    registrar('Presupuesto', usuario, {'depto': depto, 'monto': monto, 'acta': acta});
+  }
+
+  Ficha solicitar(
+    String usuario,
+    String depto,
+    int monto,
+    String beneficiario,
+    String descripcion,
+    String nombre,
+    List<int> bytes,
+  ) {
+    exigir(
+      libro.departamentos.any((d) => d.id == depto) &&
+          monto > 0 &&
+          beneficiario.trim().isNotEmpty &&
+          descripcion.trim().isNotEmpty,
+      'Complete los datos de la solicitud',
+    );
+    exigir(bytes.isNotEmpty && bytes.length <= 3000000, 'Adjunte un comprobante de hasta 3 MB');
+    return registrar('Solicitud', usuario, {
+      'depto': depto,
+      'beneficiario': beneficiario,
+      'descripcion': descripcion,
+      'monto': monto,
+      'archivo': nombre,
+      'soporte': base64Encode(bytes),
+    });
+  }
+
+  void resolver(
+    String usuario,
+    Ficha s,
+    bool aprobar,
+    String acta, {
+    String cuenta = '',
+    String categoria = '',
+    DateTime? fecha,
+  }) {
+    exigir(
+      delAnio('Solicitud').contains(s) &&
+          acta.trim().isNotEmpty &&
+          !tipo('Decisión').any((r) => r['solicitud'] == s['id']),
+      'Falta el acta o ya se resolvió',
+    );
+    String? egreso;
+    if (aprobar) {
+      exigir(
+        libro.cuentas.any((c) => c.id == cuenta && !c.esBanco) &&
+            libro.categorias.any((c) => c.id == categoria && c.id != idRemesa) &&
+            fecha?.year == activo,
+        'Seleccione caja, categoría y fecha del libro',
+      );
+      egreso = nuevoId();
+      libro.egresos.add(
+        Egreso(
+          id: egreso,
+          fecha: fecha!,
+          categoriaId: categoria,
+          cuentaId: cuenta,
+          deptoId: s['depto'],
+          monto: s['monto'],
+          beneficiario: s['beneficiario'],
+          descripcion: s['descripcion'],
+          voto: acta,
+          comprobante: s['archivo'],
+          tasaAplicada: 0,
+        ),
+      );
+    }
+    registrar('Decisión', usuario, {
+      'solicitud': s['id'],
+      'aprobada': aprobar,
+      'acta': acta,
+      'egreso': egreso,
+    });
+  }
+
+  List<Ingreso> estado(String persona, int desde, int hasta) {
+    exigir(
+      persona.trim().isNotEmpty && desde >= 1 && desde <= hasta && hasta <= 12,
+      'Revise código y período',
+    );
+    return libro.ingresos
+        .where(
+          (i) =>
+              i.personaId == persona &&
+              i.aportante.trim().isNotEmpty &&
+              i.fecha.month >= desde &&
+              i.fecha.month <= hasta,
+        )
+        .toList()
+      ..sort((a, b) => a.fecha.compareTo(b.fecha));
+  }
+}
+
+const movimientos = ['ingresos', 'egresos', 'trasladosDepto', 'trasladosCuenta', 'conteos'];
+String hastaMes(Libro l, int mes) {
+  final j = l.toJson();
+  for (final k in movimientos) {
+    j[k] = (j[k] as List).where((x) => DateTime.parse(x['fecha']).month <= mes).toList();
+  }
+  j['extractos'] = (j['extractos'] as List).where((e) => e['mes'] <= mes).toList();
+  final fin = DateTime(l.anio, mes + 1);
+  for (final k in [...movimientos, 'transito']) {
+    for (final x in j[k]) {
+      final f = DateTime.tryParse(x['fechaBanco'] ?? '');
+      if (f != null && !f.isBefore(fin)) x['fechaBanco'] = '';
+    }
+  }
+  return jsonEncode(j);
+}
+
+// Comparar el estado previo también cubre ediciones que muevan una fecha fuera del cierre.
+void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
+  for (final l in antes.libros.values) {
+    final nuevo = despues.libros[l.anio]!;
+    for (var m = 12; m >= 1; m--) {
+      final p = periodoId(l.anio, m);
+      if (antes.cerrado(p)) {
+        exigir(
+          hastaMes(l, m) == hastaMes(nuevo, m) &&
+              antes.iglesia == despues.iglesia &&
+              antes.distrito == despues.distrito &&
+              antes.asociacion == despues.asociacion &&
+              antes.tesorero == despues.tesorero,
+          'Reabra $p antes de modificar el período o sus saldos',
+        );
+        break;
+      }
+    }
+    final original = l.toJson(), actual = nuevo.toJson();
+    for (final clave in [
+      'cuentas',
+      'departamentos',
+      'categorias',
+      'conceptos',
+      'tasaImpuesto',
+      'pendienteAnterior',
+      'extractos',
+      'transito',
+    ]) {
+      if (jsonEncode(original[clave]) != jsonEncode(actual[clave])) {
+        despues.registrar('Ajuste', autor, {
+          'libro': l.anio,
+          'tabla': clave,
+          'anterior': original[clave],
+          'actual': actual[clave],
+        });
+      }
+    }
+    for (final tipo in movimientos) {
+      final prev = {for (final f in original[tipo]) f['id']: f};
+      final post = {for (final f in actual[tipo]) f['id']: f};
+      exigir(post.length == actual[tipo].length, 'Identificador repetido');
+      for (final id in {...prev.keys, ...post.keys}) {
+        final a = prev[id], b = post[id];
+        if (jsonEncode(a) == jsonEncode(b)) continue;
+        final vinculo = antes.registros.any(
+          (r) =>
+              r['anio'] == l.anio &&
+              ((tipo == 'ingresos' && r['tipo'] == 'Lote' && r['lineas'].contains(id)) ||
+                  (tipo == 'conteos' && r['conteo'] == id) ||
+                  (tipo == 'trasladosCuenta' && r['traslado'] == id) ||
+                  (tipo == 'egresos' && r['egreso'] == id)),
+        );
+        if (vinculo) {
+          final anterior = Map.of(a)..remove('fechaBanco');
+          exigir(
+            b != null && jsonEncode(anterior) == jsonEncode(Map.of(b)..remove('fechaBanco')),
+            'Registro vinculado a un expediente confirmado',
+          );
+        }
+        if (b == null) exigir(motivo.trim().isNotEmpty, 'Indique el motivo de anulación');
+        despues.registrar('Movimiento', autor, {
+          'libro': l.anio,
+          'tabla': tipo,
+          'accion': b == null
+              ? 'Anulación'
+              : a == null
+              ? 'Alta'
+              : 'Edición',
+          'anterior': a,
+          'actual': b,
+          'motivo': motivo,
+        });
+      }
+    }
+  }
+}
+
+void validarGestion(Datos datos) {
+  const tipos = {
+    'Ajuste',
+    'Perfil',
+    'Cierre',
+    'Conteo',
+    'Lote',
+    'Depósito',
+    'Cotejo',
+    'Remesa',
+    'Acuse',
+    'Presupuesto',
+    'Solicitud',
+    'Decisión',
+    'Movimiento',
+  };
+  final ids = <String>{};
+  final perfiles = <String>{};
+  final asignadas = <String>{};
+  final pagos = <String>{};
+  final decisiones = <String>{};
+  void comprobar(bool valido) {
+    if (!valido) throw const FormatException('Expediente incompleto o vínculo inválido');
+  }
+
+  for (final r in datos.registros) {
+    comprobar(
+      tipos.contains(r['tipo']) &&
+          r['id'] is String &&
+          ids.add(r['id']) &&
+          r['usuario'] is String &&
+          DateTime.tryParse('${r['instante']}') != null &&
+          datos.libros.containsKey(r['anio']),
+    );
+    final libro = datos.libros[r['anio']]!;
+    switch (r['tipo']) {
+      case 'Perfil':
+        comprobar(
+          perfiles.add(normal(r['nombre'])) &&
+              ['Tesorería', 'Conteo', 'Revisión'].contains(r['rol']) &&
+              base64Decode(r['prueba']).isNotEmpty,
+        );
+      case 'Lote':
+        comprobar(libro.conteos.any((c) => c.id == r['conteo']) && r['cajas'] is Map);
+        for (final id in r['lineas']) {
+          comprobar(asignadas.add('${libro.anio}-$id') && libro.ingresos.any((i) => i.id == id));
+        }
+      case 'Depósito':
+        comprobar(
+          datos.tipo('Lote').any((l) => l['id'] == r['lote']) &&
+              libro.trasladosCuenta.any(
+                (t) => t.id == r['traslado'] && t.monto == r['monto'] && t.desdeId == r['caja'],
+              ),
+        );
+      case 'Remesa':
+        comprobar(
+          pagos.add(r['egreso']) &&
+              libro.egresos.any(
+                (e) => e.id == r['egreso'] && e.categoriaId == idRemesa && e.monto == r['monto'],
+              ),
+        );
+      case 'Acuse':
+        comprobar(datos.tipo('Remesa').any((p) => p['id'] == r['pago']));
+      case 'Solicitud':
+        comprobar(base64Decode(r['soporte']).isNotEmpty);
+      case 'Decisión':
+        comprobar(
+          decisiones.add(r['solicitud']) &&
+              datos.tipo('Solicitud').any((s) => s['id'] == r['solicitud']) &&
+              (r['aprobada'] == false || libro.egresos.any((e) => e.id == r['egreso'])),
+        );
+      case 'Cotejo':
+        comprobar(
+          RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]*$').hasMatch(r['codigo']) &&
+              fechaIso(DateTime.parse(r['inicio'])) == r['inicio'],
+        );
+      case 'Cierre':
+        comprobar(r['cerrado'] is bool && r['periodo'] is String && r['informe'] is String);
+    }
+  }
+  comprobar(perfiles.isEmpty || datos.tipo('Perfil').any((r) => r['rol'] == 'Tesorería'));
+}

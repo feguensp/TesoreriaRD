@@ -8,6 +8,7 @@ import 'comunes.dart';
 import 'conciliacion.dart';
 import 'conteo.dart';
 import 'movimientos.dart';
+import 'gestion_local.dart';
 import 'respaldo.dart';
 
 class PantallaAjustes extends StatelessWidget {
@@ -18,11 +19,13 @@ class PantallaAjustes extends StatelessWidget {
     Widget opcion(IconData i, String t, Widget Function() p) =>
         ListTile(leading: Icon(i), title: Text(t), onTap: () => abrir(context, p()));
     return Scaffold(
-      appBar: AppBar(title: const Text('Más')),
+      appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icon(Icons.logout),onPressed:almacen.salir)]),
       body: ListView(
         children: [
           opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
           opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
+          for(final s in Seccion.values) opcion(s.icono,s.titulo,()=>GestionLocal(s)),
+          const Divider(),
           opcion(Icons.backup, 'Respaldo y restauración', () => const PantallaRespaldo()),
           const Divider(),
           opcion(Icons.church, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
@@ -298,6 +301,7 @@ class _FormConfigState extends State<FormConfig> {
       Tipo.cuentas => l.cuentaEnUso(id),
       Tipo.departamentos => id == idGastosGenerales ||
           l.departamentos.length <= 2 ||
+          almacen.datos.registros.any((r)=>r['anio']==l.anio && r['depto']==id) ||
           l.ingresos.any((x) => x.deptoId == id || x.regla?.deptoId == id) ||
           l.egresos.any((x) => x.deptoId == id) ||
           l.conceptos.any((x) => x.deptoId == id) ||

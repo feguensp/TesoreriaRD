@@ -1,6 +1,6 @@
 # Plan de trabajo de Tesorería ACD
 
-Revisión estática del código en `9c15e5c`. El [roadmap](ROADMAP.md) ordena las entregas. Cada fila define una prueba de aceptación pendiente. Las rutas parten de `lib/`.
+Revisión estática del código en `9c15e5c`. El [roadmap](ROADMAP.md) ordena las entregas. Cada fila define una prueba de aceptación. El roadmap distingue la cobertura local de la verificación pendiente en campo. Las rutas parten de `lib/`.
 
 ## Cómo se usará en la iglesia
 
@@ -26,6 +26,8 @@ En `modelos.dart`, la ofrenda ordinaria comienza con 20 % para campo, 20 % mundi
 | M10 | `ui/ajustes.dart` permite volver a trasladar saldos desde el año anterior con una confirmación general. | Mostrar diferencias por cuenta, departamento, tránsito y remesa antes de aplicar. Cancelar sin cambios y repetir la actualización sin duplicar partidas. |
 
 ## Diez funciones nuevas
+
+Implementación local en `gestion.dart` y `ui/gestion_local.dart`. Consulte la [guía de operación](../README.md#operación-por-culto-y-por-mes) para conocer el alcance y las restricciones.
 
 | ID | Función propuesta | Prueba de aceptación |
 | --- | --- | --- |

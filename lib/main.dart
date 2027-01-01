@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
 import 'ui/ajustes.dart';
+import 'ui/gestion_local.dart';
 import 'ui/departamentos.dart';
 import 'ui/informes.dart';
 import 'ui/movimientos.dart';
@@ -54,6 +55,7 @@ class _InicioState extends State<Inicio> {
         if (!almacen.listo) {
           return const Scaffold(body: Center(child: CircularProgressIndicator()));
         }
+        if (!almacen.autorizado) return const Acceso();
         final error = almacen.errorGuardado;
         // Sin "const": así cada pantalla se redibuja cuando cambian los datos.
         final paginas = <Widget>[

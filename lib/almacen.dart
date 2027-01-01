@@ -10,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 
 import 'contabilidad.dart';
 import 'modelos.dart';
+import 'gestion.dart';
+import 'respaldo_seguro.dart';
 
 /// Una copia interna que se puede leer.
 class CopiaRecuperable {
@@ -74,11 +76,111 @@ class Almacen extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Aplica un cambio, refresca la pantalla y guarda.
-  Future<void> cambiar(void Function() accion) => _encolar(() async {
-    accion();
+  String? _sesion;
+  bool get conPerfiles => datos.tipo('Perfil').isNotEmpty;
+  String get usuario =>
+      _sesion ?? (datos.tesorero.trim().isEmpty ? 'Tesorería local' : datos.tesorero);
+  String get rol => !conPerfiles
+      ? 'Tesorería'
+      : datos.tipo('Perfil').where((p) => p['nombre'] == _sesion).firstOrNull?['rol'] ??
+            'Bloqueado';
+  bool get autorizado => rol == 'Tesorería';
+
+  void salir() {
+    _sesion = null;
     notifyListeners();
-    await _guardarActual();
+  }
+
+  Future<void> entrar(String nombre, String clave) async {
+    final p = datos.tipo('Perfil').firstWhere((r) => r['nombre'] == nombre);
+    try {
+      await abrirProtegido(base64Decode(p['prueba']), clave);
+    } catch (_) {
+      throw StateError('Clave incorrecta');
+    }
+    exigir(datos.tipo('Perfil').any((x) => x['id'] == p['id']), 'Perfil no disponible');
+    _sesion = nombre;
+    notifyListeners();
+  }
+
+  Future<void> crearPerfil(String nombre, String perfil, String clave) async {
+    exigir(
+      autorizado && (conPerfiles || perfil == 'Tesorería'),
+      'Primero cree la cuenta de tesorería',
+    );
+    exigir(
+      nombre.trim().isNotEmpty &&
+          clave.trim().length >= 12 &&
+          ['Tesorería', 'Conteo', 'Revisión'].contains(perfil),
+      'Revise nombre, rol y clave de 12 caracteres',
+    );
+    final prueba = await proteger(utf8.encode('ACD'), clave);
+    final primero = !conPerfiles;
+    await operar((d, u) {
+      exigir(
+        !d.tipo('Perfil').any((r) => normal(r['nombre']) == normal(nombre)),
+        'Nombre ya registrado',
+      );
+      d.registrar('Perfil', u, {
+        'nombre': nombre.trim(),
+        'rol': perfil,
+        'prueba': base64Encode(prueba),
+      });
+    });
+    if (primero) {
+      _sesion = nombre.trim();
+      notifyListeners();
+    }
+  }
+
+  Future<void> registrarConteo(Conteo c, String culto) => _encolar(() async {
+    exigir(rol == 'Conteo' || autorizado, 'Sin permiso de conteo');
+    exigir(
+      culto.trim().isNotEmpty &&
+          c.fecha.year == datos.activo &&
+          c.total > 0 &&
+          c.cantidades.values.every((v) => v >= 0) &&
+          c.cheques >= 0 &&
+          c.transferencia >= 0,
+      'Revise fecha, culto y montos',
+    );
+    final copia = Datos.fromJson(datos.toJson());
+    copia.libro.conteos.add(c);
+    copia.registrar('Conteo', usuario, {'conteoId': c.id, 'culto': culto});
+    await _confirmar(datos, copia, usuario, '');
+  });
+
+  Future<void> operar(void Function(Datos, String) accion, {String motivo = ''}) =>
+      _encolar(() async {
+        exigir(autorizado, 'Solo tesorería puede realizar esta operación');
+        final copia = Datos.fromJson(datos.toJson());
+        final autor = usuario;
+        accion(copia, autor);
+        await _confirmar(datos, copia, autor, motivo);
+      });
+
+  Future<void> _confirmar(Datos antes, Datos propuesta, String autor, String motivo) async {
+    verificarCambios(antes, propuesta, autor, motivo);
+    propuesta.libro.validarReferencias();
+    await _escribir(jsonEncode(_envoltura(propuesta)));
+    datos = propuesta;
+    errorGuardado = null;
+    notifyListeners();
+  }
+
+  // Los formularios anteriores conservan referencias al libro abierto.
+  Future<void> cambiar(void Function() accion, {String motivo = ''}) => _encolar(() async {
+    final antes = Datos.fromJson(datos.toJson());
+    final autor = usuario;
+    try {
+      exigir(autorizado, 'Solo tesorería puede realizar esta operación');
+      accion();
+      await _confirmar(antes, datos, autor, motivo);
+    } catch (e) {
+      datos = antes;
+      errorGuardado = 'No se guardó: $e';
+      notifyListeners();
+    }
   });
 
   // La cola continúa incluso después de un error de escritura.
@@ -88,26 +190,20 @@ class Almacen extends ChangeNotifier {
     return resultado;
   }
 
-  Future<void> _guardarActual() async {
-    final texto = jsonEncode(_envoltura());
-    try {
-      await _escribir(texto);
-      errorGuardado = null;
-    } catch (e) {
-      errorGuardado = 'No se pudo guardar: $e';
-    }
-    notifyListeners();
-  }
-
   Future<void> guardarSobre(List<Ingreso> nuevos, {Set<String> reemplazar = const {}}) =>
       _encolar(() async {
+        exigir(autorizado, 'Acceso restringido');
         final copia = Datos.fromJson(datos.toJson());
         final ingresos = copia.libro.ingresos;
         ingresos.removeWhere((i) => reemplazar.contains(i.id));
         ingresos.addAll(nuevos);
         copia.libro.validarReferencias();
         Calculo(copia.libro).fijarReglas();
+        verificarCambios(datos, copia, usuario, 'Edición del sobre');
         await _escribir(jsonEncode(_envoltura(copia)));
+        datos.registros
+          ..clear()
+          ..addAll(copia.registros);
         libro.ingresos = ingresos;
         errorGuardado = null;
         notifyListeners();
@@ -127,12 +223,17 @@ class Almacen extends ChangeNotifier {
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
     'app': 'tesoreria_acd',
-    'version': 2,
+    'version': 3,
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),
   };
 
-  Uint8List bytesRespaldo() => Uint8List.fromList(utf8.encode(jsonEncode(_envoltura())));
+  Uint8List bytesRespaldo() {
+    exigir(autorizado, 'Solo tesorería puede exportar el libro');
+    return _bytesLocales();
+  }
+
+  Uint8List _bytesLocales() => Uint8List.fromList(utf8.encode(jsonEncode(_envoltura())));
 
   String nombreRespaldo() => 'Respaldo_Tesoreria_${fechaIso(DateTime.now())}.json';
 
@@ -142,10 +243,14 @@ class Almacen extends ChangeNotifier {
     if (j is! Map || j['app'] != 'tesoreria_acd' || j['datos'] is! Map) {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
-    if (j['version'] != 1 && j['version'] != 2) {
+    if (j['version'] != 1 && j['version'] != 2 && j['version'] != 3) {
       throw const FormatException('El respaldo es de una versión más nueva de la app.');
     }
-    final datos = Datos.fromJson(Map<String, dynamic>.from(j['datos'] as Map));
+    final cuerpo = Map<String, dynamic>.from(j['datos'] as Map);
+    if (j['version'] == 3 && cuerpo['registros'] is! List)
+      throw const FormatException('Faltan los expedientes');
+    final datos = Datos.fromJson(cuerpo);
+    validarGestion(datos);
     for (final libro in datos.libros.values) {
       libro.validarReferencias();
       Calculo(libro).fijarReglas();
@@ -154,6 +259,7 @@ class Almacen extends ChangeNotifier {
   }
 
   Future<void> restaurar(Datos nuevos) => _encolar(() async {
+    if (listo) exigir(autorizado, 'Acceso restringido');
     final texto = jsonEncode(_envoltura(nuevos));
     final validado = leerRespaldo(utf8.encode(texto));
     if (listo) {
@@ -163,6 +269,7 @@ class Almacen extends ChangeNotifier {
       ).writeAsBytes(bytesRespaldo(), flush: true);
     }
     await _escribir(texto, restaurando: true);
+    _sesion = null;
     datos = validado;
     listo = true;
     errorCarga = null;
@@ -176,7 +283,7 @@ class Almacen extends ChangeNotifier {
   Future<void> _copia(String nombre) async {
     try {
       await _copias.create(recursive: true);
-      await File('${_copias.path}/$nombre.json').writeAsBytes(bytesRespaldo(), flush: true);
+      await File('${_copias.path}/$nombre.json').writeAsBytes(_bytesLocales(), flush: true);
     } catch (_) {
       // La copia automática es opcional.
     }

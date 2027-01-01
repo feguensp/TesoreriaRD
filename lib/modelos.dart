@@ -116,6 +116,7 @@ class Ingreso {
     required this.id,
     required this.fecha,
     this.regla,
+    this.personaId = '',
     this.sobreId = '',
     this.recibo = '',
     this.aportante = '',
@@ -130,6 +131,7 @@ class Ingreso {
   String id;
   DateTime fecha;
   Concepto? regla;
+  String personaId;
   String sobreId;
   String recibo;
   String aportante;
@@ -144,7 +146,7 @@ class Ingreso {
   Map<String, dynamic> toJson() {
     final b = fechaBanco;
     return {
-      'id': id, 'fecha': fechaIso(fecha), 'regla': regla?.toJson(), 'sobreId': sobreId, 'recibo': recibo, 'aportante': aportante,
+      'id': id, 'fecha': fechaIso(fecha), 'regla': regla?.toJson(), 'personaId': personaId, 'sobreId': sobreId, 'recibo': recibo, 'aportante': aportante,
       'concepto': conceptoId, 'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo,
       'monto': monto, 'fechaBanco': b == null ? '' : fechaIso(b), 'nota': nota,
     };
@@ -152,7 +154,7 @@ class Ingreso {
 
   factory Ingreso.fromJson(Map<String, dynamic> j) => Ingreso(
       id: _s(j['id']), fecha: _fecha(j['fecha']), regla: j['regla'] == null ? null : Concepto.fromJson(j['regla'] as Map<String,dynamic>),
-      sobreId: _s(j['sobreId']), recibo: _s(j['recibo']),
+      personaId: _s(j['personaId']), sobreId: _s(j['sobreId']), recibo: _s(j['recibo']),
       aportante: _s(j['aportante']), conceptoId: _s(j['concepto']), deptoId: _s(j['depto']),
       cuentaId: _s(j['cuenta']), metodo: _s(j['metodo']), monto: _i(j['monto']),
       fechaBanco: _fechaOpc(j['fechaBanco']), nota: _s(j['nota']));
@@ -546,6 +548,7 @@ class Libro {
 
 class Datos {
   Datos({
+    List<Map<String,dynamic>>? registros,
     this.iglesia = '',
     this.distrito = '',
     this.asociacion = '',
@@ -553,7 +556,8 @@ class Datos {
     required this.activo,
     required this.libros,
     this.ultimoRespaldo,
-  });
+  }): registros = registros ?? [];
+  final List<Map<String,dynamic>> registros;
   String iglesia;
   String distrito;
   String asociacion;
@@ -567,6 +571,7 @@ class Datos {
   Map<String, dynamic> toJson() {
     final u = ultimoRespaldo;
     return {
+      'registros': registros,
       'iglesia': iglesia,
       'distrito': distrito,
       'asociacion': asociacion,
@@ -588,6 +593,7 @@ class Datos {
     var activo = _i(j['activo']);
     if (!libros.containsKey(activo)) activo = libros.keys.last;
     return Datos(
+      registros: _lista(j['registros'], (r)=> Map<String,dynamic>.from(r)),
       iglesia: _s(j['iglesia']),
       distrito: _s(j['distrito']),
       asociacion: _s(j['asociacion']),

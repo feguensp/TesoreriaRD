@@ -24,7 +24,7 @@ void main() {
     expect(find.textContaining('Total del sobre'), findsOneWidget);
     await tester.tap(find.byIcon(Icons.delete));
     await tester.pumpAndSettle();
-    expect(find.text('Eliminar sobre completo (2 líneas)'), findsOneWidget);
+    expect(find.text('Anular sobre completo (2 líneas)'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));
     await tester.pumpAndSettle();
     expect(l.ingresos.length, 2);
