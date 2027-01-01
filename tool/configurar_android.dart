@@ -1,4 +1,4 @@
-// Ajusta la carpeta android/ generada por "flutter create": nombre visible y firma.
+// Ajusta la carpeta android/ generada por "flutter create": nombre, icono y firma.
 // Uso (desde la raíz del proyecto):  dart run tool/configurar_android.dart
 import 'dart:io';
 
@@ -48,4 +48,25 @@ void main() {
   manifiesto.writeAsStringSync(
       m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería ACD"'));
   stdout.writeln('Nombre de la app configurado.');
+  instalarIcono();
+}
+
+void instalarIcono() {
+  const recursos = 'android/app/src/main/res';
+  const tamanos = {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192};
+  for (final entrada in tamanos.entries) {
+    final carpeta = Directory('$recursos/mipmap-${entrada.key}')..createSync(recursive: true);
+    File('images/launcher/icono${entrada.value}.png').copySync('${carpeta.path}/ic_launcher.png');
+  }
+
+  final capas = Directory('$recursos/drawable-xxxhdpi')..createSync(recursive: true);
+  for (final capa in ['fondo', 'frente']) {
+    File('images/icono-adaptable-$capa.png').copySync('${capas.path}/ic_launcher_$capa.png');
+  }
+  final adaptable = Directory('$recursos/mipmap-anydpi-v26')..createSync(recursive: true);
+  File('${adaptable.path}/ic_launcher.xml').writeAsStringSync('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_fondo" />
+    <foreground android:drawable="@drawable/ic_launcher_frente" />
+</adaptive-icon>
+''');
 }
