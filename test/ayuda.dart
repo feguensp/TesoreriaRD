@@ -83,7 +83,7 @@ void datosDePrueba() {
       Egreso(
         id: 'e$m',
         fecha: DateTime(l.anio, m, 10),
-        cuentaId: 'reservas',
+        cuentaId: 'popular',
         metodo: 'Cheque',
         categoriaId: 'cat0',
         monto: 90000,

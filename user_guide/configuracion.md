@@ -16,7 +16,7 @@ Escribir el nombre de un responsable no le da acceso al libro. Para eso, cree un
 
 En **Iglesia → Reglas del libro**, use los saldos finales del año anterior. Toque una entrada para editarla o **Agregar** para crearla.
 
-1. En **Cuentas**, registre cada caja y banco con su tipo y saldo inicial.
+1. En **Cuentas**, registre cada caja y banco con su tipo y saldo inicial. Un libro nuevo trae Caja General, Caja Chica y Banco Popular. Al agregar otra, puede tocar **Banreservas** o **Asociación Fiduciaria Dominicana de los Adventistas** para llenar el nombre.
 2. En **Por remitir de…**, anote lo que quedó sin enviar al campo. Revise también **Impuesto bancario**. El valor inicial es 0.20 %.
 3. En **Departamentos**, anote el saldo inicial de cada fondo. Elija **Porcentaje** para distribuir una parte del ingreso local sin designar o **Partida** para una cantidad anual prorrateada. Los porcentajes no pueden sumar más del 100 %. Gastos generales recibe el resto.
 4. Revise **Conceptos de ingreso** y **Categorías de gasto**. En los conceptos, compruebe las partes destinadas al campo, Misión Mundial, Radio y la iglesia.
@@ -38,7 +38,7 @@ Sin perfiles, cualquier persona que abra la app tiene acceso completo. Entre en 
 
 Use **Iglesia → Cerrar sesión** antes de entregar el equipo. En **Iglesia → Aplicación → Seguridad**, puede activar **Huella o PIN al abrir** si el dispositivo tiene bloqueo. Se vuelve a pedir tras cinco minutos fuera de la app. La sesión del perfil caduca tras una hora.
 
-En **Aplicación** también puede ajustar apariencia, tamaño, letra y animaciones. **Idioma** cambia las pantallas, los PDF y el Excel entre español, inglés y francés. Los textos que usted escribió se conservan.
+En **Aplicación** también puede ajustar apariencia, tamaño, letra y animaciones. **Idioma** cambia las pantallas, los PDF y el Excel entre español, inglés y francés. Los textos que usted escribió se conservan, incluidos los nombres de cuentas y departamentos que agregó o cambió.
 
 ## Cambie de año
 

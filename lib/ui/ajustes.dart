@@ -254,7 +254,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
     for (final c in l.categorias) {
       if (widget.tipo == Tipo.categorias && c.id == widget.id) _nombreGuardado = c.nombre;
     }
-    nombre.text = trDato(_nombreGuardado);
+    nombre.text = rotuloDe(widget.id ?? '', _nombreGuardado);
   }
 
   @override
@@ -277,7 +277,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
     final id = widget.id ?? nuevoId();
     final escrito = nombre.text.trim();
     // Un nombre de fábrica se muestra traducido; si no se cambió, se guarda el original.
-    final n = escrito == trDato(_nombreGuardado) ? _nombreGuardado : escrito;
+    final n = escrito == rotuloDe(widget.id ?? '', _nombreGuardado) ? _nombreGuardado : escrito;
     exigir(n.isNotEmpty, tr('Escriba el nombre'));
     exigir(montoValido(inicial.text) && montoValido(partida.text), avisoMonto);
     exigir((leerMonto(partida.text) ?? 0) >= 0, tr('La partida no puede ser negativa'));
@@ -396,6 +396,25 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
         campos: [
           Campo(tr('Nombre'), nombre),
           if (t == Tipo.cuentas) ...[
+            if (id == null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final (_, n) in cuentasSugeridas)
+                      if (!almacen.libro.cuentas.any((c) => normal(c.nombre) == normal(n)))
+                        OutlinedButton(
+                          onPressed: () => setState(() {
+                            nombre.text = n;
+                            tipoCuenta = 'Banco';
+                          }),
+                          child: Text(n),
+                        ),
+                  ],
+                ),
+              ),
             Selector(
                 etiqueta: tr('Tipo'),
                 valor: tipoCuenta,

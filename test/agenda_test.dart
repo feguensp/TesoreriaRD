@@ -129,7 +129,7 @@ void main() {
     d.libro.ingresos.add(
       Ingreso(id: 'a', fecha: enero, conceptoId: idDiezmo, cuentaId: 'popular', monto: 15000),
     );
-    expect(() => d.confirmarMovimiento('T', c, enero, 15000, 'otro'), throwsStateError);
+    expect(() => d.confirmarMovimiento('T', c, enero, 15000, 'caja'), throwsStateError);
     d.confirmarMovimiento('T', c, enero, 15000, '', existente: 'a');
     expect(d.libro.ingresos.length, 1);
     expect(d.sugerencia(d.agenda(marzo).first), 15000);

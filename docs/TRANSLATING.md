@@ -65,8 +65,11 @@ El libro se guarda siempre en español y cambiar de idioma no lo modifica. Los m
 estados, los roles y los nombres de fábrica se traducen solo al mostrarlos.
 
 - Compare y guarde el valor original (`.nombre`, `'Cheque'`), nunca el traducido.
-- Lo que escribió la persona no está en el diccionario y se muestra igual. Si escribe un nombre
-  idéntico a uno de fábrica, sí se traduce.
+- Las cuentas, los conceptos, los departamentos y las categorías se muestran con `.rotulo`, que traduce
+  solo el nombre de fábrica de ese mismo identificador (`rotuloDe`). Lo que la persona agregó o cambió
+  se muestra como lo escribió, aunque coincida con otro texto de la app.
+- Si cambia un nombre de fábrica, agregue el anterior a `_nombresAnteriores` en `lib/modelos.dart` y
+  conserve su traducción: los libros existentes lo siguen usando.
 - Al editar en otro idioma un nombre de fábrica sin cambiarlo, se conserva el original en español.
 
 Excepción: la descripción que la app genera al registrar un depósito (`Depósito: …`) se guarda en el

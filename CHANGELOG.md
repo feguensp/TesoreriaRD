@@ -8,6 +8,9 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 ### Añadido
 
 - Guía de bienvenida al instalar: iglesia, firmas, reparto, departamentos y saldos. Se puede saltar o importar un respaldo.
+- En la guía se agregan, cambian o quitan cuentas y departamentos. Banreservas y la Asociación Fiduciaria Dominicana de los Adventistas se agregan con un toque, también en **Iglesia > Reglas del libro > Cuentas**.
+- Un libro nuevo trae un solo banco, Banco Popular, separa Mayordomía de Tesorería y suma Educación y Salud y Temperancia. Los libros existentes no cambian.
+- Las cuentas, los departamentos, los conceptos y las categorías que usted agrega o cambia se muestran siempre como los escribió, en cualquier idioma.
 - El primer libro es el del año en curso.
 - Política de privacidad y documento de seguridad.
 - Publicación automática: al subir una versión a `main` se crean la etiqueta y la publicación, con su APK y sus cambios.

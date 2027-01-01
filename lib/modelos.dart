@@ -46,13 +46,39 @@ List<T> _lista<T>(Object? v, T Function(Map<String, dynamic>) f) => v is List
     ? v.map((e) => f(Map<String, dynamic>.from(e as Map))).toList()
     : <T>[];
 
+/// Nombres de fábrica de libros anteriores, por identificador.
+const _nombresAnteriores = {'tesoreria': 'Tesorería / Mayordomía', 'otro': 'Banco (otro)'};
+
+/// Nombre de fábrica de cada cuenta, concepto, departamento y categoría.
+final Set<(String, String)> _deFabrica = () {
+  final l = Datos.inicial().libro;
+  return {
+    for (final x in l.cuentas) (x.id, x.nombre),
+    for (final x in l.conceptos) (x.id, x.nombre),
+    for (final x in l.departamentos) (x.id, x.nombre),
+    for (final x in l.categorias) (x.id, x.nombre),
+    for (final x in _nombresAnteriores.entries) (x.key, x.value),
+  };
+}();
+
+/// Solo se traducen los nombres de fábrica. Lo que la persona agregó o cambió se muestra como lo
+/// escribió, aunque coincida con otro texto de la app.
+String rotuloDe(String id, String nombre) =>
+    _deFabrica.contains((id, nombre)) ? trDato(nombre) : nombre;
+
+/// Cuentas frecuentes que se ofrecen al agregar una. Son nombres propios: no se traducen.
+const cuentasSugeridas = [
+  ('reservas', 'Banreservas'),
+  ('fiduciaria', 'Asociación Fiduciaria Dominicana de los Adventistas'),
+];
+
 class Cuenta {
   Cuenta({required this.id, required this.nombre, required this.tipo, this.inicial = 0});
   String id;
   String nombre;
   String tipo; // 'Efectivo' o 'Banco'
   int inicial;
-  String get rotulo => trDato(nombre);
+  String get rotulo => rotuloDe(id, nombre);
   bool get esBanco => tipo == 'Banco';
 
   Map<String, dynamic> toJson() =>
@@ -76,7 +102,7 @@ class Concepto {
   double mundial;
   double radio;
   String deptoId; // departamento por defecto ('' = se distribuye)
-  String get rotulo => trDato(nombre);
+  String get rotulo => rotuloDe(id, nombre);
   double get local => 1 - campo - mundial - radio;
 
   Map<String, dynamic> toJson() => {
@@ -105,7 +131,7 @@ class Departamento {
   int partida; // monto anual
   int inicial;
   String director;
-  String get rotulo => trDato(nombre);
+  String get rotulo => rotuloDe(id, nombre);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'nombre': nombre, 'metodo': metodo, 'porcentaje': porcentaje,
@@ -123,7 +149,7 @@ class Categoria {
   String nombre;
 
   /// Nombre para mostrar: los de fábrica se traducen.
-  String get rotulo => trDato(nombre);
+  String get rotulo => rotuloDe(id, nombre);
   Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre};
   factory Categoria.fromJson(Map<String, dynamic> j) =>
       Categoria(id: _s(j['id']), nombre: _s(j['nombre']));
@@ -725,9 +751,7 @@ class Datos {
       cuentas: [
         Cuenta(id: 'caja', nombre: 'Caja General', tipo: 'Efectivo'),
         Cuenta(id: 'chica', nombre: 'Caja Chica', tipo: 'Efectivo'),
-        Cuenta(id: 'reservas', nombre: 'Banco Reservas', tipo: 'Banco'),
         Cuenta(id: 'popular', nombre: 'Banco Popular', tipo: 'Banco'),
-        Cuenta(id: 'otro', nombre: 'Banco (otro)', tipo: 'Banco'),
       ],
       conceptos: [
         c(idDiezmo, 'Diezmo', 1),
@@ -748,7 +772,8 @@ class Datos {
       ],
       departamentos: [
         d(idGastosGenerales, 'Gastos generales', 0),
-        d('tesoreria', 'Tesorería / Mayordomía', 0.04),
+        d('tesoreria', 'Tesorería', 0.02),
+        d('mayordomia', 'Mayordomía', 0.02),
         d('es', 'Escuela Sabática', 0.08),
         d('juvenil', 'Ministerio Juvenil', 0.08),
         d('infantil', 'Ministerio Infantil', 0.07),
@@ -761,6 +786,9 @@ class Datos {
         d('conquistadores', 'Club de Conquistadores', 0.06),
         d('aventureros', 'Club de Aventureros', 0.04),
         d('construccion', 'Construcción', 0.05),
+        // Sin porcentaje: cada iglesia decide cuánto les asigna.
+        d('educacion', 'Educación', 0),
+        d('salud', 'Salud y Temperancia', 0),
         d('ministerios', 'Otros ministerios', 0.02),
       ],
       categorias: [

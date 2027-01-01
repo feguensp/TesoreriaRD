@@ -55,6 +55,9 @@ Set<String> datosDeFabrica() {
     for (final c in l.conceptos) c.nombre,
     for (final d in l.departamentos) d.nombre,
     for (final c in l.categorias) c.nombre,
+    // Siguen en los libros anteriores.
+    'Tesorería / Mayordomía',
+    'Banco (otro)',
   };
 }
 
@@ -74,10 +77,35 @@ final _espanol = {
 };
 
 /// Nombres propios: los bancos, la emisora, el idioma y la app.
-final _propios = RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería( RD)?');
+final _propios = RegExp('Banco Popular|Banreservas|Asociación Fiduciaria Dominicana de los Adventistas|Radio Amanecer|Español|Tesorería( RD)?');
 
 void main() {
   setUp(() => idioma = Idioma.es);
+
+  test('Solo se traducen los nombres de fábrica; los propios quedan como se escribieron', () {
+    final l = Datos.inicial().libro;
+    String depto(String id, String nombre) => Departamento(id: id, nombre: nombre).rotulo;
+    final textos = [
+      for (final i in Idioma.values)
+        () {
+          idioma = i;
+          return [
+            l.nombreDepto('educacion'),
+            l.nombreDepto('salud'),
+            depto('tesoreria', 'Tesorería / Mayordomía'), // De un libro anterior
+            depto('propio', 'Educación'),
+            depto('educacion', 'Salud y Temperancia'),
+            Cuenta(id: 'propia', nombre: 'Caja Chica', tipo: 'Efectivo').rotulo,
+          ];
+        }(),
+    ];
+    for (final i in [0, 1, 2]) {
+      expect({for (final t in textos) t[i]}, hasLength(3));
+    }
+    for (final t in textos) {
+      expect(t.skip(3), ['Educación', 'Salud y Temperancia', 'Caja Chica']);
+    }
+  });
   tearDown(() => idioma = Idioma.es);
 
   test('Todos los idiomas tienen diccionario', () {

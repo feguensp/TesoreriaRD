@@ -9,6 +9,7 @@ import 'package:tesoreria_rd/formato.dart';
 import 'package:tesoreria_rd/idioma.dart';
 import 'package:tesoreria_rd/main.dart';
 import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/ajustes.dart';
 import 'package:tesoreria_rd/ui/bienvenida.dart';
 import 'package:tesoreria_rd/ui/comunes.dart';
 import 'package:tesoreria_rd/ui/inicio.dart';
@@ -172,6 +173,101 @@ void main() {
       expect([r.cuadrado, r.dinero, r.pendiente], [true, 150000, 30000]);
     });
 
+    testWidgets('Agrega, cambia y quita cuentas y departamentos, y el respaldo los conserva', (t) async {
+      dir = Directory.systemTemp.createTempSync('bienvenida-acd');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      const canal = MethodChannel('plugins.flutter.io/path_provider');
+      final mensajes = t.binding.defaultBinaryMessenger;
+      mensajes.setMockMethodCallHandler(canal, (_) async => dir.path);
+      addTearDown(() => mensajes.setMockMethodCallHandler(canal, null));
+      idioma = Idioma.en;
+      await t.runAsync(almacen.cargar);
+      // Cargar puede traer el idioma guardado.
+      idioma = Idioma.en;
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 2400);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(TesoreriaApp(tema: TemaEnMemoria()));
+      await t.pumpAndSettle();
+
+      final dialogo = find.byType(AlertDialog);
+      Future<void> tocar(Finder f) async {
+        await t.tap(f);
+        await t.pumpAndSettle();
+      }
+
+      Future<void> nombrar(String nombre) async {
+        await t.enterText(
+          find.descendant(of: dialogo, matching: find.byType(TextField)).first,
+          nombre,
+        );
+        await t.pumpAndSettle();
+      }
+
+      final guardar = find.widgetWithText(FilledButton, tr('Guardar'));
+      await tocar(find.text(tr('Configurar mi iglesia')));
+      await t.enterText(campo(tr('Nombre de la iglesia local')), 'Central');
+      for (var n = 0; n < 3; n++) {
+        await continuar(t);
+      }
+
+      // Un nombre repetido no se acepta; uno propio queda como se escribió.
+      await tocar(find.text(tr('Agregar departamento')));
+      await nombrar('health and temperance');
+      expect(find.text(tr('Nombre ya registrado')), findsOneWidget);
+      expect(t.widget<FilledButton>(guardar).onPressed, isNull);
+      await nombrar('Música');
+      await tocar(guardar);
+      await t.enterText(fila('Música'), '3');
+      await tocar(find.text('Education'));
+      await nombrar('Escuela');
+      await tocar(guardar);
+      await tocar(find.text('Health and Temperance'));
+      await tocar(guardar); // Sin cambios sigue siendo el de fábrica.
+      await tocar(find.text(tr('Otros ministerios')));
+      await tocar(find.text(tr('Quitar')));
+      // Un concepto de ingreso depende de este departamento.
+      await tocar(find.text(tr('Construcción')));
+      expect(find.text(tr('Quitar')), findsNothing);
+      await tocar(find.text(tr('Cancelar')));
+      await continuar(t);
+
+      for (final (_, nombre) in cuentasSugeridas) {
+        await tocar(find.text(tr('Agregar {0}', [nombre])));
+        expect(find.text(tr('Agregar {0}', [nombre])), findsNothing);
+      }
+      await t.enterText(fila('Banreservas'), '700');
+      await tocar(find.text('Banco Popular'));
+      await tocar(find.text(tr('Quitar')));
+      await tocar(find.text(tr('Agregar otra cuenta o caja')));
+      await nombrar('Caja del kiosco');
+      await tocar(guardar);
+      await t.runAsync(() async {
+        await t.tap(find.text(tr('Terminar')));
+        for (var i = 0; i < 100 && almacen.nuevo; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await t.pumpAndSettle();
+      expect(almacen.nuevo, isFalse);
+
+      final copia = Almacen.leerRespaldo((await t.runAsync(almacen.bytesRespaldo))!).libro;
+      for (final l in [almacen.libro, copia]) {
+        expect(
+          [for (final c in l.cuentas) c.nombre],
+          ['Caja General', 'Caja Chica', for (final (_, n) in cuentasSugeridas) n, 'Caja del kiosco'],
+        );
+        expect(l.cuentas[2].inicial, 70000);
+        final nombres = [for (final x in l.departamentos) x.nombre];
+        expect(nombres, containsAll(['Escuela', 'Salud y Temperancia', 'Música']));
+        expect(nombres, isNot(contains('Educación')));
+        expect(nombres, isNot(contains('Otros ministerios')));
+        expect(l.departamentos.last.porcentaje, 0.03);
+        expect(Calculo(l).resumen(1).cuadrado, isTrue);
+      }
+    });
+
     testWidgets('Saltar a mitad guarda lo escrito y abre Inicio', (t) async {
       dir = Directory.systemTemp.createTempSync('bienvenida-acd');
       addTearDown(() => dir.deleteSync(recursive: true));
@@ -195,6 +291,20 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(PantallaInicio), findsOneWidget);
       expect([almacen.datos.iglesia, almacen.datos.tesorero], ['Central', '']);
+    });
+
+    testWidgets('Reglas del libro ofrece las cuentas frecuentes', (t) async {
+      datosDePrueba();
+      almacen.datos = Datos.inicial();
+      await t.pumpWidget(const MaterialApp(home: FormConfig(Tipo.cuentas)));
+      await t.tap(find.text('Banreservas'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(campo('Nombre')).controller!.text, 'Banreservas');
+      expect(find.text('Banco'), findsOneWidget);
+      almacen.datos.libro.cuentas.add(Cuenta(id: 'x', nombre: 'BANRESERVAS', tipo: 'Banco'));
+      await t.pumpWidget(const SizedBox());
+      await t.pumpWidget(const MaterialApp(home: FormConfig(Tipo.cuentas)));
+      expect(find.text('Banreservas'), findsNothing);
     });
 
     for (final i in Idioma.values) {

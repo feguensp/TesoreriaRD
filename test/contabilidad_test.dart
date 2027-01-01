@@ -14,6 +14,7 @@ Datos ejemplo() {
   final datos = Datos.inicial();
   final l = datos.libro;
   l.pendienteAnterior = j['pendienteAnterior'] as int;
+  l.cuentas.add(Cuenta(id: 'reservas', nombre: 'Banreservas', tipo: 'Banco'));
   final cuentas = j['cuentas'] as Map<String, dynamic>;
   for (final c in l.cuentas) {
     c.inicial = (cuentas[c.id] as int?) ?? 0;
@@ -55,14 +56,14 @@ void main() {
 
   test('impuesto solo en cheque o transferencia desde banco', () {
     final calc = Calculo(Datos.inicial().libro);
-    expect(calc.impuestoDe('reservas', 'Transferencia', 6000000, false), 12000);
-    expect(calc.impuestoDe('reservas', 'Cheque', 380000, false), 760);
-    expect(calc.impuestoDe('reservas', 'Transferencia', 6000000, true), 0);
+    expect(calc.impuestoDe('popular', 'Transferencia', 6000000, false), 12000);
+    expect(calc.impuestoDe('popular', 'Cheque', 380000, false), 760);
+    expect(calc.impuestoDe('popular', 'Transferencia', 6000000, true), 0);
     expect(calc.impuestoDe('caja', 'Transferencia', 6000000, false), 0);
-    expect(calc.impuestoDe('reservas', 'Efectivo', 6000000, false), 0);
+    expect(calc.impuestoDe('popular', 'Efectivo', 6000000, false), 0);
   });
 
-  test('conciliación de marzo en Banco Reservas', () {
+  test('conciliación de marzo en Banreservas', () {
     final datos = ejemplo();
     datos.libro.extractos.add(Extracto(cuentaId: 'reservas', mes: 3, saldo: 41617300));
     final c = Calculo(datos.libro).conciliacion('reservas', 3);

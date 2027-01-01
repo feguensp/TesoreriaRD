@@ -18,6 +18,16 @@ import 'respaldo.dart';
 
 enum _Paso { portada, iglesia, firmas, reparto, departamentos, saldos }
 
+/// Una cuenta o un departamento mientras se prepara el libro.
+class _Linea {
+  _Linea(this.id, this.nombre, this.valor, [this.tipo = '']);
+  final String id;
+  String nombre;
+  final TextEditingController valor;
+  String tipo; // Solo en las cuentas: 'Efectivo' o 'Banco'
+  String get rotulo => rotuloDe(id, nombre);
+}
+
 class PantallaBienvenida extends StatefulWidget {
   const PantallaBienvenida({super.key});
   @override
@@ -43,13 +53,13 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
   late final radio = _c(_numero(_ofrenda.radio));
   late final impuesto = _c(_numero(_l.tasaImpuesto));
 
-  late final Map<String, TextEditingController> departamentos = {
+  late final List<_Linea> departamentos = [
     for (final d in _l.departamentos)
-      if (d.id != idGastosGenerales) d.id: _c(_numero(d.porcentaje)),
-  };
-  late final Map<String, TextEditingController> cuentas = {
-    for (final c in _l.cuentas) c.id: _c(''),
-  };
+      if (d.id != idGastosGenerales) _Linea(d.id, d.nombre, _c(_numero(d.porcentaje))),
+  ];
+  late final List<_Linea> cuentas = [
+    for (final c in _l.cuentas) _Linea(c.id, c.nombre, _c(''), c.tipo),
+  ];
   late final pendiente = _c('');
 
   TextEditingController _c(String texto) {
@@ -74,8 +84,8 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
   double get _local =>
       1 - [campo, mundial, radio].fold(0.0, (a, c) => a + (leerPorcentaje(c.text) ?? 0));
   double get _generales =>
-      1 - departamentos.values.fold(0.0, (a, c) => a + (leerPorcentaje(c.text) ?? 0));
-  int get _dinero => cuentas.values.fold(0, (a, c) => a + (leerMonto(c.text) ?? 0));
+      1 - departamentos.fold(0.0, (a, x) => a + (leerPorcentaje(x.valor.text) ?? 0));
+  int get _dinero => cuentas.fold(0, (a, x) => a + (leerMonto(x.valor.text) ?? 0));
   int get _propio => _dinero - (leerMonto(pendiente.text) ?? 0);
 
   /// Lo que falta corregir en el paso, o null si se puede seguir.
@@ -99,12 +109,12 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
         final t = leerPorcentaje(impuesto.text);
         return t == null || t < 0 || t > 0.1 ? tr('Revise el porcentaje del impuesto') : null;
       case _Paso.departamentos:
-        if (mal(departamentos.values)) return tr('Revise los porcentajes');
+        if (mal(departamentos.map((x) => x.valor))) return tr('Revise los porcentajes');
         return _generales < -0.000001
             ? tr('La suma de los porcentajes no puede pasar de 100%')
             : null;
       case _Paso.saldos:
-        if (![...cuentas.values, pendiente].every((c) => montoValido(c.text))) return avisoMonto;
+        if (![...cuentas.map((x) => x.valor), pendiente].every((c) => montoValido(c.text))) return avisoMonto;
         return _propio < 0
             ? tr('Lo que falta por remitir no puede ser mayor que el dinero que hay')
             : null;
@@ -134,15 +144,25 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       l.tasaImpuesto = leerPorcentaje(impuesto.text)!;
     }
     if (hasta > _Paso.departamentos.index) {
-      for (final x in l.departamentos) {
-        final c = departamentos[x.id];
-        if (c != null) x.porcentaje = leerPorcentaje(c.text)!;
-      }
+      final antes = {for (final x in l.departamentos) x.id: x};
+      l.departamentos = [
+        antes[idGastosGenerales]!,
+        for (final x in departamentos)
+          (antes[x.id] ?? Departamento(id: x.id, nombre: x.nombre))
+            ..nombre = x.nombre
+            ..porcentaje = leerPorcentaje(x.valor.text)!,
+      ];
     }
     if (hasta > _Paso.saldos.index) {
-      for (final x in l.cuentas) {
-        x.inicial = leerMonto(cuentas[x.id]!.text) ?? 0;
-      }
+      l.cuentas = [
+        for (final x in cuentas)
+          Cuenta(
+            id: x.id,
+            nombre: x.nombre,
+            tipo: x.tipo,
+            inicial: leerMonto(x.valor.text) ?? 0,
+          ),
+      ];
       l.pendienteAnterior = leerMonto(pendiente.text) ?? 0;
       // Todo el dinero queda asignado: así el libro empieza cuadrado.
       l.departamentos.firstWhere((x) => x.id == idGastosGenerales).inicial = _propio;
@@ -167,6 +187,43 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       aviso(context, tr('No se guardó: {0}', [mensajeError(e)]));
     }
   }
+
+  /// Agrega una línea, o cambia o quita [linea].
+  Future<void> _editar(List<_Linea> lista, {_Linea? linea}) async {
+    final deCuenta = identical(lista, cuentas);
+    // Un concepto de ingreso va directo a este departamento.
+    final fijo = !deCuenta && _l.conceptos.any((c) => c.deptoId == linea?.id);
+    final r = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => _DialogoLinea(
+        titulo: deCuenta ? tr('Cuenta') : tr('Departamento'),
+        nombre: linea?.rotulo ?? '',
+        tipo: deCuenta ? linea?.tipo ?? 'Banco' : null,
+        usados: {
+          if (!deCuenta) normal(_generalesRotulo),
+          for (final x in lista)
+            if (x != linea) normal(x.rotulo),
+        },
+        quitar: linea != null && lista.length > 1 && !fijo,
+      ),
+    );
+    if (r == null || !mounted) return;
+    final (nombre, tipo) = r;
+    setState(() {
+      if (nombre.isEmpty) {
+        lista.remove(linea);
+      } else if (linea == null) {
+        lista.add(_Linea(nuevoId(), nombre, _c(''), tipo));
+      } else {
+        // Sin cambios se conserva el nombre de fábrica, que sí se traduce.
+        if (nombre != linea.rotulo) linea.nombre = nombre;
+        linea.tipo = tipo;
+      }
+    });
+  }
+
+  String get _generalesRotulo =>
+      _l.departamentos.firstWhere((d) => d.id == idGastosGenerales).rotulo;
 
   void _ir(int i) {
     FocusScope.of(context).unfocus();
@@ -359,8 +416,21 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
     [Campo(tr('Tesorero o tesorera'), tesorero), Campo(tr('Anciano'), anciano)],
   );
 
-  Widget _fila(String nombre, TextEditingController c, {String? nota, double ancho = 84}) =>
-      Renglon(nombre, nota: nota, cola: CampoMonto(nombre, c, ancho: ancho, alCambiar: _ver));
+  Widget _fila(
+    String nombre,
+    TextEditingController c, {
+    String? nota,
+    double ancho = 84,
+    VoidCallback? alTocar,
+  }) => Renglon(
+    nombre,
+    nota: nota,
+    cola: CampoMonto(nombre, c, ancho: ancho, alCambiar: _ver),
+    alTocar: alTocar,
+  );
+
+  Widget _agregar(String texto, VoidCallback alTocar) =>
+      Renglon(texto, icono: Iconos.agregar, cola: const SizedBox.shrink(), alTocar: alTocar);
 
   Widget _resultado(String nombre, String valor, {bool mal = false}) => Renglon(
     nombre,
@@ -392,13 +462,14 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
 
   (String, String, List<Widget>) _departamentos() => (
     tr('Los departamentos'),
-    tr('Qué porcentaje recibe cada uno de lo que se queda en la iglesia. Lo que sobra va a gastos generales.'),
+    tr('Qué porcentaje recibe cada uno de lo que se queda en la iglesia. Lo que sobra va a gastos generales. Toque un nombre para cambiarlo o quitarlo.'),
     [
       Grupo([
-        for (final d in _l.departamentos)
-          if (departamentos[d.id] case final c?) _fila(d.rotulo, c, nota: null),
+        for (final x in departamentos)
+          _fila(x.rotulo, x.valor, alTocar: () => _editar(departamentos, linea: x)),
+        _agregar(tr('Agregar departamento'), () => _editar(departamentos)),
         _resultado(
-          _l.departamentos.firstWhere((d) => d.id == idGastosGenerales).rotulo,
+          _generalesRotulo,
           pct(_generales),
           mal: _generales < -0.000001,
         ),
@@ -408,10 +479,18 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
 
   (String, String, List<Widget>) _saldos() => (
     tr('Con cuánto empieza'),
-    tr('El dinero que había al 1 de enero de {0}. Si no lo tiene a mano, déjelo en blanco y complételo después en Iglesia > Reglas del libro.', [_l.anio]),
+    tr('El dinero que había al 1 de enero de {0}. Si no lo tiene a mano, déjelo en blanco y complételo después en Iglesia > Reglas del libro. Toque un nombre para cambiarlo o quitarlo.', [_l.anio]),
     [
       Grupo([
-        for (final c in _l.cuentas) _fila(c.rotulo, cuentas[c.id]!, ancho: 124),
+        for (final x in cuentas)
+          _fila(x.rotulo, x.valor, ancho: 124, alTocar: () => _editar(cuentas, linea: x)),
+        for (final (id, nombre) in cuentasSugeridas)
+          if (!cuentas.any((x) => x.id == id || normal(x.rotulo) == normal(nombre)))
+            _agregar(
+              tr('Agregar {0}', [nombre]),
+              () => setState(() => cuentas.add(_Linea(id, nombre, _c(''), 'Banco'))),
+            ),
+        _agregar(tr('Agregar otra cuenta o caja'), () => _editar(cuentas)),
       ]),
       Titulo(tr('De ese dinero')),
       Grupo([
@@ -429,4 +508,77 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       ),
     ],
   );
+}
+
+/// Devuelve el nombre y el tipo; un nombre vacío quiere decir quitar.
+class _DialogoLinea extends StatefulWidget {
+  const _DialogoLinea({
+    required this.titulo,
+    required this.nombre,
+    required this.tipo,
+    required this.usados,
+    required this.quitar,
+  });
+  final String titulo;
+  final String nombre;
+  final String? tipo;
+  final Set<String> usados;
+  final bool quitar;
+  @override
+  State<_DialogoLinea> createState() => _DialogoLineaState();
+}
+
+class _DialogoLineaState extends State<_DialogoLinea> {
+  late final _nombre = TextEditingController(text: widget.nombre);
+  late String _tipo = widget.tipo ?? '';
+
+  @override
+  void dispose() {
+    _nombre.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = _nombre.text.trim();
+    final repetido = widget.usados.contains(normal(texto));
+    return AlertDialog(
+      scrollable: true,
+      title: Text(widget.titulo),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Campo(
+            tr('Nombre'),
+            _nombre,
+            enfocar: true,
+            nota: repetido ? tr('Nombre ya registrado') : null,
+            alCambiar: (_) => setState(() {}),
+          ),
+          if (widget.tipo != null)
+            Selector(
+              etiqueta: tr('Tipo'),
+              valor: _tipo,
+              opciones: {'Efectivo': tr('Efectivo'), 'Banco': tr('Banco')},
+              alCambiar: (v) => setState(() => _tipo = v),
+            ),
+          if (widget.quitar)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => Navigator.pop(context, ('', _tipo)),
+                child: Text(tr('Quitar')),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancelar'))),
+        FilledButton(
+          onPressed: texto.isEmpty || repetido ? null : () => Navigator.pop(context, (texto, _tipo)),
+          child: Text(tr('Guardar')),
+        ),
+      ],
+    );
+  }
 }
