@@ -1,0 +1,90 @@
+# Arquitectura
+
+## Resumen
+
+App Android en Flutter, para un usuario y sin internet. Todos los datos viven en un archivo JSON
+en el almacenamiento privado de la app.
+
+## Estructura actual
+
+```
+lib/
+  main.dart           Arranque y navegación
+  modelos.dart        Datos y configuración inicial
+  contabilidad.dart   Reglas contables (sin Flutter)
+  almacen.dart        Estado, guardado, copias y respaldo
+  excel.dart          Exportación .xlsx
+  pdf.dart            Informes y recibos
+  formato.dart        Montos y fechas
+  ui/                 Pantallas y formularios
+test/                 Pruebas de reglas, Excel y PDF; datos de ejemplo
+tool/                 Ajustes de la carpeta android/ (nombre y firma)
+.github/workflows/    Comprobaciones y APK
+```
+
+## Estructura objetivo
+
+Se aplica en la fase 1 de [ROADMAP.md](ROADMAP.md), después de la primera compilación correcta,
+para no mezclar errores de compilación con errores de la mudanza.
+
+```
+lib/
+  main.dart
+  app/          tema.dart, navegacion.dart
+  dominio/      modelos/ (un archivo por entidad), contabilidad.dart
+  datos/        almacen.dart, respaldo.dart, migraciones.dart
+  servicios/    excel.dart, pdf/, compartir.dart
+  comun/        formato.dart, widgets/
+  funciones/    tablero/, registros/, departamentos/, conciliacion/,
+                conteo/, informes/, ajustes/
+```
+
+**Regla de dependencias:** `dominio` no importa Flutter ni paquetes. `datos` y `servicios` usan
+`dominio`. Las pantallas usan todo lo anterior, y nada importa pantallas.
+
+Hoy las pantallas leen una variable global (`almacen`). En la fase 1 se pasa por constructor, para
+poder probar pantallas con datos falsos. No hace falta un paquete de estado.
+
+## Datos
+
+- Archivo `tesoreria.json`: `{app, version, creado, datos}`.
+- `datos` tiene los datos de la iglesia y un "libro" por año.
+- Cada libro: cuentas, conceptos, departamentos, categorías, ingresos, egresos, traslados,
+  extractos, partidas en tránsito y conteos.
+- **Dinero en centavos (`int`).** Nunca `double` para montos.
+- Guardado: archivo temporal, copia `.bak` y renombrado. Una copia diaria, se conservan 7.
+- Todo cambio de formato sube `version` y agrega una migración con su prueba.
+
+## Reglas contables
+
+| Regla | Definición |
+| --- | --- |
+| Impuesto | 0.20% (configurable) en cheque o transferencia desde banco, salvo exento |
+| Reparto | Campo, Misión Mundial y Radio según el concepto; el resto es local |
+| Departamentos | Porcentaje de lo local sin designar, o partida anual prorrateada |
+| Gastos generales | Recibe el remanente y el impuesto de las remesas |
+| Pendiente | Anterior + (campo + mundial + radio) − remesas |
+| Identidad | Suma de cuentas = pendiente + fondos de departamentos |
+
+La identidad se comprueba en las pruebas y en el Tablero. Depende de que los saldos iniciales
+cumplan la misma igualdad.
+
+## Compilación
+
+`android/` no se guarda en Git: se genera con `flutter create` y se ajusta con
+`tool/configurar_android.dart`. La clave de firma y `key.properties` nunca van al repositorio.
+
+## Seguridad y privacidad
+
+- El respaldo no está cifrado y contiene nombres y montos.
+- La app no tiene bloqueo con PIN o huella.
+- Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
+  defecto). **Decisión pendiente:** dejarlo como segunda copia o desactivarlo.
+
+## Decisiones
+
+| Decisión | Motivo | Revisar si |
+| --- | --- | --- |
+| JSON en un archivo | Un usuario, pocos miles de registros, respaldo simple | Guardar se vuelve lento |
+| `.xlsx` propio | Menos dependencias | Se necesitan fórmulas o estilos |
+| Un libro por año | Los porcentajes de un año no alteran otro | — |

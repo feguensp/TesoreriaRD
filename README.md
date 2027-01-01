@@ -7,6 +7,18 @@ conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
 > **Estado:** este código se escribió sin poder compilarlo. Espere algunos errores en la primera
 > compilación. Copie el mensaje completo del error y pídame la corrección.
 
+**No escriba decimales con coma** (`250,50` se guardaría como 25,050.00). Use punto: `250.50`.
+
+## Documentación
+
+| Archivo | Contenido |
+| --- | --- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Estructura, datos, reglas y decisiones |
+| [docs/DESIGN.md](docs/DESIGN.md) | Pautas de diseño y auditoría de la interfaz |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Errores conocidos y plan por fases |
+| [CHANGELOG.md](CHANGELOG.md) | Cambios por versión |
+| [LICENCE](LICENCE) | Licencia MIT |
+
 ## Antes de usarla con datos reales: la firma
 
 Android solo permite **actualizar** una app si la nueva versión está firmada con la misma clave.
@@ -50,9 +62,7 @@ El APK queda en `build\app\outputs\flutter-apk\app-release.apk`.
 
 ## Compilar en GitHub
 
-Primero compruebe que existe `.github\workflows\apk.yml`. Ese archivo no se pudo copiar
-automáticamente: cree las carpetas `.github\workflows` dentro del proyecto y coloque ahí el
-`apk.yml` que recibió en el chat.
+El flujo que genera el APK es `.github\workflows\release.yml`.
 
 1. Suba esta carpeta a un repositorio **privado** (con GitHub Desktop: *Add existing repository*,
    *Publish*, marcando *Keep this code private*).
