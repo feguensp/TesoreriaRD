@@ -1,0 +1,464 @@
+import 'package:flutter/material.dart';
+
+import '../almacen.dart';
+import '../contabilidad.dart';
+import '../formato.dart';
+import '../modelos.dart';
+import 'comunes.dart';
+import 'conciliacion.dart';
+import 'conteo.dart';
+import 'movimientos.dart';
+import 'respaldo.dart';
+
+class PantallaAjustes extends StatelessWidget {
+  const PantallaAjustes({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget opcion(IconData i, String t, Widget Function() p) =>
+        ListTile(leading: Icon(i), title: Text(t), onTap: () => abrir(context, p()));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Más')),
+      body: ListView(
+        children: [
+          opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
+          opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
+          opcion(Icons.backup, 'Respaldo y restauración', () => const PantallaRespaldo()),
+          const Divider(),
+          opcion(Icons.church, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
+          opcion(Icons.wallet, 'Cuentas y saldos iniciales', () => const ListaConfig(Tipo.cuentas)),
+          opcion(Icons.pie_chart, 'Departamentos y porcentajes',
+              () => const ListaConfig(Tipo.departamentos)),
+          opcion(Icons.savings, 'Conceptos de ingreso', () => const ListaConfig(Tipo.conceptos)),
+          opcion(Icons.label, 'Categorías de egreso', () => const ListaConfig(Tipo.categorias)),
+          opcion(Icons.event, 'Años', () => const PantallaAnios()),
+        ],
+      ),
+    );
+  }
+}
+
+class FormIglesia extends StatefulWidget {
+  const FormIglesia({super.key});
+  @override
+  State<FormIglesia> createState() => _FormIglesiaState();
+}
+
+class _FormIglesiaState extends State<FormIglesia> {
+  final iglesia = TextEditingController(text: almacen.datos.iglesia);
+  final distrito = TextEditingController(text: almacen.datos.distrito);
+  final asociacion = TextEditingController(text: almacen.datos.asociacion);
+  final tesorero = TextEditingController(text: almacen.datos.tesorero);
+  final tasa = TextEditingController(text: (almacen.libro.tasaImpuesto * 100).toStringAsFixed(2));
+  final pendiente = TextEditingController(text: montoEditable(almacen.libro.pendienteAnterior));
+
+  @override
+  void dispose() {
+    for (final c in [iglesia, distrito, asociacion, tesorero, tasa, pendiente]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Datos de la iglesia')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Campo('Iglesia', iglesia),
+          Campo('Distrito', distrito),
+          Campo('Asociación / Misión', asociacion),
+          Campo('Tesorero(a)', tesorero),
+          Campo('Impuesto a cheques y transferencias (%)', tasa, numero: true),
+          Campo('Diezmos y ofrendas por remitir del año anterior', pendiente, numero: true),
+          FilledButton(
+            onPressed: () async {
+              final t = double.tryParse(tasa.text.trim().replaceAll(',', '.'));
+              if (t == null || t < 0 || t > 10) {
+                aviso(context, 'Revise el porcentaje del impuesto');
+                return;
+              }
+              await almacen.cambiar(() {
+                final d = almacen.datos;
+                d.iglesia = iglesia.text.trim();
+                d.distrito = distrito.text.trim();
+                d.asociacion = asociacion.text.trim();
+                d.tesorero = tesorero.text.trim();
+                d.libro.tasaImpuesto = t / 100;
+                d.libro.pendienteAnterior = leerMonto(pendiente.text) ?? 0;
+              });
+              if (context.mounted) Navigator.pop(context);
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum Tipo { cuentas, departamentos, conceptos, categorias }
+
+const _titulos = {
+  Tipo.cuentas: 'Cuentas',
+  Tipo.departamentos: 'Departamentos',
+  Tipo.conceptos: 'Conceptos de ingreso',
+  Tipo.categorias: 'Categorías de egreso',
+};
+
+class ListaConfig extends StatelessWidget {
+  const ListaConfig(this.tipo, {super.key});
+  final Tipo tipo;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: almacen,
+      builder: (context, _) {
+        final l = almacen.libro;
+        final List<List<String>> filas = switch (tipo) {
+          Tipo.cuentas => [
+              for (final c in l.cuentas) [c.id, c.nombre, '${c.tipo}  Inicial ${rd(c.inicial)}']
+            ],
+          Tipo.departamentos => [
+              for (final s in Calculo(l).departamentos(12))
+                [
+                  s.depto.id,
+                  s.depto.nombre,
+                  '${s.depto.metodo == 'Partida' ? 'Partida ${rd(s.depto.partida)}' : pct(s.porcentajeEfectivo)}  Inicial ${rd(s.depto.inicial)}',
+                ]
+            ],
+          Tipo.conceptos => [
+              for (final c in l.conceptos)
+                [
+                  c.id,
+                  c.nombre,
+                  'Asoc. ${pct(c.campo)}  Mundial ${pct(c.mundial)}  Radio ${pct(c.radio)}  Local ${pct(c.local)}',
+                ]
+            ],
+          Tipo.categorias => [
+              for (final c in l.categorias) [c.id, c.nombre, '']
+            ],
+        };
+        return Scaffold(
+          appBar: AppBar(title: Text(_titulos[tipo]!)),
+          body: ListView(
+            padding: const EdgeInsets.only(bottom: 80),
+            children: [
+              for (final f in filas)
+                ListTile(
+                  title: Text(f[1]),
+                  subtitle: f[2].isEmpty ? null : Text(f[2]),
+                  onTap: () => abrir(context, FormConfig(tipo, id: f[0])),
+                ),
+            ],
+          ),
+          floatingActionButton: FloatingActionButton(
+            onPressed: () => abrir(context, FormConfig(tipo)),
+            child: const Icon(Icons.add),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class FormConfig extends StatefulWidget {
+  const FormConfig(this.tipo, {super.key, this.id});
+  final Tipo tipo;
+  final String? id;
+  @override
+  State<FormConfig> createState() => _FormConfigState();
+}
+
+class _FormConfigState extends State<FormConfig> {
+  final nombre = TextEditingController();
+  final inicial = TextEditingController(text: '0.00');
+  final director = TextEditingController();
+  final porcentaje = TextEditingController(text: '0');
+  final partida = TextEditingController(text: '0.00');
+  final campo = TextEditingController(text: '0');
+  final mundial = TextEditingController(text: '0');
+  final radio = TextEditingController(text: '0');
+  String tipoCuenta = 'Efectivo';
+  String metodo = 'Porcentaje';
+  String deptoId = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final l = almacen.libro;
+    String p(double v) => (v * 100).toStringAsFixed(2);
+    for (final c in l.cuentas) {
+      if (widget.tipo == Tipo.cuentas && c.id == widget.id) {
+        nombre.text = c.nombre;
+        tipoCuenta = c.tipo;
+        inicial.text = montoEditable(c.inicial);
+      }
+    }
+    for (final d in l.departamentos) {
+      if (widget.tipo == Tipo.departamentos && d.id == widget.id) {
+        nombre.text = d.nombre;
+        director.text = d.director;
+        metodo = d.metodo;
+        porcentaje.text = p(d.porcentaje);
+        partida.text = montoEditable(d.partida);
+        inicial.text = montoEditable(d.inicial);
+      }
+    }
+    for (final c in l.conceptos) {
+      if (widget.tipo == Tipo.conceptos && c.id == widget.id) {
+        nombre.text = c.nombre;
+        campo.text = p(c.campo);
+        mundial.text = p(c.mundial);
+        radio.text = p(c.radio);
+        deptoId = c.deptoId;
+      }
+    }
+    for (final c in l.categorias) {
+      if (widget.tipo == Tipo.categorias && c.id == widget.id) nombre.text = c.nombre;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  double _fraccion(TextEditingController c) =>
+      (double.tryParse(c.text.trim().replaceAll(',', '.').replaceAll('%', '')) ?? 0) / 100;
+
+  /// Devuelve un mensaje de error o null si se guardó.
+  String? _aplicar() {
+    final l = almacen.libro;
+    final id = widget.id ?? nuevoId();
+    final n = nombre.text.trim();
+    if (n.isEmpty) return 'Escriba el nombre';
+    switch (widget.tipo) {
+      case Tipo.cuentas:
+        final x = Cuenta(
+            id: id, nombre: n, tipo: tipoCuenta, inicial: leerMonto(inicial.text) ?? 0);
+        _poner(l.cuentas, x, (c) => c.id == id);
+      case Tipo.departamentos:
+        final pc = _fraccion(porcentaje);
+        var suma = metodo == 'Porcentaje' && id != idGastosGenerales ? pc : 0.0;
+        for (final d in l.departamentos) {
+          if (d.id != id && d.id != idGastosGenerales && d.metodo == 'Porcentaje') {
+            suma += d.porcentaje;
+          }
+        }
+        if (pc < 0 || suma > 1.000001) {
+          return 'Los porcentajes sumarían ${pct(suma)}; no pueden pasar de 100%';
+        }
+        final x = Departamento(
+            id: id,
+            nombre: n,
+            director: director.text.trim(),
+            metodo: id == idGastosGenerales ? 'Porcentaje' : metodo,
+            porcentaje: id == idGastosGenerales ? 0 : pc,
+            partida: leerMonto(partida.text) ?? 0,
+            inicial: leerMonto(inicial.text) ?? 0);
+        _poner(l.departamentos, x, (d) => d.id == id);
+      case Tipo.conceptos:
+        final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
+        if (a < 0 || b < 0 || c < 0 || a + b + c > 1.000001) {
+          return 'La suma de los porcentajes no puede pasar de 100%';
+        }
+        final x = Concepto(
+            id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId);
+        _poner(l.conceptos, x, (k) => k.id == id);
+      case Tipo.categorias:
+        _poner(l.categorias, Categoria(id: id, nombre: n), (k) => k.id == id);
+    }
+    return null;
+  }
+
+  void _poner<T>(List<T> lista, T nuevo, bool Function(T) es) {
+    final i = lista.indexWhere(es);
+    if (i < 0) {
+      lista.add(nuevo);
+    } else {
+      lista[i] = nuevo;
+    }
+  }
+
+  bool _enUso(String id) {
+    final l = almacen.libro;
+    return switch (widget.tipo) {
+      Tipo.cuentas => l.cuentas.length <= 1 ||
+          l.ingresos.any((x) => x.cuentaId == id) ||
+          l.egresos.any((x) => x.cuentaId == id) ||
+          l.transito.any((x) => x.cuentaId == id) ||
+          l.trasladosCuenta.any((x) => x.desdeId == id || x.haciaId == id),
+      Tipo.departamentos => id == idGastosGenerales ||
+          l.departamentos.length <= 2 ||
+          l.ingresos.any((x) => x.deptoId == id) ||
+          l.egresos.any((x) => x.deptoId == id) ||
+          l.conceptos.any((x) => x.deptoId == id) ||
+          l.trasladosDepto.any((x) => x.desdeId == id || x.haciaId == id) ||
+          l.departamentos.any((d) => d.id == id && d.inicial != 0),
+      Tipo.conceptos =>
+        id == idDiezmo || l.conceptos.length <= 1 || l.ingresos.any((x) => x.conceptoId == id),
+      Tipo.categorias =>
+        id == idRemesa || l.categorias.length <= 2 || l.egresos.any((x) => x.categoriaId == id),
+    };
+  }
+
+  Future<void> _borrar(String id) async {
+    if (_enUso(id)) {
+      aviso(context, 'No se puede eliminar: es obligatorio o tiene registros');
+      return;
+    }
+    final si = await confirmar(context, 'Eliminar', '¿Eliminar "${nombre.text}"?');
+    if (!si || !mounted) return;
+    final l = almacen.libro;
+    await almacen.cambiar(() {
+      switch (widget.tipo) {
+        case Tipo.cuentas:
+          l.cuentas.removeWhere((x) => x.id == id);
+        case Tipo.departamentos:
+          l.departamentos.removeWhere((x) => x.id == id);
+        case Tipo.conceptos:
+          l.conceptos.removeWhere((x) => x.id == id);
+        case Tipo.categorias:
+          l.categorias.removeWhere((x) => x.id == id);
+      }
+    });
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final id = widget.id;
+    final t = widget.tipo;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_titulos[t]!),
+        actions: [
+          if (id != null) IconButton(icon: const Icon(Icons.delete), onPressed: () => _borrar(id)),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Campo('Nombre', nombre),
+          if (t == Tipo.cuentas) ...[
+            Selector(
+                etiqueta: 'Tipo',
+                valor: tipoCuenta,
+                opciones: const {'Efectivo': 'Efectivo', 'Banco': 'Banco'},
+                alCambiar: (v) => setState(() => tipoCuenta = v)),
+            Campo('Saldo inicial al 1 de enero', inicial, numero: true),
+          ],
+          if (t == Tipo.departamentos) ...[
+            Campo('Director(a)', director),
+            if (id != idGastosGenerales) ...[
+              Selector(
+                  etiqueta: 'Método',
+                  valor: metodo,
+                  opciones: const {'Porcentaje': 'Porcentaje', 'Partida': 'Partida fija anual'},
+                  alCambiar: (v) => setState(() => metodo = v)),
+              if (metodo == 'Porcentaje')
+                Campo('Porcentaje (%)', porcentaje, numero: true)
+              else
+                Campo('Partida anual', partida, numero: true),
+            ] else
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text('Gastos generales recibe el porcentaje que sobra.'),
+              ),
+            Campo('Saldo inicial', inicial, numero: true),
+          ],
+          if (t == Tipo.conceptos) ...[
+            Campo('% Asociación / Misión', campo, numero: true),
+            Campo('% Misión Mundial', mundial, numero: true),
+            Campo('% Radio Amanecer', radio, numero: true),
+            Selector(
+                etiqueta: 'Departamento por defecto',
+                valor: deptoId,
+                opciones: {'': 'Distribuir por porcentaje', ...opcionesDeptos(almacen.libro)},
+                alCambiar: (v) => setState(() => deptoId = v)),
+          ],
+          const Text('Los cambios de porcentaje recalculan todo el año activo.'),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () async {
+              String? error;
+              await almacen.cambiar(() => error = _aplicar());
+              if (!context.mounted) return;
+              final mensaje = error;
+              if (mensaje != null) {
+                aviso(context, mensaje);
+              } else {
+                Navigator.pop(context);
+              }
+            },
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PantallaAnios extends StatelessWidget {
+  const PantallaAnios({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: almacen,
+      builder: (context, _) {
+        final d = almacen.datos;
+        final anios = d.libros.keys.toList()..sort();
+        final ultimo = anios.last;
+        final anterior = d.libros[d.activo - 1];
+        return Scaffold(
+          appBar: AppBar(title: const Text('Años')),
+          body: ListView(
+            padding: const EdgeInsets.all(12),
+            children: [
+              for (final a in anios)
+                ListTile(
+                  title: Text('Año $a'),
+                  trailing: a == d.activo ? const Icon(Icons.check) : null,
+                  onTap: () => almacen.cambiar(() => d.activo = a),
+                ),
+              FilledButton(
+                onPressed: () async {
+                  final si = await confirmar(context, 'Abrir ${ultimo + 1}',
+                      'Se crea el año ${ultimo + 1} con los saldos de cierre de $ultimo.',
+                      boton: 'Crear');
+                  if (!si) return;
+                  await almacen.cambiar(() {
+                    final nuevo = Calculo(d.libros[ultimo]!).libroSiguiente();
+                    d.libros[nuevo.anio] = nuevo;
+                    d.activo = nuevo.anio;
+                    almacen.mes = 1;
+                  });
+                },
+                child: Text('Abrir el año ${ultimo + 1}'),
+              ),
+              if (anterior != null)
+                OutlinedButton(
+                  onPressed: () async {
+                    final si = await confirmar(context, 'Actualizar saldos',
+                        'Reemplaza los saldos iniciales de ${d.activo} con el cierre de ${anterior.anio}.',
+                        boton: 'Actualizar');
+                    if (!si) return;
+                    await almacen.cambiar(() => Calculo(anterior).trasladarSaldos(d.libro));
+                  },
+                  child: Text('Actualizar saldos iniciales desde ${anterior.anio}'),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

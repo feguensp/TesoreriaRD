@@ -1,0 +1,562 @@
+// Formularios de registro.
+import 'package:flutter/material.dart';
+
+import '../almacen.dart';
+import '../contabilidad.dart';
+import '../formato.dart';
+import '../modelos.dart';
+import '../pdf.dart';
+import 'comunes.dart';
+
+Widget _botonGuardar(VoidCallback alPulsar) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: FilledButton.icon(
+          onPressed: alPulsar, icon: const Icon(Icons.check), label: const Text('Guardar')),
+    );
+
+List<Widget> _accionBorrar(BuildContext context, bool visible, VoidCallback borrar) => [
+      if (visible)
+        IconButton(
+          icon: const Icon(Icons.delete),
+          onPressed: () async {
+            final si = await confirmar(
+                context, 'Eliminar registro', 'Esta acción no se puede deshacer.');
+            if (!si || !context.mounted) return;
+            borrar();
+            Navigator.pop(context);
+          },
+        ),
+    ];
+
+class _Linea {
+  _Linea(this.conceptoId, this.deptoId, String monto)
+      : monto = TextEditingController(text: monto);
+  String conceptoId;
+  String deptoId;
+  final TextEditingController monto;
+}
+
+/// Un sobre puede tener varios conceptos; cada línea es un ingreso.
+class FormIngreso extends StatefulWidget {
+  const FormIngreso({super.key, this.original});
+  final Ingreso? original;
+  @override
+  State<FormIngreso> createState() => _FormIngresoState();
+}
+
+class _FormIngresoState extends State<FormIngreso> {
+  late DateTime fecha;
+  DateTime? fechaBanco;
+  late String cuentaId;
+  late String metodo;
+  final recibo = TextEditingController();
+  final aportante = TextEditingController();
+  final nota = TextEditingController();
+  final lineas = <_Linea>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.original;
+    final l = almacen.libro;
+    fecha = o?.fecha ?? fechaPorDefecto();
+    fechaBanco = o?.fechaBanco;
+    cuentaId = o?.cuentaId ?? l.cuentas.first.id;
+    metodo = o?.metodo ?? 'Efectivo';
+    recibo.text = o?.recibo ?? _siguienteRecibo(l);
+    aportante.text = o?.aportante ?? '';
+    nota.text = o?.nota ?? '';
+    lineas.add(o == null
+        ? _Linea(l.conceptos.first.id, '', '')
+        : _Linea(o.conceptoId, o.deptoId, montoEditable(o.monto)));
+  }
+
+  String _siguienteRecibo(Libro l) {
+    var mayor = 0;
+    for (final i in l.ingresos) {
+      final n = int.tryParse(i.recibo) ?? 0;
+      if (n > mayor) mayor = n;
+    }
+    return (mayor + 1).toString().padLeft(4, '0');
+  }
+
+  @override
+  void dispose() {
+    recibo.dispose();
+    aportante.dispose();
+    nota.dispose();
+    for (final x in lineas) {
+      x.monto.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final montos = lineas.map((x) => leerMonto(x.monto.text) ?? 0).toList();
+    if (montos.any((m) => m <= 0)) {
+      aviso(context, 'Escriba un monto mayor que cero en cada línea');
+      return;
+    }
+    final l = almacen.libro;
+    final o = widget.original;
+    final nuevos = <Ingreso>[
+      for (var i = 0; i < lineas.length; i++)
+        Ingreso(
+          id: o?.id ?? nuevoId(),
+          fecha: fecha,
+          recibo: recibo.text.trim(),
+          aportante: aportante.text.trim(),
+          conceptoId: lineas[i].conceptoId,
+          deptoId: lineas[i].deptoId,
+          cuentaId: cuentaId,
+          metodo: metodo,
+          monto: montos[i],
+          fechaBanco: fechaBanco,
+          nota: nota.text.trim(),
+        ),
+    ];
+    await almacen.cambiar(() {
+      if (o != null) l.ingresos.removeWhere((x) => x.id == o.id);
+      l.ingresos.addAll(nuevos);
+    });
+    if (!mounted) return;
+    final compartir = await confirmar(
+        context, 'Guardado', '¿Desea compartir el recibo?', boton: 'Compartir recibo');
+    if (compartir && mounted) await compartirRecibo(context, nuevos.first);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = almacen.libro;
+    final o = widget.original;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(o == null ? 'Nuevo ingreso' : 'Editar ingreso'),
+        actions: [
+          if (o != null)
+            IconButton(
+                icon: const Icon(Icons.receipt_long), onPressed: () => compartirRecibo(context, o)),
+          ..._accionBorrar(context, o != null,
+              () => almacen.cambiar(() => l.ingresos.removeWhere((x) => x.id == o?.id))),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CampoFecha(
+              etiqueta: 'Fecha',
+              valor: fecha,
+              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+          Campo('Recibo / Sobre No.', recibo),
+          Campo('Aportante', aportante),
+          for (var i = 0; i < lineas.length; i++) ...[
+            Selector(
+              etiqueta: 'Concepto',
+              valor: lineas[i].conceptoId,
+              opciones: opcionesConceptos(l),
+              alCambiar: (v) => setState(() => lineas[i].conceptoId = v),
+            ),
+            Selector(
+              etiqueta: 'Departamento designado (opcional)',
+              valor: lineas[i].deptoId,
+              opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
+              alCambiar: (v) => setState(() => lineas[i].deptoId = v),
+            ),
+            Campo('Monto', lineas[i].monto, numero: true, alCambiar: (_) => setState(() {})),
+            const Divider(),
+          ],
+          if (o == null)
+            TextButton.icon(
+              onPressed: () => setState(() {
+                final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
+                lineas.add(_Linea(segundo, '', ''));
+              }),
+              icon: const Icon(Icons.add),
+              label: const Text('Agregar otro concepto del mismo sobre'),
+            ),
+          if (lineas.length > 1) ...[
+            TextButton(
+              onPressed: () => setState(() => lineas.removeLast()),
+              child: const Text('Quitar la última línea'),
+            ),
+            Text(
+                'Total del sobre: ${rd(lineas.fold<int>(0, (a, x) => a + (leerMonto(x.monto.text) ?? 0)))}'),
+            const SizedBox(height: 12),
+          ],
+          Selector(
+              etiqueta: 'Cuenta donde entra',
+              valor: cuentaId,
+              opciones: opcionesCuentas(l),
+              alCambiar: (v) => setState(() => cuentaId = v)),
+          Selector(
+              etiqueta: 'Método',
+              valor: metodo,
+              opciones: opcionesMetodos,
+              alCambiar: (v) => setState(() => metodo = v)),
+          if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
+            CampoFecha(
+                etiqueta: 'Fecha en banco',
+                valor: fechaBanco,
+                opcional: true,
+                alCambiar: (v) => setState(() => fechaBanco = v)),
+          Campo('Observación', nota),
+          _botonGuardar(_guardar),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> compartirRecibo(BuildContext context, Ingreso i) {
+  final l = almacen.libro;
+  // Las líneas del mismo sobre: mismo recibo, fecha y aportante.
+  final lineas = i.recibo.isEmpty
+      ? [i]
+      : l.ingresos
+          .where((x) =>
+              x.recibo == i.recibo && x.aportante == i.aportante && x.fecha == i.fecha)
+          .toList();
+  final numero = i.recibo.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+  return generarPdf(context, 'Recibo_${numero}_${fechaIso(i.fecha)}.pdf',
+      () => pdfRecibo(almacen.datos, lineas));
+}
+
+class FormEgreso extends StatefulWidget {
+  const FormEgreso({super.key, this.original});
+  final Egreso? original;
+  @override
+  State<FormEgreso> createState() => _FormEgresoState();
+}
+
+class _FormEgresoState extends State<FormEgreso> {
+  late DateTime fecha;
+  DateTime? fechaBanco;
+  late String categoriaId;
+  late String deptoId;
+  late String cuentaId;
+  late String metodo;
+  late bool exento;
+  final comprobante = TextEditingController();
+  final beneficiario = TextEditingController();
+  final descripcion = TextEditingController();
+  final monto = TextEditingController();
+  final voto = TextEditingController();
+  final ncf = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.original;
+    final l = almacen.libro;
+    fecha = o?.fecha ?? fechaPorDefecto();
+    fechaBanco = o?.fechaBanco;
+    categoriaId = o?.categoriaId ?? l.categorias.firstWhere((c) => c.id != idRemesa).id;
+    deptoId = (o == null || o.deptoId.isEmpty) ? idGastosGenerales : o.deptoId;
+    cuentaId = o?.cuentaId ?? l.cuentas.first.id;
+    metodo = o?.metodo ?? 'Efectivo';
+    exento = o?.exento ?? false;
+    comprobante.text = o?.comprobante ?? '';
+    beneficiario.text = o?.beneficiario ?? '';
+    descripcion.text = o?.descripcion ?? '';
+    monto.text = o == null ? '' : montoEditable(o.monto);
+    voto.text = o?.voto ?? '';
+    ncf.text = o?.ncf ?? '';
+  }
+
+  @override
+  void dispose() {
+    for (final c in [comprobante, beneficiario, descripcion, monto, voto, ncf]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final m = leerMonto(monto.text) ?? 0;
+    if (m <= 0) {
+      aviso(context, 'Escriba un monto mayor que cero');
+      return;
+    }
+    final l = almacen.libro;
+    final o = widget.original;
+    final nuevo = Egreso(
+      id: o?.id ?? nuevoId(),
+      fecha: fecha,
+      comprobante: comprobante.text.trim(),
+      beneficiario: beneficiario.text.trim(),
+      descripcion: descripcion.text.trim(),
+      categoriaId: categoriaId,
+      deptoId: categoriaId == idRemesa ? '' : deptoId,
+      cuentaId: cuentaId,
+      metodo: metodo,
+      monto: m,
+      exento: exento,
+      voto: voto.text.trim(),
+      ncf: ncf.text.trim(),
+      fechaBanco: fechaBanco,
+    );
+    await almacen.cambiar(() {
+      if (o != null) l.egresos.removeWhere((x) => x.id == o.id);
+      l.egresos.add(nuevo);
+    });
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = almacen.libro;
+    final o = widget.original;
+    final m = leerMonto(monto.text) ?? 0;
+    final imp = Calculo(l).impuestoDe(cuentaId, metodo, m, exento);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(o == null ? 'Nuevo egreso' : 'Editar egreso'),
+        actions: _accionBorrar(context, o != null,
+            () => almacen.cambiar(() => l.egresos.removeWhere((x) => x.id == o?.id))),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CampoFecha(
+              etiqueta: 'Fecha',
+              valor: fecha,
+              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+          Campo('Comprobante / Cheque No.', comprobante),
+          Campo('Beneficiario', beneficiario),
+          Campo('Descripción', descripcion),
+          Selector(
+              etiqueta: 'Categoría',
+              valor: categoriaId,
+              opciones: opcionesCategorias(l),
+              alCambiar: (v) => setState(() => categoriaId = v)),
+          if (categoriaId != idRemesa)
+            Selector(
+                etiqueta: 'Departamento',
+                valor: deptoId,
+                opciones: opcionesDeptos(l),
+                alCambiar: (v) => setState(() => deptoId = v)),
+          Selector(
+              etiqueta: 'Cuenta que paga',
+              valor: cuentaId,
+              opciones: opcionesCuentas(l),
+              alCambiar: (v) => setState(() => cuentaId = v)),
+          Selector(
+              etiqueta: 'Método',
+              valor: metodo,
+              opciones: opcionesMetodos,
+              alCambiar: (v) => setState(() => metodo = v)),
+          Campo('Monto', monto, numero: true, alCambiar: (_) => setState(() {})),
+          SwitchListTile(
+              title: const Text('Exento de impuesto'),
+              value: exento,
+              onChanged: (v) => setState(() => exento = v)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text('Impuesto: ${rd(imp)}   Total debitado: ${rd(m + imp)}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          Campo('Voto / Acta No.', voto),
+          Campo('NCF / Factura', ncf),
+          if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
+            CampoFecha(
+                etiqueta: 'Fecha en banco',
+                valor: fechaBanco,
+                opcional: true,
+                alCambiar: (v) => setState(() => fechaBanco = v)),
+          _botonGuardar(_guardar),
+        ],
+      ),
+    );
+  }
+}
+
+class FormTrasladoDepto extends StatefulWidget {
+  const FormTrasladoDepto({super.key, this.original});
+  final TrasladoDepto? original;
+  @override
+  State<FormTrasladoDepto> createState() => _FormTrasladoDeptoState();
+}
+
+class _FormTrasladoDeptoState extends State<FormTrasladoDepto> {
+  late DateTime fecha;
+  late String desde;
+  late String hacia;
+  final monto = TextEditingController();
+  final motivo = TextEditingController();
+  final voto = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.original;
+    final l = almacen.libro;
+    fecha = o?.fecha ?? fechaPorDefecto();
+    desde = o?.desdeId ?? idGastosGenerales;
+    hacia = o?.haciaId ?? l.departamentos.firstWhere((d) => d.id != idGastosGenerales).id;
+    monto.text = o == null ? '' : montoEditable(o.monto);
+    motivo.text = o?.motivo ?? '';
+    voto.text = o?.voto ?? '';
+  }
+
+  @override
+  void dispose() {
+    monto.dispose();
+    motivo.dispose();
+    voto.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final m = leerMonto(monto.text) ?? 0;
+    if (m <= 0 || desde == hacia) {
+      aviso(context, 'Revise el monto y que los departamentos sean distintos');
+      return;
+    }
+    final l = almacen.libro;
+    final o = widget.original;
+    final nuevo = TrasladoDepto(
+        id: o?.id ?? nuevoId(), fecha: fecha, desdeId: desde, haciaId: hacia, monto: m,
+        motivo: motivo.text.trim(), voto: voto.text.trim());
+    await almacen.cambiar(() {
+      if (o != null) l.trasladosDepto.removeWhere((x) => x.id == o.id);
+      l.trasladosDepto.add(nuevo);
+    });
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = almacen.libro;
+    final o = widget.original;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Traslado entre departamentos'),
+        actions: _accionBorrar(context, o != null,
+            () => almacen.cambiar(() => l.trasladosDepto.removeWhere((x) => x.id == o?.id))),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CampoFecha(
+              etiqueta: 'Fecha',
+              valor: fecha,
+              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+          Selector(
+              etiqueta: 'Desde',
+              valor: desde,
+              opciones: opcionesDeptos(l),
+              alCambiar: (v) => setState(() => desde = v)),
+          Selector(
+              etiqueta: 'Hacia',
+              valor: hacia,
+              opciones: opcionesDeptos(l),
+              alCambiar: (v) => setState(() => hacia = v)),
+          Campo('Monto', monto, numero: true),
+          Campo('Motivo', motivo),
+          Campo('Voto / Acta No.', voto),
+          _botonGuardar(_guardar),
+        ],
+      ),
+    );
+  }
+}
+
+class FormTrasladoCuenta extends StatefulWidget {
+  const FormTrasladoCuenta({super.key, this.original});
+  final TrasladoCuenta? original;
+  @override
+  State<FormTrasladoCuenta> createState() => _FormTrasladoCuentaState();
+}
+
+class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> {
+  late DateTime fecha;
+  DateTime? fechaBanco;
+  late String desde;
+  late String hacia;
+  final monto = TextEditingController();
+  final referencia = TextEditingController();
+  final descripcion = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final o = widget.original;
+    final l = almacen.libro;
+    fecha = o?.fecha ?? fechaPorDefecto();
+    fechaBanco = o?.fechaBanco;
+    desde = o?.desdeId ?? l.cuentas.first.id;
+    hacia = o?.haciaId ?? l.cuentas.last.id;
+    monto.text = o == null ? '' : montoEditable(o.monto);
+    referencia.text = o?.referencia ?? '';
+    descripcion.text = o?.descripcion ?? '';
+  }
+
+  @override
+  void dispose() {
+    monto.dispose();
+    referencia.dispose();
+    descripcion.dispose();
+    super.dispose();
+  }
+
+  Future<void> _guardar() async {
+    final m = leerMonto(monto.text) ?? 0;
+    if (m <= 0 || desde == hacia) {
+      aviso(context, 'Revise el monto y que las cuentas sean distintas');
+      return;
+    }
+    final l = almacen.libro;
+    final o = widget.original;
+    final nuevo = TrasladoCuenta(
+        id: o?.id ?? nuevoId(), fecha: fecha, desdeId: desde, haciaId: hacia, monto: m,
+        referencia: referencia.text.trim(), descripcion: descripcion.text.trim(),
+        fechaBanco: fechaBanco);
+    await almacen.cambiar(() {
+      if (o != null) l.trasladosCuenta.removeWhere((x) => x.id == o.id);
+      l.trasladosCuenta.add(nuevo);
+    });
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = almacen.libro;
+    final o = widget.original;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Traslado entre cuentas'),
+        actions: _accionBorrar(context, o != null,
+            () => almacen.cambiar(() => l.trasladosCuenta.removeWhere((x) => x.id == o?.id))),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          CampoFecha(
+              etiqueta: 'Fecha',
+              valor: fecha,
+              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+          Selector(
+              etiqueta: 'Sale de',
+              valor: desde,
+              opciones: opcionesCuentas(l),
+              alCambiar: (v) => setState(() => desde = v)),
+          Selector(
+              etiqueta: 'Entra a',
+              valor: hacia,
+              opciones: opcionesCuentas(l),
+              alCambiar: (v) => setState(() => hacia = v)),
+          Campo('Monto', monto, numero: true),
+          Campo('Referencia', referencia),
+          Campo('Descripción', descripcion),
+          CampoFecha(
+              etiqueta: 'Fecha en banco',
+              valor: fechaBanco,
+              opcional: true,
+              alCambiar: (v) => setState(() => fechaBanco = v)),
+          _botonGuardar(_guardar),
+        ],
+      ),
+    );
+  }
+}

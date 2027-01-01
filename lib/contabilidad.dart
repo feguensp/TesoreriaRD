@@ -1,0 +1,433 @@
+// Reglas contables (las mismas del libro de Excel). Sin dependencias de Flutter.
+import 'modelos.dart';
+
+class Reparto {
+  const Reparto(this.campo, this.mundial, this.radio, this.local);
+  final int campo;
+  final int mundial;
+  final int radio;
+  final int local;
+}
+
+class SaldoDepto {
+  SaldoDepto(this.depto);
+  final Departamento depto;
+  int asignado = 0; // porcentaje o partida
+  int designado = 0;
+  int trasladosNetos = 0;
+  int gastos = 0;
+  double porcentajeEfectivo = 0;
+
+  int get disponible => depto.inicial + asignado + designado + trasladosNetos;
+  int get saldo => disponible - gastos;
+  double get usado => disponible > 0 ? gastos / disponible : (gastos > 0 ? 1.0 : 0.0);
+  String get estado {
+    if (saldo < 0) return 'SOBREGIRADO';
+    if (usado >= 0.85) return 'Casi agotado';
+    return 'Disponible';
+  }
+}
+
+class Resumen {
+  int ingresos = 0;
+  int diezmos = 0;
+  int ofrendasYOtros = 0;
+  int gastosIglesia = 0;
+  int remesado = 0;
+  int pendiente = 0;
+  int dinero = 0;
+  int fondos = 0;
+  bool get cuadrado => dinero == pendiente + fondos;
+}
+
+class RemesaMes {
+  int diezmos = 0;
+  int ofrendasCampo = 0;
+  int mundial = 0;
+  int radio = 0;
+  int remitido = 0;
+  int pendienteAcumulado = 0;
+  int get total => diezmos + ofrendasCampo + mundial + radio;
+}
+
+class Partida {
+  Partida({
+    required this.fecha,
+    required this.monto,
+    required this.descripcion,
+    required this.marcar,
+  });
+  final DateTime fecha;
+  final int monto; // > 0 depósito en tránsito, < 0 pago en tránsito
+  final String descripcion;
+  final void Function(DateTime?) marcar; // anota la fecha en banco
+}
+
+class Conciliacion {
+  int? estadoCuenta;
+  int depositos = 0;
+  int pagos = 0;
+  int ajuste = 0;
+  int libros = 0;
+  List<Partida> partidas = [];
+
+  int? get conciliado {
+    final s = estadoCuenta;
+    return s == null ? null : s + depositos - pagos + ajuste;
+  }
+
+  int? get diferencia {
+    final c = conciliado;
+    return c == null ? null : c - libros;
+  }
+
+  String get estado {
+    final d = diferencia;
+    if (d == null) return 'Pendiente';
+    return d == 0 ? 'CONCILIADO' : 'REVISAR';
+  }
+}
+
+class Calculo {
+  Calculo(this.libro);
+  final Libro libro;
+
+  bool _hasta(DateTime f, int mes) => f.year == libro.anio && f.month <= mes;
+  bool _en(DateTime f, int desde, int hasta) =>
+      f.year == libro.anio && f.month >= desde && f.month <= hasta;
+
+  Concepto? concepto(String id) {
+    for (final c in libro.conceptos) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Cuenta? cuenta(String id) {
+    for (final c in libro.cuentas) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  Reparto reparto(Ingreso i) {
+    final c = concepto(i.conceptoId);
+    if (c == null) return Reparto(0, 0, 0, i.monto);
+    final campo = (i.monto * c.campo).round();
+    final mundial = (i.monto * c.mundial).round();
+    final radio = (i.monto * c.radio).round();
+    return Reparto(campo, mundial, radio, i.monto - campo - mundial - radio);
+  }
+
+  /// Departamento al que va la parte local ('' = se distribuye por porcentaje).
+  String deptoDeIngreso(Ingreso i) {
+    final id = i.deptoId.isNotEmpty ? i.deptoId : (concepto(i.conceptoId)?.deptoId ?? '');
+    return libro.departamentos.any((d) => d.id == id) ? id : '';
+  }
+
+  bool esRemesa(Egreso e) => e.categoriaId == idRemesa;
+
+  int impuestoDe(String cuentaId, String metodo, int monto, bool exento) {
+    if (exento) return 0;
+    if (metodo != 'Cheque' && metodo != 'Transferencia') return 0;
+    final c = cuenta(cuentaId);
+    if (c == null || !c.esBanco) return 0;
+    return (monto * libro.tasaImpuesto).round();
+  }
+
+  int impuesto(Egreso e) => impuestoDe(e.cuentaId, e.metodo, e.monto, e.exento);
+  int total(Egreso e) => e.monto + impuesto(e);
+
+  String deptoDeEgreso(Egreso e) =>
+      libro.departamentos.any((d) => d.id == e.deptoId) ? e.deptoId : idGastosGenerales;
+
+  int saldoCuenta(String id, int mes) {
+    var s = cuenta(id)?.inicial ?? 0;
+    for (final i in libro.ingresos) {
+      if (i.cuentaId == id && _hasta(i.fecha, mes)) s += i.monto;
+    }
+    for (final e in libro.egresos) {
+      if (e.cuentaId == id && _hasta(e.fecha, mes)) s -= total(e);
+    }
+    for (final t in libro.trasladosCuenta) {
+      if (!_hasta(t.fecha, mes)) continue;
+      if (t.haciaId == id) s += t.monto;
+      if (t.desdeId == id) s -= t.monto;
+    }
+    return s;
+  }
+
+  int totalDinero(int mes) {
+    var s = 0;
+    for (final c in libro.cuentas) {
+      s += saldoCuenta(c.id, mes);
+    }
+    return s;
+  }
+
+  int pendiente(int mes) {
+    var s = libro.pendienteAnterior;
+    for (final i in libro.ingresos) {
+      if (!_hasta(i.fecha, mes)) continue;
+      final r = reparto(i);
+      s += r.campo + r.mundial + r.radio;
+    }
+    for (final e in libro.egresos) {
+      if (esRemesa(e) && _hasta(e.fecha, mes)) s -= e.monto;
+    }
+    return s;
+  }
+
+  List<SaldoDepto> departamentos(int mes) {
+    final mapa = <String, SaldoDepto>{
+      for (final d in libro.departamentos) d.id: SaldoDepto(d),
+    };
+    var sinDesignar = 0;
+    for (final i in libro.ingresos) {
+      if (!_hasta(i.fecha, mes)) continue;
+      final local = reparto(i).local;
+      final id = deptoDeIngreso(i);
+      if (id.isEmpty) {
+        sinDesignar += local;
+      } else {
+        mapa[id]!.designado += local;
+      }
+    }
+
+    var repartido = 0;
+    var sumaPct = 0.0;
+    for (final s in mapa.values) {
+      final d = s.depto;
+      if (d.id == idGastosGenerales) continue;
+      if (d.metodo == 'Partida') {
+        s.asignado = (d.partida * mes / 12).round();
+      } else {
+        s.porcentajeEfectivo = d.porcentaje;
+        sumaPct += d.porcentaje;
+        s.asignado = (sinDesignar * d.porcentaje).round();
+      }
+      repartido += s.asignado;
+    }
+    final gg = mapa[idGastosGenerales];
+    if (gg != null) {
+      gg.porcentajeEfectivo = 1 - sumaPct;
+      gg.asignado = sinDesignar - repartido;
+    }
+
+    for (final e in libro.egresos) {
+      if (!_hasta(e.fecha, mes)) continue;
+      if (esRemesa(e)) {
+        gg?.gastos += impuesto(e);
+      } else {
+        mapa[deptoDeEgreso(e)]?.gastos += total(e);
+      }
+    }
+    for (final t in libro.trasladosDepto) {
+      if (!_hasta(t.fecha, mes)) continue;
+      mapa[t.desdeId]?.trasladosNetos -= t.monto;
+      mapa[t.haciaId]?.trasladosNetos += t.monto;
+    }
+    return mapa.values.toList();
+  }
+
+  Resumen resumen(int mes) {
+    final r = Resumen();
+    for (final i in libro.ingresos) {
+      if (!_hasta(i.fecha, mes)) continue;
+      r.ingresos += i.monto;
+      if (i.conceptoId == idDiezmo) r.diezmos += i.monto;
+    }
+    r.ofrendasYOtros = r.ingresos - r.diezmos;
+    for (final e in libro.egresos) {
+      if (!_hasta(e.fecha, mes)) continue;
+      if (esRemesa(e)) {
+        r.remesado += e.monto;
+        r.gastosIglesia += impuesto(e);
+      } else {
+        r.gastosIglesia += total(e);
+      }
+    }
+    r.pendiente = pendiente(mes);
+    r.dinero = totalDinero(mes);
+    for (final s in departamentos(mes)) {
+      r.fondos += s.saldo;
+    }
+    return r;
+  }
+
+  int ingresosDelMes(int mes) {
+    var s = 0;
+    for (final i in libro.ingresos) {
+      if (_en(i.fecha, mes, mes)) s += i.monto;
+    }
+    return s;
+  }
+
+  /// Egresos del mes (incluye remesas e impuestos).
+  int egresosDelMes(int mes) {
+    var s = 0;
+    for (final e in libro.egresos) {
+      if (_en(e.fecha, mes, mes)) s += total(e);
+    }
+    return s;
+  }
+
+  Map<String, int> ingresosPorConcepto(int desde, int hasta) {
+    final m = <String, int>{};
+    for (final i in libro.ingresos) {
+      if (!_en(i.fecha, desde, hasta)) continue;
+      m[i.conceptoId] = (m[i.conceptoId] ?? 0) + i.monto;
+    }
+    return m;
+  }
+
+  Map<String, int> egresosPorCategoria(int desde, int hasta) {
+    final m = <String, int>{};
+    for (final e in libro.egresos) {
+      if (!_en(e.fecha, desde, hasta)) continue;
+      m[e.categoriaId] = (m[e.categoriaId] ?? 0) + total(e);
+    }
+    return m;
+  }
+
+  Map<String, int> gastosPorDepto(int desde, int hasta) {
+    final m = <String, int>{};
+    for (final e in libro.egresos) {
+      if (!_en(e.fecha, desde, hasta)) continue;
+      final monto = esRemesa(e) ? impuesto(e) : total(e);
+      if (monto == 0) continue;
+      final id = esRemesa(e) ? idGastosGenerales : deptoDeEgreso(e);
+      m[id] = (m[id] ?? 0) + monto;
+    }
+    return m;
+  }
+
+  RemesaMes remesa(int mes) {
+    final r = RemesaMes();
+    for (final i in libro.ingresos) {
+      if (!_en(i.fecha, mes, mes)) continue;
+      final p = reparto(i);
+      if (i.conceptoId == idDiezmo) {
+        r.diezmos += p.campo;
+      } else {
+        r.ofrendasCampo += p.campo;
+      }
+      r.mundial += p.mundial;
+      r.radio += p.radio;
+    }
+    for (final e in libro.egresos) {
+      if (esRemesa(e) && _en(e.fecha, mes, mes)) r.remitido += e.monto;
+    }
+    r.pendienteAcumulado = pendiente(mes);
+    return r;
+  }
+
+  List<Partida> enTransito(String cuentaId, int mes) {
+    final corte = DateTime(libro.anio, mes + 1, 0);
+    bool pendienteBanco(DateTime? b) => b == null || b.isAfter(corte);
+    final lista = <Partida>[];
+    for (final t in libro.transito) {
+      if (t.cuentaId == cuentaId && pendienteBanco(t.fechaBanco)) {
+        lista.add(Partida(
+            fecha: t.fecha, monto: t.monto, descripcion: t.descripcion,
+            marcar: (f) => t.fechaBanco = f));
+      }
+    }
+    for (final i in libro.ingresos) {
+      if (i.cuentaId == cuentaId && _hasta(i.fecha, mes) && pendienteBanco(i.fechaBanco)) {
+        lista.add(Partida(
+            fecha: i.fecha,
+            monto: i.monto,
+            descripcion: 'Ingreso ${i.recibo} ${libro.nombreConcepto(i.conceptoId)} ${i.aportante}',
+            marcar: (f) => i.fechaBanco = f));
+      }
+    }
+    for (final e in libro.egresos) {
+      if (e.cuentaId == cuentaId && _hasta(e.fecha, mes) && pendienteBanco(e.fechaBanco)) {
+        lista.add(Partida(
+            fecha: e.fecha,
+            monto: -total(e),
+            descripcion: 'Egreso ${e.comprobante} ${e.beneficiario}',
+            marcar: (f) => e.fechaBanco = f));
+      }
+    }
+    for (final t in libro.trasladosCuenta) {
+      if (!_hasta(t.fecha, mes) || !pendienteBanco(t.fechaBanco)) continue;
+      if (t.haciaId == cuentaId || t.desdeId == cuentaId) {
+        final entra = t.haciaId == cuentaId;
+        lista.add(Partida(
+            fecha: t.fecha,
+            monto: entra ? t.monto : -t.monto,
+            descripcion: 'Traslado ${t.referencia} ${t.descripcion}',
+            marcar: (f) => t.fechaBanco = f));
+      }
+    }
+    lista.sort((a, b) => a.fecha.compareTo(b.fecha));
+    return lista;
+  }
+
+  Conciliacion conciliacion(String cuentaId, int mes) {
+    final c = Conciliacion();
+    for (final x in libro.extractos) {
+      if (x.cuentaId == cuentaId && x.mes == mes) {
+        c.estadoCuenta = x.saldo;
+        c.ajuste = x.ajuste;
+      }
+    }
+    c.partidas = enTransito(cuentaId, mes);
+    for (final p in c.partidas) {
+      if (p.monto >= 0) {
+        c.depositos += p.monto;
+      } else {
+        c.pagos += -p.monto;
+      }
+    }
+    c.libros = saldoCuenta(cuentaId, mes);
+    return c;
+  }
+
+  /// Crea el libro del año siguiente con los saldos de cierre.
+  Libro libroSiguiente() {
+    final nuevo = Libro.fromJson(libro.toJson());
+    nuevo.anio = libro.anio + 1;
+    nuevo.ingresos = [];
+    nuevo.egresos = [];
+    nuevo.trasladosDepto = [];
+    nuevo.trasladosCuenta = [];
+    nuevo.extractos = [];
+    nuevo.conteos = [];
+    trasladarSaldos(nuevo);
+    return nuevo;
+  }
+
+  /// Copia los saldos de cierre de este año como saldos iniciales de [destino].
+  void trasladarSaldos(Libro destino) {
+    destino.pendienteAnterior = pendiente(12);
+    for (final c in destino.cuentas) {
+      if (cuenta(c.id) != null) c.inicial = saldoCuenta(c.id, 12);
+    }
+    final saldos = {for (final s in departamentos(12)) s.depto.id: s.saldo};
+    for (final d in destino.departamentos) {
+      final s = saldos[d.id];
+      if (s != null) d.inicial = s;
+    }
+    final yaMarcadas = {for (final t in destino.transito) t.id: t.fechaBanco};
+    var n = 0;
+    final arrastre = <Transito>[];
+    for (final c in libro.cuentas) {
+      if (!c.esBanco) continue;
+      for (final p in enTransito(c.id, 12)) {
+        n++;
+        final id = 'arr-${libro.anio}-${c.id}-$n';
+        arrastre.add(Transito(
+            id: id,
+            fecha: p.fecha,
+            cuentaId: c.id,
+            monto: p.monto,
+            descripcion: p.descripcion,
+            fechaBanco: yaMarcadas[id]));
+      }
+    }
+    destino.transito = arrastre;
+  }
+}

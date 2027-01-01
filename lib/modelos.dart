@@ -1,0 +1,592 @@
+// Modelos de datos. El dinero se guarda en centavos (int) para evitar errores de redondeo.
+
+const List<String> meses = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+const List<String> metodosPago = [
+  'Efectivo', 'Cheque', 'Transferencia', 'Depósito', 'Tarjeta débito',
+];
+
+const String idGastosGenerales = 'gg';
+const String idRemesa = 'remesa';
+const String idDiezmo = 'diezmo';
+
+int _contador = 0;
+String nuevoId() {
+  _contador++;
+  return '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}-$_contador';
+}
+
+String fechaIso(DateTime d) =>
+    '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+DateTime _fecha(Object? v) => DateTime.parse(v as String);
+DateTime? _fechaOpc(Object? v) =>
+    (v is String && v.isNotEmpty) ? DateTime.parse(v) : null;
+String _s(Object? v) => v is String ? v : '';
+int _i(Object? v) => v is num ? v.round() : 0;
+int? _iOpc(Object? v) => v is num ? v.round() : null;
+double _d(Object? v) => v is num ? v.toDouble() : 0.0;
+
+List<T> _lista<T>(Object? v, T Function(Map<String, dynamic>) f) => v is List
+    ? v.map((e) => f(Map<String, dynamic>.from(e as Map))).toList()
+    : <T>[];
+
+class Cuenta {
+  Cuenta({required this.id, required this.nombre, required this.tipo, this.inicial = 0});
+  String id;
+  String nombre;
+  String tipo; // 'Efectivo' o 'Banco'
+  int inicial;
+  bool get esBanco => tipo == 'Banco';
+
+  Map<String, dynamic> toJson() =>
+      {'id': id, 'nombre': nombre, 'tipo': tipo, 'inicial': inicial};
+  factory Cuenta.fromJson(Map<String, dynamic> j) => Cuenta(
+      id: _s(j['id']), nombre: _s(j['nombre']), tipo: _s(j['tipo']), inicial: _i(j['inicial']));
+}
+
+class Concepto {
+  Concepto({
+    required this.id,
+    required this.nombre,
+    this.campo = 0,
+    this.mundial = 0,
+    this.radio = 0,
+    this.deptoId = '',
+  });
+  String id;
+  String nombre;
+  double campo; // fracción 0..1 para la Asociación/Misión
+  double mundial;
+  double radio;
+  String deptoId; // departamento por defecto ('' = se distribuye)
+  double get local => 1 - campo - mundial - radio;
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'nombre': nombre, 'campo': campo,
+        'mundial': mundial, 'radio': radio, 'depto': deptoId,
+      };
+  factory Concepto.fromJson(Map<String, dynamic> j) => Concepto(
+      id: _s(j['id']), nombre: _s(j['nombre']), campo: _d(j['campo']),
+      mundial: _d(j['mundial']), radio: _d(j['radio']), deptoId: _s(j['depto']));
+}
+
+class Departamento {
+  Departamento({
+    required this.id,
+    required this.nombre,
+    this.metodo = 'Porcentaje',
+    this.porcentaje = 0,
+    this.partida = 0,
+    this.inicial = 0,
+    this.director = '',
+  });
+  String id;
+  String nombre;
+  String metodo; // 'Porcentaje' o 'Partida'
+  double porcentaje;
+  int partida; // monto anual
+  int inicial;
+  String director;
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'nombre': nombre, 'metodo': metodo, 'porcentaje': porcentaje,
+        'partida': partida, 'inicial': inicial, 'director': director,
+      };
+  factory Departamento.fromJson(Map<String, dynamic> j) => Departamento(
+      id: _s(j['id']), nombre: _s(j['nombre']), metodo: _s(j['metodo']),
+      porcentaje: _d(j['porcentaje']), partida: _i(j['partida']),
+      inicial: _i(j['inicial']), director: _s(j['director']));
+}
+
+class Categoria {
+  Categoria({required this.id, required this.nombre});
+  String id;
+  String nombre;
+  Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre};
+  factory Categoria.fromJson(Map<String, dynamic> j) =>
+      Categoria(id: _s(j['id']), nombre: _s(j['nombre']));
+}
+
+class Ingreso {
+  Ingreso({
+    required this.id,
+    required this.fecha,
+    this.recibo = '',
+    this.aportante = '',
+    required this.conceptoId,
+    this.deptoId = '',
+    required this.cuentaId,
+    this.metodo = 'Efectivo',
+    required this.monto,
+    this.fechaBanco,
+    this.nota = '',
+  });
+  String id;
+  DateTime fecha;
+  String recibo;
+  String aportante;
+  String conceptoId;
+  String deptoId;
+  String cuentaId;
+  String metodo;
+  int monto;
+  DateTime? fechaBanco;
+  String nota;
+
+  Map<String, dynamic> toJson() {
+    final b = fechaBanco;
+    return {
+      'id': id, 'fecha': fechaIso(fecha), 'recibo': recibo, 'aportante': aportante,
+      'concepto': conceptoId, 'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo,
+      'monto': monto, 'fechaBanco': b == null ? '' : fechaIso(b), 'nota': nota,
+    };
+  }
+
+  factory Ingreso.fromJson(Map<String, dynamic> j) => Ingreso(
+      id: _s(j['id']), fecha: _fecha(j['fecha']), recibo: _s(j['recibo']),
+      aportante: _s(j['aportante']), conceptoId: _s(j['concepto']), deptoId: _s(j['depto']),
+      cuentaId: _s(j['cuenta']), metodo: _s(j['metodo']), monto: _i(j['monto']),
+      fechaBanco: _fechaOpc(j['fechaBanco']), nota: _s(j['nota']));
+}
+
+class Egreso {
+  Egreso({
+    required this.id,
+    required this.fecha,
+    this.comprobante = '',
+    this.beneficiario = '',
+    this.descripcion = '',
+    required this.categoriaId,
+    this.deptoId = '',
+    required this.cuentaId,
+    this.metodo = 'Efectivo',
+    required this.monto,
+    this.exento = false,
+    this.voto = '',
+    this.ncf = '',
+    this.fechaBanco,
+  });
+  String id;
+  DateTime fecha;
+  String comprobante;
+  String beneficiario;
+  String descripcion;
+  String categoriaId;
+  String deptoId;
+  String cuentaId;
+  String metodo;
+  int monto;
+  bool exento;
+  String voto;
+  String ncf;
+  DateTime? fechaBanco;
+
+  Map<String, dynamic> toJson() {
+    final b = fechaBanco;
+    return {
+      'id': id, 'fecha': fechaIso(fecha), 'comprobante': comprobante,
+      'beneficiario': beneficiario, 'descripcion': descripcion, 'categoria': categoriaId,
+      'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo, 'monto': monto,
+      'exento': exento, 'voto': voto, 'ncf': ncf,
+      'fechaBanco': b == null ? '' : fechaIso(b),
+    };
+  }
+
+  factory Egreso.fromJson(Map<String, dynamic> j) => Egreso(
+      id: _s(j['id']), fecha: _fecha(j['fecha']), comprobante: _s(j['comprobante']),
+      beneficiario: _s(j['beneficiario']), descripcion: _s(j['descripcion']),
+      categoriaId: _s(j['categoria']), deptoId: _s(j['depto']), cuentaId: _s(j['cuenta']),
+      metodo: _s(j['metodo']), monto: _i(j['monto']), exento: j['exento'] == true,
+      voto: _s(j['voto']), ncf: _s(j['ncf']), fechaBanco: _fechaOpc(j['fechaBanco']));
+}
+
+class TrasladoDepto {
+  TrasladoDepto({
+    required this.id,
+    required this.fecha,
+    required this.desdeId,
+    required this.haciaId,
+    required this.monto,
+    this.motivo = '',
+    this.voto = '',
+  });
+  String id;
+  DateTime fecha;
+  String desdeId;
+  String haciaId;
+  int monto;
+  String motivo;
+  String voto;
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'fecha': fechaIso(fecha), 'desde': desdeId, 'hacia': haciaId,
+        'monto': monto, 'motivo': motivo, 'voto': voto,
+      };
+  factory TrasladoDepto.fromJson(Map<String, dynamic> j) => TrasladoDepto(
+      id: _s(j['id']), fecha: _fecha(j['fecha']), desdeId: _s(j['desde']),
+      haciaId: _s(j['hacia']), monto: _i(j['monto']), motivo: _s(j['motivo']), voto: _s(j['voto']));
+}
+
+class TrasladoCuenta {
+  TrasladoCuenta({
+    required this.id,
+    required this.fecha,
+    required this.desdeId,
+    required this.haciaId,
+    required this.monto,
+    this.referencia = '',
+    this.descripcion = '',
+    this.fechaBanco,
+  });
+  String id;
+  DateTime fecha;
+  String desdeId;
+  String haciaId;
+  int monto;
+  String referencia;
+  String descripcion;
+  DateTime? fechaBanco;
+
+  Map<String, dynamic> toJson() {
+    final b = fechaBanco;
+    return {
+      'id': id, 'fecha': fechaIso(fecha), 'desde': desdeId, 'hacia': haciaId,
+      'monto': monto, 'referencia': referencia, 'descripcion': descripcion,
+      'fechaBanco': b == null ? '' : fechaIso(b),
+    };
+  }
+
+  factory TrasladoCuenta.fromJson(Map<String, dynamic> j) => TrasladoCuenta(
+      id: _s(j['id']), fecha: _fecha(j['fecha']), desdeId: _s(j['desde']),
+      haciaId: _s(j['hacia']), monto: _i(j['monto']), referencia: _s(j['referencia']),
+      descripcion: _s(j['descripcion']), fechaBanco: _fechaOpc(j['fechaBanco']));
+}
+
+/// Saldo del estado de cuenta de un mes.
+class Extracto {
+  Extracto({required this.cuentaId, required this.mes, this.saldo, this.ajuste = 0});
+  String cuentaId;
+  int mes;
+  int? saldo;
+  int ajuste;
+  Map<String, dynamic> toJson() =>
+      {'cuenta': cuentaId, 'mes': mes, 'saldo': saldo, 'ajuste': ajuste};
+  factory Extracto.fromJson(Map<String, dynamic> j) => Extracto(
+      cuentaId: _s(j['cuenta']), mes: _i(j['mes']), saldo: _iOpc(j['saldo']), ajuste: _i(j['ajuste']));
+}
+
+/// Partida en tránsito que viene del año anterior. monto > 0 depósito, < 0 pago.
+class Transito {
+  Transito({
+    required this.id,
+    required this.fecha,
+    required this.cuentaId,
+    required this.monto,
+    this.descripcion = '',
+    this.fechaBanco,
+  });
+  String id;
+  DateTime fecha;
+  String cuentaId;
+  int monto;
+  String descripcion;
+  DateTime? fechaBanco;
+
+  Map<String, dynamic> toJson() {
+    final b = fechaBanco;
+    return {
+      'id': id, 'fecha': fechaIso(fecha), 'cuenta': cuentaId, 'monto': monto,
+      'descripcion': descripcion, 'fechaBanco': b == null ? '' : fechaIso(b),
+    };
+  }
+
+  factory Transito.fromJson(Map<String, dynamic> j) => Transito(
+      id: _s(j['id']), fecha: _fecha(j['fecha']), cuentaId: _s(j['cuenta']),
+      monto: _i(j['monto']), descripcion: _s(j['descripcion']),
+      fechaBanco: _fechaOpc(j['fechaBanco']));
+}
+
+const List<int> denominaciones = [2000, 1000, 500, 200, 100, 50, 25, 10, 5, 1];
+
+class Conteo {
+  Conteo({
+    required this.id,
+    required this.fecha,
+    Map<int, int>? cantidades,
+    this.transferencia = 0,
+    this.cheques = 0,
+  }) : cantidades = cantidades ?? <int, int>{};
+  String id;
+  DateTime fecha;
+  Map<int, int> cantidades;
+  int transferencia;
+  int cheques;
+
+  int get efectivo {
+    var t = 0;
+    for (final d in denominaciones) {
+      t += d * 100 * (cantidades[d] ?? 0);
+    }
+    return t;
+  }
+
+  int get total => efectivo + transferencia + cheques;
+
+  Map<String, dynamic> toJson() => {
+        'id': id, 'fecha': fechaIso(fecha),
+        'cantidades': cantidades.map((k, v) => MapEntry('$k', v)),
+        'transferencia': transferencia, 'cheques': cheques,
+      };
+
+  factory Conteo.fromJson(Map<String, dynamic> j) {
+    final c = <int, int>{};
+    final m = j['cantidades'];
+    if (m is Map) {
+      m.forEach((k, v) => c[int.parse('$k')] = _i(v));
+    }
+    return Conteo(
+        id: _s(j['id']), fecha: _fecha(j['fecha']), cantidades: c,
+        transferencia: _i(j['transferencia']), cheques: _i(j['cheques']));
+  }
+}
+
+/// Un año contable completo.
+class Libro {
+  Libro({
+    required this.anio,
+    this.tasaImpuesto = 0.002,
+    this.pendienteAnterior = 0,
+    List<Cuenta>? cuentas,
+    List<Concepto>? conceptos,
+    List<Departamento>? departamentos,
+    List<Categoria>? categorias,
+    List<Ingreso>? ingresos,
+    List<Egreso>? egresos,
+    List<TrasladoDepto>? trasladosDepto,
+    List<TrasladoCuenta>? trasladosCuenta,
+    List<Extracto>? extractos,
+    List<Transito>? transito,
+    List<Conteo>? conteos,
+  })  : cuentas = cuentas ?? [],
+        conceptos = conceptos ?? [],
+        departamentos = departamentos ?? [],
+        categorias = categorias ?? [],
+        ingresos = ingresos ?? [],
+        egresos = egresos ?? [],
+        trasladosDepto = trasladosDepto ?? [],
+        trasladosCuenta = trasladosCuenta ?? [],
+        extractos = extractos ?? [],
+        transito = transito ?? [],
+        conteos = conteos ?? [];
+
+  int anio;
+  double tasaImpuesto;
+  int pendienteAnterior;
+  List<Cuenta> cuentas;
+  List<Concepto> conceptos;
+  List<Departamento> departamentos;
+  List<Categoria> categorias;
+  List<Ingreso> ingresos;
+  List<Egreso> egresos;
+  List<TrasladoDepto> trasladosDepto;
+  List<TrasladoCuenta> trasladosCuenta;
+  List<Extracto> extractos;
+  List<Transito> transito;
+  List<Conteo> conteos;
+
+  String nombreCuenta(String id) {
+    for (final c in cuentas) {
+      if (c.id == id) return c.nombre;
+    }
+    return '';
+  }
+
+  String nombreConcepto(String id) {
+    for (final c in conceptos) {
+      if (c.id == id) return c.nombre;
+    }
+    return '';
+  }
+
+  String nombreDepto(String id) {
+    for (final c in departamentos) {
+      if (c.id == id) return c.nombre;
+    }
+    return '';
+  }
+
+  String nombreCategoria(String id) {
+    for (final c in categorias) {
+      if (c.id == id) return c.nombre;
+    }
+    return '';
+  }
+
+  Map<String, dynamic> toJson() => {
+        'anio': anio,
+        'tasaImpuesto': tasaImpuesto,
+        'pendienteAnterior': pendienteAnterior,
+        'cuentas': cuentas.map((e) => e.toJson()).toList(),
+        'conceptos': conceptos.map((e) => e.toJson()).toList(),
+        'departamentos': departamentos.map((e) => e.toJson()).toList(),
+        'categorias': categorias.map((e) => e.toJson()).toList(),
+        'ingresos': ingresos.map((e) => e.toJson()).toList(),
+        'egresos': egresos.map((e) => e.toJson()).toList(),
+        'trasladosDepto': trasladosDepto.map((e) => e.toJson()).toList(),
+        'trasladosCuenta': trasladosCuenta.map((e) => e.toJson()).toList(),
+        'extractos': extractos.map((e) => e.toJson()).toList(),
+        'transito': transito.map((e) => e.toJson()).toList(),
+        'conteos': conteos.map((e) => e.toJson()).toList(),
+      };
+
+  factory Libro.fromJson(Map<String, dynamic> j) => Libro(
+        anio: _i(j['anio']),
+        tasaImpuesto: _d(j['tasaImpuesto']),
+        pendienteAnterior: _i(j['pendienteAnterior']),
+        cuentas: _lista(j['cuentas'], Cuenta.fromJson),
+        conceptos: _lista(j['conceptos'], Concepto.fromJson),
+        departamentos: _lista(j['departamentos'], Departamento.fromJson),
+        categorias: _lista(j['categorias'], Categoria.fromJson),
+        ingresos: _lista(j['ingresos'], Ingreso.fromJson),
+        egresos: _lista(j['egresos'], Egreso.fromJson),
+        trasladosDepto: _lista(j['trasladosDepto'], TrasladoDepto.fromJson),
+        trasladosCuenta: _lista(j['trasladosCuenta'], TrasladoCuenta.fromJson),
+        extractos: _lista(j['extractos'], Extracto.fromJson),
+        transito: _lista(j['transito'], Transito.fromJson),
+        conteos: _lista(j['conteos'], Conteo.fromJson),
+      );
+}
+
+class Datos {
+  Datos({
+    this.iglesia = '',
+    this.distrito = '',
+    this.asociacion = '',
+    this.tesorero = '',
+    required this.activo,
+    required this.libros,
+    this.ultimoRespaldo,
+  });
+  String iglesia;
+  String distrito;
+  String asociacion;
+  String tesorero;
+  int activo;
+  Map<int, Libro> libros;
+  DateTime? ultimoRespaldo;
+
+  Libro get libro => libros[activo]!;
+
+  Map<String, dynamic> toJson() {
+    final u = ultimoRespaldo;
+    return {
+      'iglesia': iglesia,
+      'distrito': distrito,
+      'asociacion': asociacion,
+      'tesorero': tesorero,
+      'activo': activo,
+      'ultimoRespaldo': u == null ? '' : fechaIso(u),
+      'libros': libros.values.map((l) => l.toJson()).toList(),
+    };
+  }
+
+  factory Datos.fromJson(Map<String, dynamic> j) {
+    final libros = <int, Libro>{};
+    for (final l in _lista(j['libros'], Libro.fromJson)) {
+      libros[l.anio] = l;
+    }
+    if (libros.isEmpty) {
+      throw const FormatException('El archivo no contiene ningún año contable.');
+    }
+    var activo = _i(j['activo']);
+    if (!libros.containsKey(activo)) activo = libros.keys.last;
+    return Datos(
+      iglesia: _s(j['iglesia']),
+      distrito: _s(j['distrito']),
+      asociacion: _s(j['asociacion']),
+      tesorero: _s(j['tesorero']),
+      activo: activo,
+      libros: libros,
+      ultimoRespaldo: _fechaOpc(j['ultimoRespaldo']),
+    );
+  }
+
+  /// Configuración inicial igual a la del libro de Excel (sin movimientos).
+  factory Datos.inicial({int anio = 2027}) {
+    Concepto c(String id, String n, [double campo = 0, double mundial = 0, double radio = 0, String depto = '']) =>
+        Concepto(id: id, nombre: n, campo: campo, mundial: mundial, radio: radio, deptoId: depto);
+    Departamento d(String id, String n, double p) => Departamento(id: id, nombre: n, porcentaje: p);
+
+    const nombresCategorias = [
+      'Energía eléctrica', 'Agua y basura', 'Internet y teléfono',
+      'Mantenimiento y reparaciones', 'Limpieza y suministros', 'Materiales y papelería',
+      'Evangelismo y campañas', 'Ayuda social', 'Transporte y combustible',
+      'Alimentación y refrigerios', 'Equipos y mobiliario', 'Construcción',
+      'Inscripciones y campamentos', 'Ofrendas de predicadores / honorarios', 'Alquileres',
+      'Cargos bancarios', 'Otros gastos', 'Seguro de iglesia',
+    ];
+
+    final libro = Libro(
+      anio: anio,
+      cuentas: [
+        Cuenta(id: 'caja', nombre: 'Caja General', tipo: 'Efectivo'),
+        Cuenta(id: 'chica', nombre: 'Caja Chica', tipo: 'Efectivo'),
+        Cuenta(id: 'reservas', nombre: 'Banco Reservas', tipo: 'Banco'),
+        Cuenta(id: 'popular', nombre: 'Banco Popular', tipo: 'Banco'),
+        Cuenta(id: 'otro', nombre: 'Banco (otro)', tipo: 'Banco'),
+      ],
+      conceptos: [
+        c(idDiezmo, 'Diezmo', 1),
+        c('ofrenda', 'Ofrenda', 0.2, 0.2, 0.03),
+        c('gratitud', 'Ofrenda de gratitud', 1),
+        c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
+        c('inversion', 'Fondo de Inversión'),
+        c('protemplo', 'Pro-templo / Construcción', 0, 0, 0, 'construccion'),
+        c('designada', 'Ofrenda designada a departamento'),
+        c('social', 'Ofrenda de acción social', 0, 0, 0, 'diacono'),
+        c('actividades', 'Actividades y ventas departamentales'),
+        c('donaciones', 'Donaciones'),
+        c('intereses', 'Intereses bancarios', 0, 0, 0, idGastosGenerales),
+        c('otros', 'Otros ingresos locales'),
+        c('excedente', 'Excedente de ofrenda de gratitud', 0, 0, 0, idGastosGenerales),
+        c('mundial13', 'Ofrenda 13er sábado / Misionera mundial', 0, 1),
+        c('recoleccion', 'Recolección', 0, 1),
+      ],
+      departamentos: [
+        d(idGastosGenerales, 'Gastos generales', 0),
+        d('tesoreria', 'Tesorería / Mayordomía', 0.04),
+        d('es', 'Escuela Sabática', 0.08),
+        d('juvenil', 'Ministerio Juvenil', 0.08),
+        d('infantil', 'Ministerio Infantil', 0.07),
+        d('mujer', 'Ministerio de la Mujer', 0.04),
+        d('personal', 'Ministerio Personal', 0.10),
+        d('diacono', 'Diácono / Diaconisa', 0.10),
+        d('multimedia', 'Multimedia / Sonido', 0.06),
+        d('comunicacion', 'Comunicación', 0.03),
+        d('guias', 'Club de Guías Mayores', 0.03),
+        d('conquistadores', 'Club de Conquistadores', 0.06),
+        d('aventureros', 'Club de Aventureros', 0.04),
+        d('construccion', 'Construcción', 0.05),
+        d('ministerios', 'Otros ministerios', 0.02),
+      ],
+      categorias: [
+        Categoria(id: idRemesa, nombre: 'Remesa a la Asociación/Misión'),
+        for (var i = 0; i < nombresCategorias.length; i++)
+          Categoria(id: 'cat$i', nombre: nombresCategorias[i]),
+      ],
+    );
+
+    return Datos(
+      iglesia: 'Embajadores de Vida',
+      distrito: 'Haina I',
+      asociacion: 'ACD',
+      tesorero: 'Feguens Poitevien',
+      activo: anio,
+      libros: {anio: libro},
+    );
+  }
+}

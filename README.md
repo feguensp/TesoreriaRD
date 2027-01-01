@@ -1,0 +1,83 @@
+# Tesorería de iglesia (Android)
+
+App local (sin internet) con las reglas del libro de Excel: ingresos por sobre, egresos con
+impuesto bancario, departamentos por porcentaje o partida, traslados, conciliación, remesas,
+conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
+
+> **Estado:** este código se escribió sin poder compilarlo. Espere algunos errores en la primera
+> compilación. Copie el mensaje completo del error y pídame la corrección.
+
+## Antes de usarla con datos reales: la firma
+
+Android solo permite **actualizar** una app si la nueva versión está firmada con la misma clave.
+Con otra clave hay que desinstalar, y al desinstalar se borran los datos. Cree la clave una sola
+vez y guárdela (junto con su contraseña) en un lugar seguro. **No la suba a GitHub.**
+
+En PowerShell, desde la carpeta del proyecto (`keytool` viene con Android Studio, normalmente en
+`C:\Program Files\Android\Android Studio\jbr\bin`):
+
+```powershell
+& "C:\Program Files\Android\Android Studio\jbr\bin\keytool.exe" -genkeypair -v -keystore tesoreria.jks -keyalg RSA -keysize 2048 -validity 10000 -alias tesoreria
+```
+
+## Compilar en su PC
+
+Necesita Flutter 3.50 instalado y el plugin de Flutter en Android Studio.
+
+```powershell
+flutter create --platforms=android --org com.tesoreriaud --project-name tesoreria_ud .
+dart run tool/configurar_android.dart
+flutter pub get
+flutter test
+```
+
+Copie `tesoreria.jks` dentro de `android\` y cree `android\key.properties`:
+
+```
+storeFile=tesoreria.jks
+storePassword=SU_CONTRASEÑA
+keyPassword=SU_CONTRASEÑA
+keyAlias=tesoreria
+```
+
+Luego:
+
+```powershell
+flutter build apk --release
+```
+
+El APK queda en `build\app\outputs\flutter-apk\app-release.apk`.
+
+## Compilar en GitHub
+
+Primero compruebe que existe `.github\workflows\apk.yml`. Ese archivo no se pudo copiar
+automáticamente: cree las carpetas `.github\workflows` dentro del proyecto y coloque ahí el
+`apk.yml` que recibió en el chat.
+
+1. Suba esta carpeta a un repositorio **privado** (con GitHub Desktop: *Add existing repository*,
+   *Publish*, marcando *Keep this code private*).
+2. Convierta la clave a texto y cópiela al portapapeles:
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\tesoreria.jks")) | Set-Clipboard
+   ```
+3. En GitHub: *Settings > Secrets and variables > Actions > New repository secret*. Cree:
+   `KEYSTORE_BASE64` (lo copiado), `KEYSTORE_PASSWORD` y `KEY_ALIAS` (`tesoreria`).
+4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-apk`.
+
+Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima del otro.
+
+## Primeros pasos en la app
+
+1. **Más > Datos de la iglesia**: revise nombre, impuesto (0.20%) y lo pendiente por remitir.
+2. **Más > Cuentas** y **Departamentos**: escriba los saldos iniciales. La suma de las cuentas debe
+   ser igual a lo pendiente por remitir más los saldos de los departamentos (Tablero: CUADRADO).
+3. Registre en **Registros** con el botón `+`.
+4. **Más > Respaldo**: haga un respaldo cada semana y guárdelo fuera de la app.
+
+La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
+
+## Reinstalar la app
+
+Instale el APK, abra **Más > Respaldo y restauración > Restaurar desde un archivo** y elija su
+último respaldo (`Respaldo_Tesoreria_AAAA-MM-DD.json`). El archivo no está cifrado y contiene
+nombres y montos: guárdelo donde solo tengan acceso las personas autorizadas.

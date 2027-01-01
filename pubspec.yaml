@@ -1,0 +1,26 @@
+name: tesoreria_ud
+description: Tesorería de iglesia (ingresos, egresos, departamentos, conciliación e informes).
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+  flutter: ">=3.41.6"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  path_provider: ^2.1.5
+  share_plus: ^13.0.0
+  file_picker: ^13.0.0
+  cross_file: any
+  pdf: ^3.11.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
