@@ -8,6 +8,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'acceso.dart';
 import 'iconos.dart';
@@ -60,7 +61,7 @@ Future<Valores?> pedir(
                     child: Etiquetado(
                       trDato(e.key),
                       e.value == null
-                          ? TextFormField(
+                          ? TextFormField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
                               initialValue: valores[e.key],
                               obscureText: claves.contains(e.key),
                               autocorrect: false,
@@ -183,7 +184,7 @@ class _GestionLocalState extends State<GestionLocal> {
       return Scaffold(
         appBar: AppBar(title: Text(trDato(widget.seccion.titulo))),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: margen(context),
           children: [
             if (ocupado) const LinearProgressIndicator(),
             ...switch (widget.seccion) {

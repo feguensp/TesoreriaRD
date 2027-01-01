@@ -24,7 +24,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Cuentas'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Conciliar'), 200);
+    await t.scrollUntilVisible(find.text('Conciliar'), 200, scrollable: find.byType(Scrollable).last);
     await t.pumpAndSettle();
     await t.tap(find.text('Conciliar'));
     await t.pumpAndSettle();

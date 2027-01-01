@@ -7,6 +7,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import 'adaptable.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'configuracion.dart';
@@ -57,7 +58,7 @@ class _Entrada extends StatelessWidget {
             SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 16, 16, 28),
+                padding: margen(context, lado: 20, arriba: 16, abajo: 28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -98,7 +99,7 @@ class _Entrada extends StatelessWidget {
             ),
             const BarraDosColores(0.55, alto: 44),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+              padding: margen(context, arriba: 20, abajo: 28),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -158,7 +159,7 @@ class _Auxiliar extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(almacen.usuario), actions: _acciones(context)),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: margen(context),
       children: [
         Grupo([
           Renglon(
@@ -192,7 +193,7 @@ class _Revision extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(almacen.usuario), actions: _acciones(context)),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: margen(context),
         children: [
           Row(
             children: [

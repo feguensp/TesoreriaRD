@@ -1,10 +1,14 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
 import '../avisos_android.dart';
 import '../bloqueo.dart';
+import '../formato.dart';
 import '../idioma.dart';
 import '../tema.dart';
+import 'adaptable.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'iconos.dart';
@@ -22,7 +26,7 @@ class PantallaConfiguracion extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Aplicación'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: margen(context, arriba: 0),
         children: [
           Titulo(tr('Idioma')),
           Card(
@@ -47,10 +51,7 @@ class PantallaConfiguracion extends StatelessWidget {
               child: Column(
                 children: [
                   for (final i in Idioma.values)
-                    RadioListTile<Idioma>(
-                      value: i,
-                      title: Text(i.nombre),
-                    ),
+                    RadioListTile<Idioma>(value: i, title: Text(i.nombre)),
                 ],
               ),
             ),
@@ -75,7 +76,10 @@ class PantallaConfiguracion extends StatelessWidget {
                   await tema.elegir(modo);
                 } catch (_) {
                   if (context.mounted) {
-                    aviso(context, tr('El tema se aplicó, pero no se pudo guardar en el dispositivo.'));
+                    aviso(
+                      context,
+                      tr('El tema se aplicó, pero no se pudo guardar en el dispositivo.'),
+                    );
                   }
                 }
               },
@@ -85,7 +89,9 @@ class PantallaConfiguracion extends StatelessWidget {
                     value: ThemeMode.system,
                     title: Text(tr('Sistema')),
                     subtitle: Text(
-                      tr('Sigue el modo del dispositivo (ahora {0})', [oscuro ? tr('oscuro') : tr('claro')]),
+                      tr('Sigue el modo del dispositivo (ahora {0})', [
+                        oscuro ? tr('oscuro') : tr('claro'),
+                      ]),
                     ),
                     secondary: const Icono(Iconos.sistema),
                   ),
@@ -103,6 +109,8 @@ class PantallaConfiguracion extends StatelessWidget {
               ),
             ),
           ),
+          Titulo(tr('Tamaño')),
+          const _Tamano(),
           Titulo(tr('Letra')),
           Card(
             clipBehavior: Clip.antiAlias,
@@ -114,7 +122,10 @@ class PantallaConfiguracion extends StatelessWidget {
                   await tema.elegirFuente(nombre);
                 } catch (_) {
                   if (context.mounted) {
-                    aviso(context, tr('La letra se aplicó, pero no se pudo guardar en el dispositivo.'));
+                    aviso(
+                      context,
+                      tr('La letra se aplicó, pero no se pudo guardar en el dispositivo.'),
+                    );
                   }
                 }
               },
@@ -146,7 +157,9 @@ class PantallaConfiguracion extends StatelessWidget {
                   secondary: const Icono(Iconos.huella),
                   title: Text(tr('Huella o PIN al abrir')),
                   subtitle: Text(
-                    tr('Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.'),
+                    tr(
+                      'Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.',
+                    ),
                   ),
                   value: bloqueo.activo,
                   onChanged: (v) async {
@@ -189,6 +202,80 @@ class PantallaConfiguracion extends StatelessWidget {
             ),
           ]),
         ],
+      ),
+    );
+  }
+}
+
+/// Agranda o reduce toda la interfaz de diez en diez por ciento.
+class _Tamano extends StatelessWidget {
+  const _Tamano();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = TemaActual.de(context);
+    final textos = Theme.of(context).textTheme;
+    final maximo = escalaMaximaDe(context);
+    // Si la pantalla no admite el tamaño guardado, se muestra el que se usa.
+    final actual = min(tema.escala, maximo);
+
+    Future<void> elegir(int nueva) async {
+      try {
+        await tema.elegirEscala(nueva);
+      } catch (_) {
+        if (context.mounted) {
+          aviso(context, tr('El tamaño se aplicó, pero no se pudo guardar en el dispositivo.'));
+        }
+      }
+    }
+
+    Widget boton(String texto, Dibujo icono, int nueva) => IconButton.outlined(
+      tooltip: texto,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      onPressed: nueva < escalas.first || nueva > maximo ? null : () => elegir(nueva),
+      icon: Icono(icono),
+    );
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                boton(tr('Reducir'), Iconos.menos, actual - 10),
+                Expanded(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      pct(actual / 100),
+                      textAlign: TextAlign.center,
+                      style: textos.headlineSmall,
+                    ),
+                  ),
+                ),
+                boton(tr('Aumentar'), Iconos.agregar, actual + 10),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              tr(
+                'Cambia la letra, los iconos, los botones y los espacios. En esta pantalla llega hasta {0}.',
+                [pct(maximo / 100)],
+              ),
+              style: textos.bodySmall,
+            ),
+            if (actual != 100)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: () => elegir(100),
+                  child: Text(tr('Volver al tamaño normal')),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

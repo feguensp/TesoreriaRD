@@ -48,8 +48,10 @@ void main() {
   });
 
   Future<void> telefono(WidgetTester t, Widget pantalla, {double alto = 760, double letra = 1}) async {
-    await t.binding.setSurfaceSize(Size(360, alto));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = Size(360, alto);
+    addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
         theme: temaTesoreria(Brightness.light),

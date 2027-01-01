@@ -75,7 +75,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Iglesia'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Aplicación'), 200);
+    await t.scrollUntilVisible(find.text('Aplicación'), 200, scrollable: find.byType(Scrollable).last);
     await t.pumpAndSettle();
     await t.tap(find.text('Aplicación'));
     await t.pumpAndSettle();

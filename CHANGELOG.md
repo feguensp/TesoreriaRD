@@ -7,6 +7,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Diseño para tablets de hasta 12 pulgadas: barra lateral, dos columnas y listas centradas.
+- Tamaño de la interfaz ajustable entre 80% y 160% en **Iglesia > Aplicación > Tamaño**. El máximo depende de la pantalla.
 - App en español, inglés y francés, con los PDF, el Excel y los avisos. El español es el idioma inicial; se cambia en **Iglesia > Aplicación > Idioma**.
 - Rediseño completo: cuatro páginas (Inicio, Libro, Informes, Iglesia) y un botón central para registrar. Sustituye al Tablero, a Registros y al menú **Más**.
 - Perfil de la iglesia con nombre, distrito, zona, campo, dirección, teléfono, logo y responsables.

@@ -51,6 +51,21 @@ no use `Icons` de Material.
 
 Montos con `FontFeature.tabularFigures()`. Respetar el tamaño de letra del sistema.
 
+## Pantallas anchas
+
+Las medidas son en píxeles lógicos, después de aplicar el tamaño elegido. Están en `lib/ui/adaptable.dart`.
+
+| Ancho | Distribución |
+| --- | --- |
+| Menos de 600 | Barra abajo, una columna |
+| 600 o más | Barra al costado (88) |
+| 840 libres o más | Dos columnas en las páginas principales, hasta 1152 |
+
+- Una lista o un formulario no pasa de 752. Use `margen(context)` como relleno, no un `EdgeInsets` fijo.
+- Para dos columnas use `Columnas`. En el teléfono las apila en el mismo orden.
+- Cada pantalla debe caber en 320: es el mínimo que limita cuánto se puede agrandar.
+- Un campo de texto nuevo lleva `menuDeTexto` y `lupa`; sin ellos, el menú de copiar sale corrido.
+
 ## 5. Espacio y forma
 
 - Escala: 4, 8, 12, 16, 24, 32.

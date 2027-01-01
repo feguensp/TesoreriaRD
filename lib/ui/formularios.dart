@@ -12,12 +12,19 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import 'adaptable.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
-Widget _botonGuardar(String texto, VoidCallback alPulsar) =>
-    FilledButton(onPressed: alPulsar, child: Text(texto));
+/// Con letra grande o poco ancho, el texto se ajusta para dejar sitio al total.
+Widget _botonGuardar(String texto, VoidCallback alPulsar) => ConstrainedBox(
+  constraints: const BoxConstraints(maxWidth: 200),
+  child: FilledButton(
+    onPressed: alPulsar,
+    child: FittedBox(fit: BoxFit.scaleDown, child: Text(texto)),
+  ),
+);
 
 List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Function(String) borrar, {String? titulo}) => [
       if (visible)
@@ -686,7 +693,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
         campos: [
           Etiquetado(
             tr('¿Cuánto se pagó?'),
-            TextField(
+            TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
               controller: monto,
               textAlign: TextAlign.end,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),

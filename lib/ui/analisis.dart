@@ -6,6 +6,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 import 'vista_informe.dart';
@@ -15,7 +16,8 @@ String montoCorto(int centavos) {
   final p = centavos / 100;
   final a = p.abs();
   final signo = p < 0 ? '−' : '';
-  String n(double v) => v >= 10 || v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
+  String n(double v) =>
+      v >= 10 || v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
   if (a >= 999500) return '$signo${n(a / 1000000)} M';
   if (a >= 1000) return tr('{0}{1} mil', [signo, n(a / 1000)]);
   return '$signo${a.round()}';
@@ -78,32 +80,37 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
         ),
         body: Column(
           children: [
-            Segmentos(
-              {
-                _Vista.resumen: tr('Resumen'),
-                _Vista.ingresos: tr('Ingresos'),
-                _Vista.gastos: tr('Gastos'),
-              },
-              _vista,
-              (v) => setState(() => _vista = v),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: orilla(context, pagina: true)),
+              child: Segmentos(
+                {
+                  _Vista.resumen: tr('Resumen'),
+                  _Vista.ingresos: tr('Ingresos'),
+                  _Vista.gastos: tr('Gastos'),
+                },
+                _vista,
+                (v) => setState(() => _vista = v),
+              ),
             ),
             Expanded(
               child: ListView(
                 key: ValueKey(_vista),
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                padding: margen(context, pagina: true),
                 children: vacio
                     ? [
                         Padding(
                           padding: const EdgeInsets.all(4),
                           child: Text(
-                            tr('Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.'),
+                            tr(
+                              'Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.',
+                            ),
                           ),
                         ),
                       ]
                     : switch (_vista) {
-                        _Vista.resumen => _resumen(calc, hasta, mes),
-                        _Vista.ingresos => _ingresos(l, calc, hasta),
-                        _Vista.gastos => _gastos(l, calc, hasta),
+                        _Vista.resumen => [Columnas.repartir(context, _resumen(calc, hasta, mes))],
+                        _Vista.ingresos => [Columnas.repartir(context, _ingresos(l, calc, hasta))],
+                        _Vista.gastos => [Columnas.repartir(context, _gastos(l, calc, hasta))],
                       },
               ),
             ),
@@ -124,19 +131,25 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
     final r = reparto[mes - 1];
     final sobra = r.iglesia - gasto[mes - 1];
     final nombre = mesEnFrase(mes);
-    final dinero = [for (var i = 0; i <= hasta; i++) i == 0 ? calc.dineroAlIniciar(1) : calc.totalDinero(i)];
+    final dinero = [
+      for (var i = 0; i <= hasta; i++) i == 0 ? calc.dineroAlIniciar(1) : calc.totalDinero(i),
+    ];
     final cambio = dinero.last - dinero.first;
     void elegir(int i) => setState(() => _mes = i);
     return [
       if (total > 0)
         _Tarjeta(
-          tr('De cada RD\$ 100 que entran, {0} se quedan en la iglesia', [(iglesia * 100 / total).round()]),
+          tr('De cada RD\$ 100 que entran, {0} se quedan en la iglesia', [
+            (iglesia * 100 / total).round(),
+          ]),
           tr('Toque un mes para ver sus cifras'),
           [
             _Clave(m.iglesia, tr('De la iglesia'), r.iglesia),
             _Clave(m.campo, tr('Para el campo'), r.campo),
             _Columnas(
-              [for (final x in reparto) [x.iglesia, x.campo]],
+              [
+                for (final x in reparto) [x.iglesia, x.campo],
+              ],
               [m.iglesia, m.campo],
               nombres: [tr('de la iglesia'), tr('para el campo')],
               apiladas: true,
@@ -156,7 +169,9 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
           _Clave(m.iglesia, tr('Quedó en la iglesia'), r.iglesia),
           _Clave(m.gasto, tr('Se gastó'), gasto[mes - 1]),
           _Columnas(
-            [for (var i = 0; i < hasta; i++) [reparto[i].iglesia, gasto[i]]],
+            [
+              for (var i = 0; i < hasta; i++) [reparto[i].iglesia, gasto[i]],
+            ],
             [m.iglesia, m.gasto],
             nombres: [tr('quedó en la iglesia'), tr('se gastó')],
             elegido: mes,
@@ -167,7 +182,10 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       _Tarjeta(
         cambio == 0
             ? tr('Hay el mismo dinero que al empezar el año')
-            : tr('El dinero {0} {1} desde enero', [cambio > 0 ? tr('subió') : tr('bajó'), rd(cambio.abs())]),
+            : tr('El dinero {0} {1} desde enero', [
+                cambio > 0 ? tr('subió') : tr('bajó'),
+                rd(cambio.abs()),
+              ]),
         tr('Caja y bancos al cierre de cada mes'),
         [_Linea(dinero)],
       ),
@@ -202,7 +220,10 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
         Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene ingresos.')))
       else
         _Tarjeta(
-          tr('{0} es el {1}% de lo que entra', [conceptos.first.$1, (conceptos.first.$2 * 100 / total).round()]),
+          tr('{0} es el {1}% de lo que entra', [
+            conceptos.first.$1,
+            (conceptos.first.$2 * 100 / total).round(),
+          ]),
           '${rd(total)} ${_rango(hasta)}',
           [_Filas(_resumir(conceptos, tr('conceptos')), azul)],
         ),
@@ -212,11 +233,18 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
               ? tr('El sábado {0} entraron {1}', [sabados.first.day, rd(dias[sabados.first]!)])
               : dias.values.toSet().length == 1
               ? tr('Entró lo mismo cada sábado')
-              : tr('El sábado {0} fue el de mayor entrada', [sabados.reduce((a, b) => dias[a]! >= dias[b]! ? a : b).day]),
-          tr('Sábados de {0}, {1} en total', [mesEnFrase(mes), rd(dias.values.fold(0, (a, b) => a + b))]),
+              : tr('El sábado {0} fue el de mayor entrada', [
+                  sabados.reduce((a, b) => dias[a]! >= dias[b]! ? a : b).day,
+                ]),
+          tr('Sábados de {0}, {1} en total', [
+            mesEnFrase(mes),
+            rd(dias.values.fold(0, (a, b) => a + b)),
+          ]),
           [
             _Columnas(
-              [for (final f in sabados) [dias[f]!]],
+              [
+                for (final f in sabados) [dias[f]!],
+              ],
               [azul],
               nombres: [tr('entraron')],
               etiquetas: [for (final f in sabados) diaCorto(f)],
@@ -230,16 +258,15 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
   List<Widget> _gastos(Libro l, Calculo calc, int hasta) {
     final m = Marca.de(context);
     final deptos = _ordenados(calc.gastosPorDepto(1, 12), l.nombreDepto);
-    final categorias = _ordenados(
-      {
-        for (final e in calc.egresosPorCategoria(1, 12).entries)
-          if (e.key != idRemesa) e.key: e.value,
-      },
-      l.nombreCategoria,
-    );
+    final categorias = _ordenados({
+      for (final e in calc.egresosPorCategoria(1, 12).entries)
+        if (e.key != idRemesa) e.key: e.value,
+    }, l.nombreCategoria);
     final total = deptos.fold(0, (a, c) => a + c.$2);
     if (total == 0) {
-      return [Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene gastos.')))];
+      return [
+        Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene gastos.'))),
+      ];
     }
     return [
       _Tarjeta(
@@ -460,10 +487,7 @@ class _Columnas extends StatelessWidget {
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.end,
                               children: [
-                                if (conValor)
-                                  FittedBox(
-                                    child: Cifra(v.first, tamano: 13.5),
-                                  ),
+                                if (conValor) FittedBox(child: Cifra(v.first, tamano: 13.5)),
                                 if (conValor) const SizedBox(height: 4),
                                 Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -622,17 +646,16 @@ class _PintorLinea extends CustomPainter {
     final alto = s.height - arriba - (menor < 0 ? 12 : 1);
     double y(int v) => arriba + alto * (1 - (v - menor) / rango);
     final ancho = s.width / valores.length;
-    final puntos = [
-      for (final (i, v) in valores.indexed) Offset(ancho * (i + 0.5), y(v)),
-    ];
+    final puntos = [for (final (i, v) in valores.indexed) Offset(ancho * (i + 0.5), y(v))];
     canvas.drawLine(Offset(0, y(0)), Offset(s.width, y(0)), Paint()..color = eje);
     if (puntos.length > 1) {
       canvas
         ..drawPath(
-          Path()..addPolygon(
-            [Offset(puntos.first.dx, y(0)), ...puntos, Offset(puntos.last.dx, y(0))],
-            true,
-          ),
+          Path()..addPolygon([
+            Offset(puntos.first.dx, y(0)),
+            ...puntos,
+            Offset(puntos.last.dx, y(0)),
+          ], true),
           Paint()..color = color.withValues(alpha: 0.08),
         )
         ..drawPath(

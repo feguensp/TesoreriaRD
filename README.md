@@ -152,8 +152,17 @@ Sistema sigue el modo del teléfono y es la opción inicial. El cambio se aplica
 y se guarda en el dispositivo para todos los perfiles. Restaurar un libro no cambia el tema.
 También puede abrirla desde la pantalla de acceso.
 
+En **Tamaño** agrande o reduzca toda la interfaz (letra, iconos, botones y espacios) entre 80% y 160%.
+El máximo depende de la pantalla: un teléfono común llega a 110% o 120%.
+
 En **Letra** puede elegir Archivo, Inter, DM Sans, IBM Plex Sans, Public Sans o Atkinson
 Hyperlegible. Los PDF usan siempre Archivo.
+
+## Tablet
+
+En pantallas anchas la barra de páginas pasa al costado, e Inicio, Informes, Iglesia, Análisis y la
+vista previa de los informes usan dos columnas. Las listas y los formularios se centran. Está pensada
+para tablets de hasta 12 pulgadas, de pie o acostadas, y para la pantalla dividida.
 
 ## Huella o PIN
 

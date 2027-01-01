@@ -10,8 +10,10 @@ import 'ayuda.dart';
 void main() {
   testWidgets('Un porcentaje ilegible se rechaza en vez de guardarse como cero', (t) async {
     almacen.datos = Datos.inicial();
-    await t.binding.setSurfaceSize(const Size(600, 1800));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(600, 1800);
+    addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: FormConfig(Tipo.conceptos, id: idDiezmo)));
     await t.enterText(campo('% Asociación / Misión'), '1oo');
     await t.tap(find.text('Guardar'));

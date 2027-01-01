@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
@@ -27,7 +28,7 @@ class PantallaReglas extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(title: Text(tr('Reglas del libro'))),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          padding: margen(context, arriba: 0),
           children: [
             Titulo(tr('Dónde se guarda y de quién es')),
             Grupo([
@@ -170,7 +171,7 @@ class ListaConfig extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(trDato(_titulos[tipo]))),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+            padding: margen(context, abajo: 96),
             children: [
               Grupo([
                 for (final f in filas)
@@ -459,7 +460,7 @@ class PantallaAnios extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(tr('Años'))),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: margen(context),
             children: [
               Grupo([
                 for (final a in anios)

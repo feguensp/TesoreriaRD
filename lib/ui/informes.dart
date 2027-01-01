@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'analisis.dart';
 import 'cierre.dart';
 import 'comunes.dart';
@@ -36,7 +37,7 @@ class PantallaInformes extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: margen(context, lado: 0, arriba: 0, pagina: true),
         children: [
           CabeceraPagina(tr('Informes'), derecha: const SelectorMes()),
           Padding(
@@ -45,61 +46,69 @@ class PantallaInformes extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _TarjetaCierre(),
-                Titulo(tr('De {0}', [mesEnFrase(mes)])),
-                Grupo([
-                  informe(
-                    tr('Informe mensual'),
-                    tr('Para la junta, con firmas'),
-                    () => VistaInforme.mensual(mes),
-                  ),
-                  informe(
-                    tr('Remesa al campo'),
-                    porEnviar > 0 ? tr('{0} por enviar', [rd(porEnviar)]) : tr('Nada por enviar'),
-                    () => VistaInforme.remesa(mes),
-                  ),
-                  informe(
-                    tr('Movimientos del mes'),
-                    tr('Ingresos, egresos y traslados'),
-                    () => VistaInforme.movimientos(mes),
-                  ),
-                  informe(
-                    tr('Balance por departamento'),
-                    tr('Saldo de los {0} departamentos', [d.libro.departamentos.length]),
-                    () => VistaInforme.departamentos(mes),
-                  ),
-                ]),
-                Titulo(tr('Del año {0}', [d.activo])),
-                Grupo([
-                  Renglon(
-                    tr('Resumen anual'),
-                    icono: Iconos.pdf,
-                    alTocar: () => abrir(context, VistaInforme.anual()),
-                  ),
-                  Renglon(
-                    tr('Análisis y gráficos'),
-                    icono: Iconos.analisis,
-                    alTocar: () => abrir(context, const PantallaAnalisis()),
-                  ),
-                  Renglon(
-                    tr('Presupuesto y ejecución'),
-                    icono: Iconos.presupuesto,
-                    alTocar: () => abrir(context, const GestionLocal(Seccion.presupuesto)),
-                  ),
-                  Renglon(
-                    tr('Libro completo en Excel'),
-                    icono: Iconos.excel,
-                    alTocar: () => _excel(context),
-                  ),
-                ]),
-                Titulo(tr('De una persona')),
-                Grupo([
-                  Renglon(
-                    tr('Estado de aportes'),
-                    icono: Iconos.persona,
-                    nota: tr('Diezmos y ofrendas de un aportante'),
-                    alTocar: () => abrir(context, const GestionLocal(Seccion.aportes)),
-                  ),
-                ]),
+                Columnas(
+                  [
+                    Titulo(tr('De {0}', [mesEnFrase(mes)])),
+                    Grupo([
+                      informe(
+                        tr('Informe mensual'),
+                        tr('Para la junta, con firmas'),
+                        () => VistaInforme.mensual(mes),
+                      ),
+                      informe(
+                        tr('Remesa al campo'),
+                        porEnviar > 0
+                            ? tr('{0} por enviar', [rd(porEnviar)])
+                            : tr('Nada por enviar'),
+                        () => VistaInforme.remesa(mes),
+                      ),
+                      informe(
+                        tr('Movimientos del mes'),
+                        tr('Ingresos, egresos y traslados'),
+                        () => VistaInforme.movimientos(mes),
+                      ),
+                      informe(
+                        tr('Balance por departamento'),
+                        tr('Saldo de los {0} departamentos', [d.libro.departamentos.length]),
+                        () => VistaInforme.departamentos(mes),
+                      ),
+                    ]),
+                  ],
+                  [
+                    Titulo(tr('Del año {0}', [d.activo])),
+                    Grupo([
+                      Renglon(
+                        tr('Resumen anual'),
+                        icono: Iconos.pdf,
+                        alTocar: () => abrir(context, VistaInforme.anual()),
+                      ),
+                      Renglon(
+                        tr('Análisis y gráficos'),
+                        icono: Iconos.analisis,
+                        alTocar: () => abrir(context, const PantallaAnalisis()),
+                      ),
+                      Renglon(
+                        tr('Presupuesto y ejecución'),
+                        icono: Iconos.presupuesto,
+                        alTocar: () => abrir(context, const GestionLocal(Seccion.presupuesto)),
+                      ),
+                      Renglon(
+                        tr('Libro completo en Excel'),
+                        icono: Iconos.excel,
+                        alTocar: () => _excel(context),
+                      ),
+                    ]),
+                    Titulo(tr('De una persona')),
+                    Grupo([
+                      Renglon(
+                        tr('Estado de aportes'),
+                        icono: Iconos.persona,
+                        nota: tr('Diezmos y ofrendas de un aportante'),
+                        alTocar: () => abrir(context, const GestionLocal(Seccion.aportes)),
+                      ),
+                    ]),
+                  ],
+                ),
               ],
             ),
           ),
@@ -138,11 +147,15 @@ class _TarjetaCierre extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          cerrado ? tr('{0} está cerrado', [meses[mes - 1]]) : tr('Cerrar {0}', [nombre]),
+                          cerrado
+                              ? tr('{0} está cerrado', [meses[mes - 1]])
+                              : tr('Cerrar {0}', [nombre]),
                           style: t.titleLarge?.copyWith(color: Colors.white),
                         ),
                         Text(
-                          cerrado ? tr('Ver el informe archivado') : tr('Sigue: {0}', [falta?.sigue ?? '']),
+                          cerrado
+                              ? tr('Ver el informe archivado')
+                              : tr('Sigue: {0}', [falta?.sigue ?? '']),
                           style: t.bodyMedium?.copyWith(color: suaveEnAzul),
                         ),
                       ],

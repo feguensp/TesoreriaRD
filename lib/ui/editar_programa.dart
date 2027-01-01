@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
 import 'iconos.dart';
@@ -183,7 +184,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
     return protegido(Scaffold(
       appBar: AppBar(title: Text(widget.base != null ? tr('Editar desde hoy') : tr('Nueva actividad'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: margen(context, arriba: 16, abajo: 16),
         children: [
           if (widget.base != null)
             Text(

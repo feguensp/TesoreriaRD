@@ -10,6 +10,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../logo.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'ajustes.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
@@ -35,8 +36,10 @@ class PantallaIglesia extends StatelessWidget {
     final si = await confirmar(
       context,
       tr('Cerrar sesión'),
-      tr('Todavía no hay perfiles: cualquiera que abra la app puede entrar. '
-          'Cree primero un perfil con clave para poder cerrar la sesión.'),
+      tr(
+        'Todavía no hay perfiles: cualquiera que abra la app puede entrar. '
+        'Cree primero un perfil con clave para poder cerrar la sesión.',
+      ),
       boton: tr('Crear perfil'),
     );
     if (si && context.mounted) abrir(context, const GestionLocal(Seccion.perfiles));
@@ -82,7 +85,9 @@ class PantallaIglesia extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 16, 18),
+                  padding:
+                      const EdgeInsets.fromLTRB(20, 20, 16, 18) +
+                      EdgeInsets.symmetric(horizontal: orilla(context, pagina: true)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -131,19 +136,13 @@ class PantallaIglesia extends StatelessWidget {
           ),
         ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+          padding: margen(context, arriba: 0, abajo: 0, pagina: true),
+          child: Columnas(
+            [
               Titulo(tr('Responsables')),
               Grupo([
                 for (final (nombre, cargo) in responsables)
-                  Renglon(
-                    nombre,
-                    inicial: Iniciales(nombre),
-                    nota: cargo,
-                    alTocar: editar,
-                  ),
+                  Renglon(nombre, inicial: Iniciales(nombre), nota: cargo, alTocar: editar),
                 if (faltan)
                   Renglon(
                     tr('Agregar tesorero y anciano'),
@@ -171,6 +170,8 @@ class PantallaIglesia extends StatelessWidget {
                   alTocar: () => abrir(context, const PantallaAportantes()),
                 ),
               ]),
+            ],
+            [
               Titulo(tr('Configuración')),
               Grupo([
                 Renglon(
@@ -182,7 +183,7 @@ class PantallaIglesia extends StatelessWidget {
                 Renglon(
                   tr('Aplicación'),
                   icono: Iconos.ajustes,
-                  nota: tr('Idioma, apariencia, letra, huella y avisos'),
+                  nota: tr('Idioma, apariencia, tamaño, letra, huella y avisos'),
                   alTocar: () => abrir(context, const PantallaConfiguracion()),
                 ),
               ]),
@@ -281,7 +282,9 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
       setState(() {
         logo = base64Encode(r.bytes);
         _vista = r.bytes;
-        _avisoLogo = r.recortada ? tr('La imagen no era cuadrada. Se usó la parte del centro.') : '';
+        _avisoLogo = r.recortada
+            ? tr('La imagen no era cuadrada. Se usó la parte del centro.')
+            : '';
       });
     } catch (e) {
       if (mounted) setState(() => _avisoLogo = mensajeError(e));
@@ -498,8 +501,15 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
               child: Text(
-                tr('Los respaldos que guardó fuera de la app no se borran. '
-                '{0}', [respaldo == null ? tr('Todavía no ha hecho ninguno.') : tr('El último es del {0}.', [_cuando(respaldo)])]),
+                tr(
+                  'Los respaldos que guardó fuera de la app no se borran. '
+                  '{0}',
+                  [
+                    respaldo == null
+                        ? tr('Todavía no ha hecho ninguno.')
+                        : tr('El último es del {0}.', [_cuando(respaldo)]),
+                  ],
+                ),
               ),
             ),
             OutlinedButton.icon(
@@ -508,7 +518,11 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
               label: Text(tr('Crear un respaldo antes')),
             ),
             const SizedBox(height: 20),
-            Campo(tr('Escriba «{0}» para confirmar', [clave]), _texto, alCambiar: (_) => setState(() {})),
+            Campo(
+              tr('Escriba «{0}» para confirmar', [clave]),
+              _texto,
+              alCambiar: (_) => setState(() {}),
+            ),
           ],
           pie: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

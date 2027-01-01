@@ -14,6 +14,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'adaptable.dart';
 import 'iconos.dart';
 
 import 'piezas.dart';
@@ -201,7 +202,7 @@ Future<String?> pedirMotivo(BuildContext context){
   var texto='';
   return showDialog<String>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,actualizar)=>AlertDialog(
     title:Text(tr('Motivo de anulación')),
-    content:TextField(autofocus:true,onChanged:(v)=>actualizar(()=>texto=v.trim())),
+    content:TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), autofocus:true,onChanged:(v)=>actualizar(()=>texto=v.trim())),
     actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancelar'))),FilledButton(onPressed:texto.isEmpty?null:()=>Navigator.pop(ctx,texto),child:Text(tr('Anular')))]
   )));
 }
@@ -389,7 +390,7 @@ class Campo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Etiquetado(
     etiqueta,
-    TextField(
+    TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
       controller: control,
       autofocus: enfocar,
       style: Theme.of(context).textTheme.bodyLarge,
@@ -416,7 +417,7 @@ class CampoMonto extends StatelessWidget {
     width: ancho,
     child: Semantics(
       label: etiqueta,
-      child: TextField(
+      child: TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
         controller: control,
         textAlign: entero ? TextAlign.center : TextAlign.end,
         keyboardType: entero ? TextInputType.number : _tecladoNumerico,

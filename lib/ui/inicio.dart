@@ -7,6 +7,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import 'adaptable.dart';
 import 'agenda.dart';
 import 'ajustes.dart';
 import 'analisis.dart';
@@ -37,8 +38,13 @@ class PantallaInicio extends StatelessWidget {
     final alertas = d.pendientesAutomaticos(DateTime.now(), mes).where((a) => a != alertaRespaldo);
     final citas = d.agenda(mover(hoy, 6));
 
-    Widget pendiente(Dibujo icono, String texto, VoidCallback alTocar, {String? nota, Color? color}) =>
-        Renglon(texto, icono: icono, nota: nota, color: color, alTocar: alTocar);
+    Widget pendiente(
+      Dibujo icono,
+      String texto,
+      VoidCallback alTocar, {
+      String? nota,
+      Color? color,
+    }) => Renglon(texto, icono: icono, nota: nota, color: color, alTocar: alTocar);
 
     final porHacer = [
       for (final lote in d.delAnio('Lote'))
@@ -80,17 +86,22 @@ class PantallaInicio extends StatelessWidget {
           Iconos.respaldo,
           tr('Hacer un respaldo'),
           () => abrir(context, const PantallaRespaldo()),
-          nota: respaldo == null ? tr('Todavía no ha hecho ninguno') : tr('El último fue hace {0} días', [dias]),
+          nota: respaldo == null
+              ? tr('Todavía no ha hecho ninguno')
+              : tr('El último fue hace {0} días', [dias]),
         ),
       if (alertas.isNotEmpty)
         pendiente(
           Iconos.pendientes,
-          alertas.length == 1 ? tr('1 alerta del mes') : tr('{0} alertas del mes', [alertas.length]),
+          alertas.length == 1
+              ? tr('1 alerta del mes')
+              : tr('{0} alertas del mes', [alertas.length]),
           () => abrir(context, const PantallaAgenda(vista: 'Alertas')),
           nota: trDato(alertas.first),
         ),
     ];
 
+    final lados = EdgeInsets.symmetric(horizontal: orilla(context, pagina: true));
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ListView(
@@ -103,7 +114,7 @@ class PantallaInicio extends StatelessWidget {
               child: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 16, 0),
+                    padding: const EdgeInsets.fromLTRB(20, 16, 16, 0) + lados,
                     child: Row(
                       children: [
                         const MarcaApp(),
@@ -127,15 +138,16 @@ class PantallaInicio extends StatelessWidget {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+            padding: margen(context, arriba: 0, abajo: 0, pagina: true),
+            child: Columnas(
+              [
                 Titulo(tr('Por hacer')),
                 if (porHacer.isEmpty)
                   Grupo([Renglon(tr('Todo está al día'), icono: Iconos.listo)])
                 else
                   Grupo(porHacer),
+              ],
+              [
                 Titulo(
                   tr('Agenda'),
                   accion: tr('Ver todo'),
@@ -232,13 +244,15 @@ class BarraCuadre extends StatelessWidget {
       ),
     );
 
+    // La barra va de borde a borde; los textos siguen el margen de la página.
+    final lados = EdgeInsets.symmetric(horizontal: orilla(context, pagina: true));
     return ColoredBox(
       color: Marca.de(context).azul,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 16) + lados,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -306,7 +320,7 @@ class BarraCuadre extends StatelessWidget {
           else
             Container(height: 60, color: const Color(0xFF1E3655)),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20) + lados,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

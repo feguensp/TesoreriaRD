@@ -10,6 +10,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'conteo.dart';
 import 'iconos.dart';
@@ -112,7 +113,8 @@ class VistaInforme extends StatefulWidget {
     final d = almacen.datos;
     final calc = Calculo(d.libro);
     final hasta = calc.ultimoMes;
-    int suma(int Function(int) f) => [for (var m = 1; m <= hasta; m++) f(m)].fold(0, (a, b) => a + b);
+    int suma(int Function(int) f) =>
+        [for (var m = 1; m <= hasta; m++) f(m)].fold(0, (a, b) => a + b);
     return VistaInforme(
       titulo: tr('Resumen anual'),
       encabezado: tr('Resumen anual, año {0}', [d.activo]),
@@ -179,13 +181,19 @@ class _VistaInformeState extends State<VistaInforme> {
     builder: (context, _) => Scaffold(
       appBar: AppBar(title: Text(widget.titulo)),
       body: CuerpoFormulario(
+        pagina: widget.conFirmas,
         campos: [
-          if (widget.conFirmas) ...[
-            Titulo(tr('Firmas')),
-            SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
-            const SizedBox(height: 10),
-          ],
-          _Hoja(widget, _firmas),
+          if (widget.conFirmas)
+            Columnas(
+              [
+                Titulo(tr('Firmas')),
+                SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
+                const SizedBox(height: 10),
+              ],
+              [if (dosColumnas(context)) const SizedBox(height: 20), _Hoja(widget, _firmas)],
+            )
+          else
+            _Hoja(widget, _firmas),
         ],
         pie: Row(
           children: [
@@ -197,9 +205,12 @@ class _VistaInformeState extends State<VistaInforme> {
               ),
             ),
             const SizedBox(width: 12),
-            OutlinedButton(
-              onPressed: _ocupado ? null : () => _entregar(compartir: false),
-              child: Text(tr('Guardar')),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 140),
+              child: OutlinedButton(
+                onPressed: _ocupado ? null : () => _entregar(compartir: false),
+                child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr('Guardar'))),
+              ),
             ),
           ],
         ),
@@ -224,7 +235,9 @@ class SelectorFirmas extends StatelessWidget {
     Widget opcion(String cargo, String nombre, bool valor, ValueChanged<bool> cambiar) =>
         SwitchListTile(
           title: Text(cargo),
-          subtitle: Text(nombre.trim().isEmpty ? tr('Sin nombre en los datos de la iglesia') : nombre),
+          subtitle: Text(
+            nombre.trim().isEmpty ? tr('Sin nombre en los datos de la iglesia') : nombre,
+          ),
           value: valor,
           onChanged: cambiar,
         );
@@ -389,7 +402,10 @@ class _Hoja extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if (nombre.trim().isNotEmpty)
-                            Text(nombre, style: t.titleSmall?.copyWith(fontSize: 13, color: _tinta)),
+                            Text(
+                              nombre,
+                              style: t.titleSmall?.copyWith(fontSize: 13, color: _tinta),
+                            ),
                           Text(cargo, style: t.bodySmall?.copyWith(fontSize: 12.5, color: _gris)),
                         ],
                       ),
@@ -411,7 +427,9 @@ class InformeConteo extends StatelessWidget {
     final sobres = totalSobres(c.fecha, conteo: c.id);
     return VistaInforme(
       titulo: tr('Conteo del culto'),
-      encabezado: tr('Conteo de diezmos y ofrendas, {0}', [conAnio(diaDelMes(c.fecha), c.fecha.year)]),
+      encabezado: tr('Conteo de diezmos y ofrendas, {0}', [
+        conAnio(diaDelMes(c.fecha), c.fecha.year),
+      ]),
       archivo: 'Conteo_${fechaIso(c.fecha)}.pdf',
       firmas: const Firmas(diacono: true),
       cifras: [

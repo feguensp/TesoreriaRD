@@ -14,27 +14,11 @@ import 'package:tesoreria_acd/main.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/pdf.dart';
 import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/acceso.dart';
-import 'package:tesoreria_acd/ui/agenda.dart';
 import 'package:tesoreria_acd/ui/ajustes.dart';
-import 'package:tesoreria_acd/ui/analisis.dart';
-import 'package:tesoreria_acd/ui/aportantes.dart';
-import 'package:tesoreria_acd/ui/cierre.dart';
-import 'package:tesoreria_acd/ui/conciliacion.dart';
 import 'package:tesoreria_acd/ui/configuracion.dart';
-import 'package:tesoreria_acd/ui/conteo.dart';
-import 'package:tesoreria_acd/ui/editar_programa.dart';
-import 'package:tesoreria_acd/ui/formularios.dart';
 import 'package:tesoreria_acd/ui/gestion_local.dart';
-import 'package:tesoreria_acd/ui/iglesia.dart';
-import 'package:tesoreria_acd/ui/informes.dart';
 import 'package:tesoreria_acd/ui/inicio.dart';
-import 'package:tesoreria_acd/ui/libro.dart';
-import 'package:tesoreria_acd/ui/movimientos.dart';
 import 'package:tesoreria_acd/ui/navegacion.dart';
-import 'package:tesoreria_acd/ui/registrar.dart';
-import 'package:tesoreria_acd/ui/respaldo.dart';
-import 'package:tesoreria_acd/ui/vista_informe.dart';
 
 import 'ayuda.dart';
 
@@ -88,14 +72,6 @@ final _espanol = {
     caseSensitive: false,
   ),
 };
-
-class TemaEnMemoria extends PreferenciaTema {
-  @override
-  Future<void> elegirIdioma(Idioma nuevo) async {
-    // Aplica el cambio; en las pruebas de pantalla no hay carpeta donde guardarlo.
-    super.elegirIdioma(nuevo).ignore();
-  }
-}
 
 void main() {
   setUp(() => idioma = Idioma.es);
@@ -193,37 +169,7 @@ void main() {
   group('Pantallas', () {
     setUp(() {
       navegacion.ir(Navegacion.inicio, VistaLibro.movimientos);
-      // Nombres sin palabras españolas: todo lo español que aparezca es de la app.
-      almacen.datos = Datos.inicial()
-        ..iglesia = 'Test Church'
-        ..distrito = 'North'
-        ..zona = '4'
-        ..asociacion = 'Central'
-        ..tesorero = 'Person One'
-        ..anciano = 'Person Two';
-      almacen
-        ..listo = true
-        ..mes = 3;
-      final l = almacen.libro;
-      for (var m = 1; m <= 3; m++) {
-        l.ingresos.add(Ingreso(
-          id: 'i$m', sobreId: 's$m', recibo: '$m', fecha: DateTime(l.anio, m, 6), aportante: 'Ana',
-          personaId: 'A001', conceptoId: idDiezmo, cuentaId: 'caja', monto: 500000,
-        ));
-        l.egresos.add(Egreso(
-          id: 'e$m', fecha: DateTime(l.anio, m, 10), cuentaId: 'reservas', metodo: 'Cheque',
-          categoriaId: 'cat0', monto: 90000,
-        ));
-      }
-      l.trasladosCuenta.add(TrasladoCuenta(
-        id: 't', fecha: DateTime(l.anio, 3, 8), desdeId: 'caja', haciaId: 'popular', monto: 100,
-      ));
-      l.conteos.add(Conteo(id: 'c', fecha: DateTime(l.anio, 3, 6), cantidades: {1000: 2}));
-      almacen.datos.programar('Person One', {
-        'clase': 'Tarea', 'titulo': 'Conciliar banco', 'inicio': fechaIso(DateTime.now()),
-        'fin': '', 'prioridad': 'Alta', 'minutos': 480, 'frecuencia': 'Mensual',
-        'regla': reglas.first, 'intervalo': 1, 'responsable': 'Tesorería', 'cuenta': '',
-      });
+      datosDePrueba();
     });
 
     Future<void> telefono(WidgetTester t, Widget pantalla) async {
@@ -254,43 +200,7 @@ void main() {
     for (final destino in diccionarios.keys)
     testWidgets('${destino.nombre}: no queda texto en español y todo cabe', (t) async {
       idioma = destino;
-      final pantallas = <String, Widget>{
-        'inicio': const Scaffold(body: PantallaInicio(), bottomNavigationBar: BarraPrincipal()),
-        for (final v in VistaLibro.values) 'libro $v': const Scaffold(body: PantallaLibro()),
-        'movimientos': const Scaffold(body: VistaMovimientos()),
-        'informes': const Scaffold(body: PantallaInformes()),
-        'iglesia': const Scaffold(body: PantallaIglesia()),
-        'datos': const FormIglesia(),
-        'eliminar': const PantallaEliminar(),
-        'configuración': const PantallaConfiguracion(),
-        'respaldo': const PantallaRespaldo(),
-        'acceso': const Acceso(),
-        'cierre': const PantallaCierre(),
-        'análisis': const PantallaAnalisis(),
-        'aportantes': const PantallaAportantes(),
-        'conciliación': const PantallaConciliacion(),
-        'conteo': const FormConteo(),
-        'sobre': const FormIngreso(),
-        'gasto': const FormEgreso(),
-        'entre departamentos': const FormTrasladoDepto(),
-        'entre cuentas': const FormTrasladoCuenta(),
-        for (final v in [
-          'Próximas', 'Mes', 'Alertas', 'Series', 'Historial', 'Proyección',
-        ])
-          'agenda $v': PantallaAgenda(key: ValueKey(v), vista: v),
-        'preferencias': const PreferenciasAgenda(),
-        'tarea': const EditarPrograma(plantilla: 'Conciliar banco'),
-        'ingreso programado': const EditarPrograma(clase: 'Ingreso'),
-        'egreso programado': const EditarPrograma(clase: 'Egreso'),
-        for (final s in Seccion.values) 'gestión ${s.name}': GestionLocal(s, key: ValueKey(s)),
-        for (final x in Tipo.values) ...{
-          'lista ${x.name}': ListaConfig(x),
-          'config ${x.name}': FormConfig(x),
-        },
-        'informe mensual': VistaInforme.mensual(3),
-        'informe remesa': VistaInforme.remesa(3),
-        'informe anual': VistaInforme.anual(),
-      };
+      final pantallas = pantallasDePrueba();
       final quedan = <String, Set<String>>{};
       for (final e in pantallas.entries) {
         for (final v in VistaLibro.values) {

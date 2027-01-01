@@ -32,8 +32,10 @@ void main() {
         monto: 100,
       ),
     );
-    await t.binding.setSurfaceSize(const Size(600, 2400));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(600, 2400);
+    addTearDown(t.view.reset);
 
     Future<void> abrir() async {
       await t.pumpWidget(

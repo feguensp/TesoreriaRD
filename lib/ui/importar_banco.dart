@@ -6,6 +6,7 @@ import '../extracto_banco.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 
 /// Elige un CSV y abre la revisión. Nada cambia en el libro hasta confirmar.
@@ -143,7 +144,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Importar a {0}', [almacen.libro.nombreCuenta(widget.cuentaId)]))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: margen(context, arriba: 16, abajo: 16),
         children: [
           _columnas(),
           const SizedBox(height: 12),
@@ -188,7 +189,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: margen(context, lado: 12, arriba: 12, abajo: 12),
           child: FilledButton(
             onPressed: elegidas.isEmpty || _guardando ? null : _aplicar,
             child: Text(tr('Conciliar {0} seleccionados', [elegidas.length])),

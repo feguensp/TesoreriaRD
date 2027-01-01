@@ -8,6 +8,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'editar_programa.dart';
 import 'gestion_local.dart' show pedir, intentar;
@@ -450,7 +451,7 @@ class _Agenda extends State<PantallaAgenda> {
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(8),
+              padding: margen(context, lado: 8, arriba: 8, abajo: 8),
               child: Row(
                 children: [
                   for (final v in [
@@ -476,7 +477,7 @@ class _Agenda extends State<PantallaAgenda> {
             Expanded(
               child: ListView(
                 key: ValueKey(vista),
-                padding: const EdgeInsets.all(12),
+                padding: margen(context, lado: 12, arriba: 12, abajo: 12),
                 children: elementos(),
               ),
             ),
@@ -511,7 +512,7 @@ class _Preferencias extends State<PreferenciasAgenda> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Preferencias'))),
     body: ListView(
-      padding: const EdgeInsets.all(16),
+      padding: margen(context, arriba: 16, abajo: 16),
       children: [
         opcion('activo', tr('Notificaciones de Android')),
         Text(

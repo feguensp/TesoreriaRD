@@ -11,6 +11,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'conciliacion.dart';
 import 'formularios.dart';
@@ -250,7 +251,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
           actions: const [SelectorMes(), SizedBox(width: 12)],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: margen(context),
           children: [
             if (_ocupado) const LinearProgressIndicator(),
             Padding(

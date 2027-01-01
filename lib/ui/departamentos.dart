@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'formularios.dart';
 import 'gestion_local.dart';
@@ -85,7 +86,7 @@ class _VistaFondosState extends State<VistaFondos> {
     final esperan = d.delAnio('Solicitud').where((s) => !resueltas.contains(s['id'])).toList();
     final caben = _todos || lista.length <= _primeros + 1;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: margen(context, arriba: 0),
       children: [
         TotalVista(
           tr('Fondos de la iglesia'),
@@ -146,7 +147,7 @@ class DetalleDepto extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(s.depto.rotulo)),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            padding: margen(context, arriba: 0),
             children: [
               TotalVista(
                 tr('Saldo a {0}', [periodoEnFrase(mes, l.anio)]),

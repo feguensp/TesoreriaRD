@@ -16,6 +16,9 @@ const fuentes = [
   'Atkinson Hyperlegible',
 ];
 
+/// Tamaños de la interfaz que se pueden elegir, en por ciento.
+const escalas = [80, 90, 100, 110, 120, 130, 140, 150, 160];
+
 /// Preferencia del dispositivo, independiente del perfil y del libro contable.
 class PreferenciaTema extends ValueNotifier<ThemeMode> {
   PreferenciaTema({Directory? directorio}) : _directorio = directorio, super(ThemeMode.system);
@@ -24,6 +27,9 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
 
   String _fuente = fuentes.first;
   String get fuente => _fuente;
+
+  int _escala = 100;
+  int get escala => _escala;
 
   Future<File> _archivo(String nombre) async {
     final dir = _directorio ?? await getApplicationSupportDirectory();
@@ -53,6 +59,8 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
   Future<void> cargar() async {
     final fuente = await _leer('fuente');
     _fuente = fuentes.contains(fuente) ? fuente : fuentes.first;
+    final escala = int.tryParse(await _leer('escala'));
+    _escala = escalas.contains(escala) ? escala! : 100;
     final nombre = await _leer('tema');
     final elegido = await _leer('idioma');
     idioma = Idioma.values.where((i) => i.name == elegido).firstOrNull ?? Idioma.es;
@@ -75,6 +83,12 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
   Future<void> elegir(ThemeMode modo) {
     value = modo;
     return _escribir('tema', modo.name);
+  }
+
+  Future<void> elegirEscala(int nueva) {
+    _escala = nueva;
+    notifyListeners();
+    return _escribir('escala', '$nueva');
   }
 
   Future<void> elegirFuente(String nombre) {

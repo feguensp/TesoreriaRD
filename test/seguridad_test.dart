@@ -16,8 +16,10 @@ void main() {
   const canal = MethodChannel('plugins.flutter.io/path_provider');
 
   Future<void> abrirFormulario(WidgetTester t) async {
-    await t.binding.setSurfaceSize(const Size(600, 2000));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(600, 2000);
+    addTearDown(t.view.reset);
     await t.pumpWidget(
       MaterialApp(
         home: Builder(

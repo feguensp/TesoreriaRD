@@ -4,6 +4,7 @@ import '../almacen.dart';
 import '../aportantes.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'gestion_local.dart' show intentar, pedir;
 import 'iconos.dart';
@@ -47,13 +48,14 @@ class _CampoNombreState extends State<CampoNombre> {
       textEditingController: widget.nombre,
       focusNode: _foco,
       displayStringForOption: (a) => a.nombre,
-      optionsBuilder: (v) => v.text.trim().isEmpty
-          ? const <Aportante>[]
-          : buscarAportantes(_todos, v.text).take(6),
+      optionsBuilder: (v) =>
+          v.text.trim().isEmpty ? const <Aportante>[] : buscarAportantes(_todos, v.text).take(6),
       onSelected: widget.alElegir,
       fieldViewBuilder: (context, control, foco, _) => Etiquetado(
         widget.etiqueta,
         TextField(
+          contextMenuBuilder: menuDeTexto,
+          magnifierConfiguration: lupa(context),
           controller: control,
           focusNode: foco,
           autocorrect: false,
@@ -161,8 +163,11 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
         !await confirmar(
           context,
           tr('Nombre repetido'),
-          tr('{0} ya existe con el código {1}. '
-              'Continúe solo si es otra persona.', [igual.nombre, igual.codigo]),
+          tr(
+            '{0} ya existe con el código {1}. '
+            'Continúe solo si es otra persona.',
+            [igual.nombre, igual.codigo],
+          ),
           boton: tr('Es otra persona'),
         )) {
       return;
@@ -197,8 +202,10 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
         body: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: margen(context, lado: 12, arriba: 12, abajo: 12),
               child: TextField(
+                contextMenuBuilder: menuDeTexto,
+                magnifierConfiguration: lupa(context),
                 decoration: InputDecoration(
                   prefixIcon: const Icono(Iconos.buscar),
                   hintText: tr('Buscar por nombre o código'),
@@ -210,22 +217,26 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
             Expanded(
               child: lista.isEmpty
                   ? Padding(
-                      padding: const EdgeInsets.all(24),
+                      padding: margen(context, lado: 24, arriba: 24),
                       child: Text(
                         todos.isEmpty
-                            ? tr('Aún no hay aportantes. Toque + o agréguelos al registrar un sobre.')
+                            ? tr(
+                                'Aún no hay aportantes. Toque + o agréguelos al registrar un sobre.',
+                              )
                             : tr('Nadie coincide con la búsqueda.'),
                       ),
                     )
                   : ListView.builder(
-                      padding: const EdgeInsets.only(bottom: 80),
+                      padding: margen(context, lado: 0, arriba: 0, abajo: 80),
                       itemCount: lista.length,
                       itemBuilder: (context, i) {
                         final a = lista[i];
                         return ListTile(
                           title: Text(a.nombre),
                           leading: Iniciales(a.nombre),
-                          subtitle: Text(a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo])),
+                          subtitle: Text(
+                            a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo]),
+                          ),
                           onTap: () => _renombrar(a),
                           trailing: PopupMenuButton<bool>(
                             icon: const Icono(Iconos.opciones),
@@ -242,7 +253,9 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                             itemBuilder: (_) => [
                               PopupMenuItem(
                                 value: !a.activo,
-                                child: Text(a.activo ? tr('Dejar de sugerir') : tr('Volver a sugerir')),
+                                child: Text(
+                                  a.activo ? tr('Dejar de sugerir') : tr('Volver a sugerir'),
+                                ),
                               ),
                             ],
                           ),

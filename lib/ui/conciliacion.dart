@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'importar_banco.dart';
 import 'vista_informe.dart';
@@ -92,7 +93,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            padding: margen(context),
             children: [
               Selector(
                   etiqueta: tr('Cuenta'),

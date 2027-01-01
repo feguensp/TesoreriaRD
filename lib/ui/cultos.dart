@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'conteo.dart';
 import 'gestion_local.dart' show intentar, pedir;
@@ -112,7 +113,7 @@ class VistaCultos extends StatelessWidget {
         l.conteos.where((c) => c.fecha.month == almacen.mes || pendiente(c)).toList()
           ..sort((a, b) => b.fecha.compareTo(a.fecha));
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      padding: margen(context),
       children: [
         if (lista.isEmpty)
           Padding(

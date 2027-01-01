@@ -9,6 +9,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../respaldo_seguro.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
@@ -22,10 +23,10 @@ Future<String?> _clave(BuildContext context, {required bool crear}) {
       title: Text(crear ? tr('Proteger respaldo') : tr('Abrir respaldo')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
         if (crear) Text(tr('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.')),
-        TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
+        TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), obscureText:true, enableSuggestions:false, autocorrect:false,
           decoration: InputDecoration(labelText:tr('Clave')),
           onChanged: (v) => actualizar(() => clave = v)),
-        if (crear) TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
+        if (crear) TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), obscureText:true, enableSuggestions:false, autocorrect:false,
           decoration: InputDecoration(labelText:tr('Repita la clave')),
           onChanged: (v) => actualizar(() => repetida = v)),
       ]),
@@ -140,7 +141,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('Respaldo y restauración'))),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: margen(context),
         children: [
           Text(
               tr('Guarde el respaldo fuera de la app (Descargas, Drive o WhatsApp). '
@@ -211,7 +212,7 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
     return Scaffold(
       appBar: AppBar(title: Text(tr('No se pudieron leer los datos'))),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: margen(context, arriba: 16, abajo: 16),
         children: [
           Text(tr('El archivo de datos no se ha modificado. Elija una copia del '
               'teléfono, restaure un respaldo o vuelva a intentar.')),

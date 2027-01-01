@@ -29,8 +29,10 @@ void main() {
         monto: 150000,
       ),
     );
-    await t.binding.setSurfaceSize(const Size(360, 900));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 900);
+    addTearDown(t.view.reset);
     final filas = leerCsv(
       utf8.encode(
         'Fecha,Descripción,Débito,Crédito\n'

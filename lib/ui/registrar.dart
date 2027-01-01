@@ -10,88 +10,125 @@ import 'gestion_local.dart';
 import 'iconos.dart';
 import 'navegacion.dart';
 
-/// Inicio, Libro, Registrar, Informes e Iglesia.
+/// Inicio, Libro, Registrar, Informes e Iglesia. Abajo en el teléfono; al costado en la tablet.
 class BarraPrincipal extends StatelessWidget {
-  const BarraPrincipal({super.key});
+  const BarraPrincipal({super.key, this.lateral = false});
+  final bool lateral;
+  static const ancho = 88.0;
 
+  // Escucha por su cuenta: se usa como «const» y nadie más la redibuja.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      ListenableBuilder(listenable: navegacion, builder: (context, _) => _barra(context));
+
+  Widget _barra(BuildContext context) {
     final tema = Theme.of(context);
     final m = Marca.de(context);
     Widget boton(int pagina, Dibujo icono, String texto) {
       final activa = navegacion.pagina == pagina;
       final color = activa ? tema.colorScheme.onSurface : m.suave;
-      return Expanded(
-        child: Semantics(
-          button: true,
-          selected: activa,
-          child: InkWell(
-            onTap: () => navegacion.ir(pagina),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 8, bottom: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icono(icono, color: color),
-                  const SizedBox(height: 3),
-                  Text(
-                    texto,
-                    maxLines: 1,
-                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-                    style: tema.textTheme.labelMedium?.copyWith(
-                      color: color,
-                      fontWeight: activa ? FontWeight.w600 : null,
-                    ),
+      final contenido = Semantics(
+        button: true,
+        selected: activa,
+        child: InkWell(
+          onTap: () => navegacion.ir(pagina),
+          child: Padding(
+            padding: EdgeInsets.only(top: lateral ? 12 : 8, bottom: lateral ? 10 : 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icono(icono, color: color),
+                const SizedBox(height: 3),
+                Text(
+                  texto,
+                  maxLines: 1,
+                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                  style: tema.textTheme.labelMedium?.copyWith(
+                    color: color,
+                    fontWeight: activa ? FontWeight.w600 : null,
                   ),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 18,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: activa ? color : Colors.transparent,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+                ),
+                const SizedBox(height: 4),
+                Container(
+                  width: 18,
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: activa ? color : Colors.transparent,
+                    borderRadius: BorderRadius.circular(2),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      return lateral ? contenido : Expanded(child: contenido);
+    }
+
+    final agregar = Tooltip(
+      message: tr('Registrar'),
+      child: Material(
+        color: tema.colorScheme.primary,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => registrar(context),
+          child: SizedBox(
+            width: 58,
+            height: 52,
+            child: Icono(Iconos.agregar, tamano: 28, color: tema.colorScheme.onPrimary),
+          ),
+        ),
+      ),
+    );
+    final inicio = boton(Navegacion.inicio, Iconos.tablero, tr('Inicio'));
+    final libro = boton(Navegacion.libro, Iconos.movimientos, tr('Libro'));
+    final informes = boton(Navegacion.informes, Iconos.informes, tr('Informes'));
+    final iglesia = boton(Navegacion.iglesia, Iconos.iglesia, tr('Iglesia'));
+
+    if (lateral) {
+      return Material(
+        color: tema.cardTheme.color,
+        child: Container(
+          decoration: BoxDecoration(
+            border: Border(right: BorderSide(color: m.linea)),
+          ),
+          height: double.infinity,
+          child: SafeArea(
+            right: false,
+            child: SizedBox(
+              width: ancho,
+              // En un teléfono acostado la barra puede ser más alta que la pantalla.
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(child: agregar),
+                    const SizedBox(height: 12),
+                    inicio,
+                    libro,
+                    informes,
+                    iglesia,
+                  ],
+                ),
               ),
             ),
           ),
         ),
       );
     }
-
     return Material(
       color: tema.cardTheme.color,
       child: Container(
-        decoration: BoxDecoration(border: Border(top: BorderSide(color: m.linea))),
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: m.linea)),
+        ),
         child: SafeArea(
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(
-              children: [
-                boton(Navegacion.inicio, Iconos.tablero, tr('Inicio')),
-                boton(Navegacion.libro, Iconos.movimientos, tr('Libro')),
-                Tooltip(
-                  message: tr('Registrar'),
-                  child: Material(
-                    color: tema.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(16),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () => registrar(context),
-                      child: SizedBox(
-                        width: 58,
-                        height: 52,
-                        child: Icono(Iconos.agregar, tamano: 28, color: tema.colorScheme.onPrimary),
-                      ),
-                    ),
-                  ),
-                ),
-                boton(Navegacion.informes, Iconos.informes, tr('Informes')),
-                boton(Navegacion.iglesia, Iconos.iglesia, tr('Iglesia')),
-              ],
-            ),
+            child: Row(children: [inicio, libro, agregar, informes, iglesia]),
           ),
         ),
       ),
@@ -127,8 +164,14 @@ Future<void> registrar(BuildContext context) => showModalBottomSheet<void>(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tr('¿Qué va a registrar?'), style: Theme.of(hoja).textTheme.headlineSmall),
-                      Text(fechaLarga(fechaPorDefecto()), style: Theme.of(hoja).textTheme.bodySmall),
+                      Text(
+                        tr('¿Qué va a registrar?'),
+                        style: Theme.of(hoja).textTheme.headlineSmall,
+                      ),
+                      Text(
+                        fechaLarga(fechaPorDefecto()),
+                        style: Theme.of(hoja).textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),

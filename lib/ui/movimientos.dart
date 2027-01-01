@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'formularios.dart';
 import 'iconos.dart';
@@ -219,7 +220,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
     };
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: margen(context, arriba: 0),
       itemCount: dias.length + 1,
       itemBuilder: (context, n) {
         if (n > 0) {
@@ -261,7 +262,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
+                  child: TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
                     decoration: InputDecoration(
                       prefixIcon: const Icono(Iconos.buscar, tamano: 20),
                       hintText: tr('Nombre, recibo o concepto'),

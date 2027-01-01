@@ -19,8 +19,10 @@ void main() {
       monto: 10000,
     );
     l.ingresos.addAll([linea('1', idDiezmo), linea('2', 'ofrenda')]);
-    await tester.binding.setSurfaceSize(const Size(600, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(600, 1800);
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(MaterialApp(home: FormIngreso(original: l.ingresos.last)));
     expect(campo('Monto'), findsNWidgets(2));
     expect(find.text('200.00'), findsOneWidget);

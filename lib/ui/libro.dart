@@ -6,6 +6,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import 'adaptable.dart';
 import 'comunes.dart';
 import 'conciliacion.dart';
 import 'cultos.dart';
@@ -22,16 +23,23 @@ class PantallaLibro extends StatelessWidget {
     bottom: false,
     child: Column(
       children: [
-        CabeceraPagina(tr('Libro'), derecha: const SelectorMes()),
-        Segmentos(
-          {
-            VistaLibro.movimientos: tr('Movimientos'),
-            VistaLibro.fondos: tr('Fondos'),
-            VistaLibro.cuentas: tr('Cuentas'),
-            VistaLibro.cultos: tr('Cultos'),
-          },
-          navegacion.vista,
-          (v) => navegacion.ir(Navegacion.libro, v),
+        Padding(
+          padding: EdgeInsets.symmetric(horizontal: orilla(context)),
+          child: Column(
+            children: [
+              CabeceraPagina(tr('Libro'), derecha: const SelectorMes()),
+              Segmentos(
+                {
+                  VistaLibro.movimientos: tr('Movimientos'),
+                  VistaLibro.fondos: tr('Fondos'),
+                  VistaLibro.cuentas: tr('Cuentas'),
+                  VistaLibro.cultos: tr('Cultos'),
+                },
+                navegacion.vista,
+                (v) => navegacion.ir(Navegacion.libro, v),
+              ),
+            ],
+          ),
         ),
         Expanded(
           // Sin «const»: cada vista se redibuja cuando cambian los datos.
@@ -100,13 +108,16 @@ class VistaCuentas extends StatelessWidget {
           nota = tr('No coincide con el banco por {0}', [cifra(c.diferencia ?? 0)]);
           color = colores.error;
         } else if (faltan > 0) {
-          nota = faltan == 1 ? tr('1 partida sin conciliar') : tr('{0} partidas sin conciliar', [faltan]);
+          nota = faltan == 1
+              ? tr('1 partida sin conciliar')
+              : tr('{0} partidas sin conciliar', [faltan]);
           color = colores.tertiary;
         }
       } else {
         var falta = 0;
         for (final lote in d.delAnio('Lote')) {
-          if ((lote['cajas'] as Map).containsKey(cuenta.id)) falta += d.porDepositar(lote, cuenta.id);
+          if ((lote['cajas'] as Map).containsKey(cuenta.id))
+            falta += d.porDepositar(lote, cuenta.id);
         }
         if (falta > 0) nota = tr('Tiene {0} por depositar', [cifra(falta)]);
       }
@@ -123,7 +134,7 @@ class VistaCuentas extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      padding: margen(context, arriba: 0),
       children: [
         TotalVista(tr('Dinero en caja y bancos'), calc.totalDinero(mes)),
         for (final (titulo, banco) in [(tr('Efectivo'), false), (tr('Bancos'), true)])

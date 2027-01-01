@@ -31,8 +31,10 @@ void main() {
     almacen.datos.confirmarLote('T', l.conteos.first, 'Mañana', 'A', 'B', {'uno'});
   });
   testWidgets('Pantallas de gestión en teléfono estrecho', (t) async {
-    await t.binding.setSurfaceSize(const Size(360, 720));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 720);
+    addTearDown(t.view.reset);
     for (final s in Seccion.values) {
       await t.pumpWidget(MaterialApp(home: GestionLocal(s, key: ValueKey(s))));
       await t.pump();
@@ -54,8 +56,10 @@ void main() {
     expect(almacen.datos.tipo('Lote').length, 1);
   });
   testWidgets('El conteo auxiliar oculta sobres y exportación', (t) async {
-    await t.binding.setSurfaceSize(const Size(420, 2200));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(420, 2200);
+    addTearDown(t.view.reset);
     await t.pumpWidget(const MaterialApp(home: FormConteo(auxiliar: true)));
     expect(find.text('Culto'), findsOneWidget);
     expect(find.textContaining('En sobres'), findsNothing);

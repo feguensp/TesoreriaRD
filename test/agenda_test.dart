@@ -202,8 +202,10 @@ void main() {
   });
   testWidgets('Plantillas y formularios de ingreso y egreso en pantalla estrecha', (t) async {
     almacen.datos = d;
-    await t.binding.setSurfaceSize(const Size(360, 760));
-    addTearDown(() => t.binding.setSurfaceSize(null));
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(360, 760);
+    addTearDown(t.view.reset);
     for (final clase in ['Tarea', 'Ingreso', 'Egreso']) {
       await t.pumpWidget(
         MaterialApp(

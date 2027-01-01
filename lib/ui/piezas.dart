@@ -1,4 +1,6 @@
 // Piezas visuales compartidas: títulos, grupos de filas, montos y la barra de dos colores.
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
@@ -6,6 +8,7 @@ import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../tema.dart';
+import 'adaptable.dart';
 import 'iconos.dart';
 
 /// Texto sobre el azul de las cabeceras, igual en los dos temas.
@@ -24,6 +27,8 @@ class Titulo extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
     child: Row(
       children: [
+        // En dos columnas, un título con acción queda a la altura del que no la tiene.
+        if (dosColumnas(context)) const SizedBox(height: 40),
         Expanded(
           child: Semantics(
             header: true,
@@ -141,7 +146,9 @@ class Renglon extends StatelessWidget {
                 const SizedBox(width: 12),
                 // Con letra muy grande, el monto se ajusta antes de empujar al nombre.
                 ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4),
+                  constraints: BoxConstraints(
+                    maxWidth: min(240, MediaQuery.sizeOf(context).width * 0.4),
+                  ),
                   child: FittedBox(fit: BoxFit.scaleDown, child: c),
                 ),
               ],
@@ -470,21 +477,24 @@ class PieAccion extends StatelessWidget {
     ),
     child: SafeArea(
       top: false,
-      child: Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 14), child: child),
+      child: Padding(padding: margen(context, arriba: 12, abajo: 14), child: child),
     ),
   );
 }
 
 /// Formulario con su barra fija.
 class CuerpoFormulario extends StatelessWidget {
-  const CuerpoFormulario({super.key, required this.campos, this.pie});
+  const CuerpoFormulario({super.key, required this.campos, this.pie, this.pagina = false});
+
+  /// Usa todo el ancho de una página en dos columnas.
+  final bool pagina;
   final List<Widget> campos;
   final Widget? pie;
   @override
   Widget build(BuildContext context) => Column(
     children: [
       Expanded(
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: campos),
+        child: ListView(padding: margen(context, abajo: 20, pagina: pagina), children: campos),
       ),
       if (pie != null) PieAccion(child: pie!),
     ],

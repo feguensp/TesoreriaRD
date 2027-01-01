@@ -7,6 +7,7 @@ import 'idioma.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/acceso.dart';
+import 'ui/adaptable.dart';
 import 'ui/bloqueo.dart';
 import 'ui/comunes.dart';
 import 'ui/iconos.dart';
@@ -36,7 +37,10 @@ class TesoreriaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TemaActual(preferencia: tema, child: const GuardiaBloqueo(child: _Aplicacion()));
+    return TemaActual(
+      preferencia: tema,
+      child: const GuardiaBloqueo(child: _Aplicacion()),
+    );
   }
 }
 
@@ -58,7 +62,7 @@ class _Aplicacion extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: conBloqueo,
+      builder: (context, child) => Escalado(child: conBloqueo(context, child)),
       home: const Inicio(),
     );
   }
@@ -114,38 +118,58 @@ class _InicioState extends State<Inicio> {
           PantallaInformes(),
           PantallaIglesia(),
         ];
-        return Scaffold(
-          body: Column(
-            children: [
-              if (error != null)
-                SafeArea(
-                  bottom: false,
-                  child: Container(
-                    width: double.infinity,
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    padding: const EdgeInsets.all(8),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            error,
-                            style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
-                          ),
+        final pantalla = MediaQuery.of(context);
+        final ancha = pantalla.size.width >= anchoBarraLateral;
+        final lateral = ancha ? BarraPrincipal.ancho + pantalla.padding.left : 0.0;
+        final contenido = Column(
+          children: [
+            if (error != null)
+              SafeArea(
+                bottom: false,
+                child: Container(
+                  width: double.infinity,
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          error,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
                         ),
-                        IconButton(
-                          tooltip: tr('Descartar aviso'),
-                          color: Theme.of(context).colorScheme.onErrorContainer,
-                          icon: const Icono(Iconos.quitar),
-                          onPressed: almacen.descartarError,
-                        ),
-                      ],
-                    ),
+                      ),
+                      IconButton(
+                        tooltip: tr('Descartar aviso'),
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                        icon: const Icono(Iconos.quitar),
+                        onPressed: almacen.descartarError,
+                      ),
+                    ],
                   ),
                 ),
-              Expanded(child: paginas[navegacion.pagina]),
+              ),
+            Expanded(child: paginas[navegacion.pagina]),
+          ],
+        );
+        return Scaffold(
+          body: Row(
+            children: [
+              if (ancha) const BarraPrincipal(lateral: true),
+              // Con clave: al girar la pantalla, la página conserva su estado.
+              Expanded(
+                key: const ValueKey('contenido'),
+                child: MediaQuery(
+                  // Las páginas miden el ancho que les queda.
+                  data: pantalla.copyWith(
+                    size: Size(pantalla.size.width - lateral, pantalla.size.height),
+                    padding: ancha ? pantalla.padding.copyWith(left: 0) : null,
+                  ),
+                  child: contenido,
+                ),
+              ),
             ],
           ),
-          bottomNavigationBar: const BarraPrincipal(),
+          bottomNavigationBar: ancha ? null : const BarraPrincipal(),
         );
       },
     );
