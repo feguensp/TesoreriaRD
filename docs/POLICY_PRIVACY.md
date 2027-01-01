@@ -108,4 +108,5 @@ de los datos, también se indicará en el registro de cambios.
 ## Contacto
 
 - Sobre sus datos: la tesorería de su iglesia.
-- Sobre la app o esta política: [COMPLETAR: correo o medio de contacto del desarrollador]
+- Sobre la app o esta política: los [issues de GitHub](https://github.com/feguensp/TesoreriaRD/issues). Hace falta una
+  cuenta de GitHub y lo que escriba será público: no incluya nombres, montos, capturas ni respaldos reales.

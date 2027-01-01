@@ -9,9 +9,15 @@ Solo la última versión publicada recibe correcciones de seguridad. Antes de ac
 
 ## Avisar de un fallo
 
-Contacto: **[COMPLETAR: correo o medio privado del desarrollador]**
+Contacto: [issues de GitHub](https://github.com/feguensp/TesoreriaRD/issues). Son públicos, así que **no explique ahí el fallo**:
 
-- No abra un *issue* público ni publique el fallo antes de que haya una corrección.
+1. Si la pestaña *Security* del repositorio muestra **Report a vulnerability**, úselo. Ese aviso es privado.
+2. Si no aparece, abra un *issue* con el título «Fallo de seguridad» y sin detalles. El desarrollador le
+   indicará por dónde enviarlos en privado.
+
+Al enviar los detalles:
+
+- No publique el fallo antes de que haya una corrección.
 - Indique la versión de la app, la versión de Android, los pasos para repetirlo y qué permite hacer.
 - Use datos inventados. No envíe respaldos, capturas ni informes con nombres o montos reales.
 - Nunca envíe la clave de un respaldo, de un perfil ni de la firma.
