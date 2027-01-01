@@ -64,7 +64,7 @@ class Bloqueo extends ChangeNotifier {
         LocalAuthExceptionCode.noCredentialsSet ||
         LocalAuthExceptionCode.noBiometricsEnrolled ||
         LocalAuthExceptionCode.noBiometricHardware =>
-          tr('El teléfono no tiene PIN, patrón ni huella. Configúrelos en los ajustes de Android.'),
+          tr('El dispositivo no tiene PIN, patrón ni huella. Configúrelos en los ajustes de Android.'),
         LocalAuthExceptionCode.temporaryLockout || LocalAuthExceptionCode.biometricLockout =>
           tr('Demasiados intentos. Espere un momento y vuelva a probar.'),
         _ => tr('No se pudo comprobar la identidad. Vuelva a probar.'),

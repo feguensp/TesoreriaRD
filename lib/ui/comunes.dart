@@ -243,7 +243,7 @@ Future<bool> entregarArchivo(
           ),
           ListTile(
             leading: const Icono(Iconos.guardar),
-            title: Text(tr('Guardar en el teléfono')),
+            title: Text(tr('Guardar en el dispositivo')),
             onTap: () => Navigator.pop(c, 'guardar'),
           ),
         ],

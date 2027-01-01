@@ -46,7 +46,7 @@ class AvisosAndroid {
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()!;
         if (p['activo'] != true) {
           await _plugin.cancelAllPendingNotifications();
-          estado.value = tr('Avisos del teléfono desactivados');
+          estado.value = tr('Avisos del dispositivo desactivados');
           return;
         }
         if (pedir) await android.requestNotificationsPermission();

@@ -156,7 +156,7 @@ class PantallaConfiguracion extends StatelessWidget {
                   title: Text(tr('Huella o PIN al abrir')),
                   subtitle: Text(
                     tr(
-                      'Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.',
+                      'Usa el bloqueo de este dispositivo. También se pide tras cinco minutos fuera de la app.',
                     ),
                   ),
                   value: bloqueo.activo,

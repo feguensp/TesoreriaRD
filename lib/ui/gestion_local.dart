@@ -204,7 +204,7 @@ class _GestionLocalState extends State<GestionLocal> {
 
   List<Widget> perfiles() => [
     Text(
-      tr('Cree primero un perfil de tesorería. Al reiniciar se solicitará la clave. Guárdela fuera del teléfono. Cierre sesión antes de entregar el equipo.'),
+      tr('Cree primero un perfil de tesorería. Al reiniciar se solicitará la clave. Guárdela fuera del dispositivo. Cierre sesión antes de entregar el equipo.'),
     ),
     accion(tr('Crear perfil'), () async {
       final v = await pedir(

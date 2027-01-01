@@ -114,7 +114,7 @@ Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}
       !await confirmar(
         context,
         tr('Faltan archivos'),
-        tr('{0} soportes o informes no están en este teléfono y no irán en el respaldo. '
+        tr('{0} soportes o informes no están en este dispositivo y no irán en el respaldo. '
             'Los registros y montos sí están completos.', [faltan]),
         boton: tr('Continuar'),
       )) {
@@ -173,7 +173,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
             },
           ),
           ListTile(
-              title: Text(tr('Copias automáticas en el teléfono')),
+              title: Text(tr('Copias automáticas en el dispositivo')),
               subtitle: Text(tr('Sirven para deshacer errores. Se borran al desinstalar.'))),
           FutureBuilder<List<File>>(
             future: _copias,
@@ -215,7 +215,7 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
         padding: margen(context, arriba: 16, abajo: 16),
         children: [
           Text(tr('El archivo de datos no se ha modificado. Elija una copia del '
-              'teléfono, restaure un respaldo o vuelva a intentar.')),
+              'dispositivo, restaure un respaldo o vuelva a intentar.')),
           const SizedBox(height: 8),
           Text(almacen.errorCarga ?? ''),
           const SizedBox(height: 16),
@@ -228,7 +228,7 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
                     ? Text(tr('No se pudieron revisar las copias.'))
                     : const LinearProgressIndicator();
               }
-              if (lista.isEmpty) return Text(tr('No hay copias legibles en el teléfono.'));
+              if (lista.isEmpty) return Text(tr('No hay copias legibles en el dispositivo.'));
               return Column(
                 children: [
                   for (final c in lista)

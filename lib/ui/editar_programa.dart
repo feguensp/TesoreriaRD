@@ -317,7 +317,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
           ),
           if (almacen.datos.preferencias['activo'] != true)
             Text(
-              tr('Avisos del teléfono desactivados. Puede activarlos en Agenda > Preferencias.'),
+              tr('Avisos del dispositivo desactivados. Puede activarlos en Agenda > Preferencias.'),
             ),
           const SizedBox(height: 16),
           FilledButton(onPressed: ocupado ? null : guardar, child: Text(tr('Guardar actividad'))),

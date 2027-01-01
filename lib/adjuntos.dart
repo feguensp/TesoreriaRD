@@ -39,7 +39,7 @@ class Adjuntos {
     if (!esAdjunto(valor)) return base64Decode(valor);
     final f = _archivo(valor);
     if (!await f.exists()) {
-      throw StateError(tr('El archivo adjunto no está en este teléfono. Búsquelo en un respaldo.'));
+      throw StateError(tr('El archivo adjunto no está en este dispositivo. Búsquelo en un respaldo.'));
     }
     final bytes = await f.readAsBytes();
     if ('adjunto:${_huella(bytes)}' != valor) {

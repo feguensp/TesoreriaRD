@@ -99,7 +99,7 @@ class _PantallaBloqueoState extends State<PantallaBloqueo> {
                 Text(tr('Tesorería bloqueada'), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(
-                  error ?? tr('Use la huella o el PIN de este teléfono.'),
+                  error ?? tr('Use la huella o el PIN de este dispositivo.'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),

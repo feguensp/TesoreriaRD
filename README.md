@@ -155,7 +155,7 @@ director de Mayordomía o de un diácono. El recibo solo lleva la del tesorero.
 ## Cerrar sesión o eliminar los datos
 
 **Iglesia > Cerrar sesión** pide la clave la próxima vez y conserva los datos. **Eliminar todos los
-datos** vacía la app en ese teléfono, también las copias automáticas, y pide escribir el nombre de
+datos** vacía la app en ese dispositivo, también las copias automáticas, y pide escribir el nombre de
 la iglesia. No se puede deshacer: haga antes un respaldo. Los que guardó fuera de la app no se borran.
 
 ## Idioma

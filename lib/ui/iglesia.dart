@@ -214,7 +214,7 @@ class PantallaIglesia extends StatelessWidget {
                 Renglon(
                   tr('Cerrar sesión'),
                   icono: Iconos.salir,
-                  nota: tr('Los datos se quedan en este teléfono'),
+                  nota: tr('Los datos se quedan en este dispositivo'),
                   alTocar: () => _salir(context),
                 ),
                 Renglon(
@@ -484,7 +484,7 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text(
-                tr('La app quedará vacía en este teléfono. No se puede deshacer.'),
+                tr('La app quedará vacía en este dispositivo. No se puede deshacer.'),
                 style: t.bodyLarge,
               ),
             ),
@@ -494,7 +494,7 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
                 tr('El libro de todos los años'),
                 tr('Los datos de la iglesia y el directorio de aportantes'),
                 tr('Los perfiles, la agenda y la bitácora'),
-                tr('Las copias automáticas del teléfono'),
+                tr('Las copias automáticas del dispositivo'),
               ])
                 Renglon(x, icono: Iconos.quitar, color: colores.error),
             ]),
