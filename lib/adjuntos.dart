@@ -50,28 +50,38 @@ class Adjuntos {
   /// Saca del libro los archivos incluidos y deja su referencia. Devuelve cuántos movió.
   Future<int> separar(Datos datos) async {
     var movidos = 0;
+    Future<String?> mover(Object? valor) async {
+      if (valor is! String || valor.isEmpty || esAdjunto(valor)) return null;
+      final Uint8List bytes;
+      try {
+        bytes = base64Decode(valor);
+      } on FormatException {
+        return null; // No es un archivo: se conserva tal cual.
+      }
+      final referencia = 'adjunto:${_huella(bytes)}';
+      final f = _archivo(referencia);
+      if (!await _intacto(f, referencia)) {
+        await carpeta.create(recursive: true);
+        final tmp = File('${f.path}.tmp');
+        await tmp.writeAsBytes(bytes, flush: true);
+        await tmp.rename(f.path);
+      }
+      movidos++;
+      return referencia;
+    }
+
     for (final r in datos.registros) {
       for (final campo in camposAdjuntos) {
-        final valor = r[campo];
-        if (valor is! String || valor.isEmpty || esAdjunto(valor)) continue;
-        final Uint8List bytes;
-        try {
-          bytes = base64Decode(valor);
-        } on FormatException {
-          continue; // No es un archivo: se conserva tal cual.
-        }
-        final referencia = 'adjunto:${_huella(bytes)}';
-        final f = _archivo(referencia);
-        if (!await _intacto(f, referencia)) {
-          await carpeta.create(recursive: true);
-          final tmp = File('${f.path}.tmp');
-          await tmp.writeAsBytes(bytes, flush: true);
-          await tmp.rename(f.path);
-        }
-        r[campo] = referencia;
-        movidos++;
+        final referencia = await mover(r[campo]);
+        if (referencia != null) r[campo] = referencia;
       }
     }
+    for (final l in datos.libros.values) {
+      for (final e in l.egresos) {
+        e.soporte = await mover(e.soporte) ?? e.soporte;
+      }
+    }
+    datos.logo = await mover(datos.logo) ?? datos.logo;
     return movidos;
   }
 
@@ -80,17 +90,38 @@ class Adjuntos {
   Future<({Datos datos, int faltan})> incluir(Datos datos) async {
     final copia = Datos.fromJson(datos.toJson());
     var faltan = 0;
-    for (final r in copia.registros) {
-      for (final campo in camposAdjuntos) {
-        if (!esAdjunto(r[campo])) continue;
-        try {
-          r[campo] = base64Encode(await leer(r[campo]));
-        } catch (_) {
-          faltan++;
-        }
+    Future<String> traer(String valor) async {
+      if (!esAdjunto(valor)) return valor;
+      try {
+        return base64Encode(await leer(valor));
+      } catch (_) {
+        faltan++;
+        return valor;
       }
     }
+
+    for (final r in copia.registros) {
+      for (final campo in camposAdjuntos) {
+        if (r[campo] is String) r[campo] = await traer(r[campo]);
+      }
+    }
+    for (final l in copia.libros.values) {
+      for (final e in l.egresos) {
+        e.soporte = await traer(e.soporte);
+      }
+    }
+    copia.logo = await traer(copia.logo);
     return (datos: copia, faltan: faltan);
+  }
+
+  /// Borra todos los adjuntos. Solo toca los archivos que creó la app.
+  Future<void> eliminar() async {
+    if (!await carpeta.exists()) return;
+    await for (final f in carpeta.list()) {
+      if (f is File && RegExp(r'^[0-9a-f]{64}(\.tmp)?$').hasMatch(f.uri.pathSegments.last)) {
+        await f.delete();
+      }
+    }
   }
 
   /// Borra los adjuntos que no menciona ninguno de [libros]. Si uno no se puede leer, no borra nada.

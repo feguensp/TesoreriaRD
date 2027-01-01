@@ -15,6 +15,7 @@ class CampoNombre extends StatefulWidget {
     required this.nombre,
     required this.sugerencias,
     this.nota,
+    this.ayuda,
     this.alElegir,
     this.alEscribir,
   });
@@ -22,6 +23,7 @@ class CampoNombre extends StatefulWidget {
   final TextEditingController nombre;
   final List<Aportante> Function() sugerencias;
   final String Function(Aportante)? nota;
+  final String? ayuda;
   final ValueChanged<Aportante>? alElegir;
   final ValueChanged<String>? alEscribir;
   @override
@@ -48,19 +50,17 @@ class _CampoNombreState extends State<CampoNombre> {
           ? const <Aportante>[]
           : buscarAportantes(_todos, v.text).take(6),
       onSelected: widget.alElegir,
-      fieldViewBuilder: (context, control, foco, _) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextField(
+      fieldViewBuilder: (context, control, foco, _) => Etiquetado(
+        widget.etiqueta,
+        TextField(
           controller: control,
           focusNode: foco,
           autocorrect: false,
+          style: Theme.of(context).textTheme.bodyLarge,
           textCapitalization: TextCapitalization.words,
           onChanged: widget.alEscribir,
-          decoration: InputDecoration(
-            labelText: widget.etiqueta,
-            border: const OutlineInputBorder(),
-          ),
         ),
+        nota: widget.ayuda,
       ),
       optionsViewBuilder: (context, elegir, opciones) => Align(
         alignment: Alignment.topLeft,
@@ -91,15 +91,23 @@ class _CampoNombreState extends State<CampoNombre> {
 
 /// Al elegir una persona se completa también su código, si lo tiene.
 class CampoAportante extends StatelessWidget {
-  const CampoAportante({super.key, required this.nombre, required this.codigo, this.alCambiar});
+  const CampoAportante({
+    super.key,
+    required this.nombre,
+    required this.codigo,
+    this.nota,
+    this.alCambiar,
+  });
+  final String? nota;
   final TextEditingController nombre;
   final TextEditingController codigo;
   final VoidCallback? alCambiar;
 
   @override
   Widget build(BuildContext context) => CampoNombre(
-    etiqueta: 'Aportante',
+    etiqueta: '¿De quién es?',
     nombre: nombre,
+    ayuda: nota,
     sugerencias: () => almacen.datos.nombresAportantes,
     nota: (a) => a.codigo.isEmpty ? 'Sin código' : a.codigo,
     alElegir: (a) {
@@ -121,7 +129,7 @@ class CampoBeneficiario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CampoNombre(
-    etiqueta: 'Beneficiario',
+    etiqueta: '¿A quién?',
     nombre: nombre,
     sugerencias: () => almacen.datos.nombresBeneficiarios,
   );
@@ -215,7 +223,8 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                         final a = lista[i];
                         return ListTile(
                           title: Text(a.nombre),
-                          subtitle: Text(a.activo ? a.codigo : '${a.codigo} · Inactivo'),
+                          leading: Iniciales(a.nombre),
+                          subtitle: Text(a.activo ? a.codigo : '${a.codigo}, no se sugiere'),
                           onTap: () => _renombrar(a),
                           trailing: PopupMenuButton<bool>(
                             icon: const Icono(Iconos.opciones),

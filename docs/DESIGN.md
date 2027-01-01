@@ -1,6 +1,7 @@
 # Pautas de diseño
 
-La apariencia se elige en **Más → Ajustes**. Los temas claro y oscuro usan Material 3 y los colores de estado de `lib/tema.dart`. También están aplicados la barra de cuadre, el orden del Tablero, el panel de filtros de Registros y el formulario de sobre (D1 a D3). Las demás pautas siguen como propuesta.
+Describe el rediseño de enero de 2027, ya aplicado en la app y en los informes. Los valores viven en
+`lib/tema.dart` y las piezas en `lib/ui/piezas.dart`.
 
 ## 1. Para quién y para qué
 
@@ -20,25 +21,23 @@ La apariencia se elige en **Más → Ajustes**. Los temas claro y oscuro usan Ma
 
 ## 3. Color
 
-| Nombre | Hex | Uso |
-| --- | --- | --- |
-| Tinta | `#1B2A41` | Texto, barra superior, acción principal |
-| Fondo | `#F6F8F7` | Fondo de pantalla |
-| Superficie | `#FFFFFF` | Listas, formularios y hojas |
-| Local | `#1F6F5C` | Fondos de la iglesia, ingresos, "CUADRADO" |
-| Campo | `#8A5A00` | Por remitir a la Asociación/Misión, avisos |
-| Alerta | `#A32D2D` | Sobregiros, errores, "DESCUADRADO" |
-| Apoyo | `#5A6676` | Texto secundario |
+| Nombre | Uso |
+| --- | --- |
+| Azul | Cabecera de Inicio e Iglesia, acción principal |
+| Jade | Lo que es de la iglesia |
+| Oro | Lo que se remite al campo |
+| Error | Sobregiros, saldos negativos y eliminar |
 
-Todos los colores de texto superan 5:1 sobre `Fondo` y `Superficie` (WCAG AA pide 4.5:1).
-Un estado nunca se comunica solo con color: lleva palabra o icono.
-En modo oscuro, los ingresos usan `#89DCC0` y los avisos usan `#FFCF76`. Sus fondos de estado son `#123D34` y `#483510`. Los errores usan los colores de error de Material. El modo Sistema sigue la apariencia de la plataforma en tiempo real.
+Jade y oro tienen un tono para rellenos y otro, más oscuro, para texto. Los valores exactos están en
+`Marca`. Un estado nunca se comunica solo con color: lleva palabra o icono.
+El modo oscuro tiene sus propios tonos. El modo Sistema sigue la apariencia de la plataforma.
 
 ## 4. Tipografía
 
-Una sola familia: **Inter 4.1** (licencia OFL), incluida en `assets/fonts/`. Se usa en la app
-(`lib/tema.dart`) y en los PDF (`lib/pdf.dart`). Se eligió frente a DM Sans porque tiene cifras
-tabulares, necesarias para alinear montos.
+La letra de fábrica es **Archivo**, con una versión estrecha para las cifras. En
+**Iglesia > Aplicación** se puede elegir también Inter, DM Sans, IBM Plex Sans, Public Sans o
+Atkinson Hyperlegible. Todas tienen licencia OFL y van incluidas en `assets/fonts/`.
+Los PDF usan siempre Archivo, para que los informes salgan iguales en cualquier teléfono.
 
 Los iconos son **Hugeicons 4.5 Stroke Rounded** (licencia MIT). Están en `lib/ui/iconos.dart`;
 no use `Icons` de Material.
@@ -62,7 +61,7 @@ Montos con `FontFeature.tabularFigures()`. Respetar el tamaño de letra del sist
 
 ## 6. Elemento distintivo: la barra de cuadre
 
-Una barra dividida en proporción, al inicio del Tablero. Es la identidad contable hecha visible.
+Una barra con corte diagonal dividida en proporción, al inicio de Inicio. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.
 
 ```
 Dinero en caja y bancos
@@ -75,73 +74,38 @@ RD$ 427,753.00                          Cuadrado ✓
 (Cifras de los datos de ejemplo.) Si descuadra, aparece un tramo en `Alerta` con la diferencia y
 el enlace a la causa probable (saldos iniciales).
 
-## 7. Pantallas objetivo
+## 7. Organización
 
-**Tablero**: barra de cuadre, después "Pendiente de hacer" (respaldo, conciliación, sobregiros),
-luego el mes. Estadísticas y gráficos van a "Ver análisis".
+Cuatro páginas y un botón central. Cada cosa vive en un solo lugar.
 
-```
-[Enero 2027 ▾]
-[ barra de cuadre ]
-Pendiente de hacer
-  ! Hacer respaldo                           >
-Este mes
-  Ingresos                         RD$ 0.00
-  Egresos                          RD$ 0.00
-Ver análisis                                 >
-[Tablero] [Registros] [Deptos] [Informes] [Más]
-```
+| Lugar | Responde a | Contiene |
+| --- | --- | --- |
+| Inicio | ¿Cuánto hay, de quién es y cuadra? | Barra de cuadre, por hacer, agenda, el mes |
+| Libro | ¿Qué pasó con el dinero? | Movimientos, fondos, cuentas, cultos |
+| Registrar | Anotar algo | Sobre, gasto, conteo, mover dinero, pedir y planificar |
+| Informes | ¿Qué entrego? | Cierre del mes, PDF, análisis, presupuesto, Excel |
+| Iglesia | ¿Quiénes somos y cómo trabaja la app? | Perfil, responsables, reglas, aplicación, datos, sesión |
 
-**Registros**: búsqueda y un botón "Filtrar" que abre una hoja; la lista agrupada por fecha.
+- Los formularios llevan la etiqueta encima del campo y un pie fijo con el total y el botón.
+- El sobre muestra los conceptos habituales ya puestos; lo que se deja en blanco no se guarda.
+- Los avisos salen encima del pie, para no tapar el botón de guardar.
 
-```
-Registros                 [Enero ▾]
-Ingresos | Egresos | Traslados
-[ Buscar              ] [Filtrar]
-sábado 2 de enero              9,100.00
-  Diezmo · Juan Pérez          5,600.00
-                                    (+ Nuevo sobre)
-```
+**Informes en PDF.** Membrete de cuatro líneas con el logo de la iglesia local, tablas con filetes y
+firmas al final. Tesorero y anciano siempre; Mayordomía y diácono, si se piden.
 
-**Nuevo sobre**: concepto y monto en una fila; total fijo abajo junto a "Guardar sobre".
-
-```
-Sobre 0001   sábado 2 ene
-Aportante [______________]
-Diezmo   ▾        [  5,600.00]
-Ofrenda  ▾        [    700.00]
-+ Concepto
-Caja General · Efectivo            cambiar
-Total RD$ 6,300.00        [Guardar sobre]
-```
+**Análisis.** Cada gráfico lleva de título su conclusión. Un solo eje, leyenda con cifras y una tabla
+equivalente en el resumen anual.
 
 ## 8. Texto en pantalla
 
-- Español, frases cortas, sin tecnicismos.
+- Español, frases cortas, sin tecnicismos. Sin mayúsculas sostenidas ni puntos medios (·).
 - El botón dice lo que hace: "Guardar sobre", "Crear respaldo", "Restaurar".
 - El aviso repite el verbo: "Sobre guardado".
 - Errores: qué pasó y cómo resolverlo. "Escriba el monto. Ejemplo: 1,250.50".
 - Listas vacías invitan a actuar: "Sin ingresos en enero. Toque + para anotar un sobre".
 
-## 9. Auditoría de la interfaz actual
-
-Hecha leyendo el código. La app no se ha visto en un teléfono, así que lo que depende del tamaño
-de pantalla debe confirmarse.
-
-| # | Prioridad | Hallazgo | Dónde | Cambio |
-| --- | --- | --- | --- | --- |
-| D1 | Hecho | 14 tarjetas con el mismo peso; no se ve qué importa | `ui/tablero.dart` | Barra de cuadre y resumen; lo demás en "Análisis" |
-| D2 | Hecho | Búsqueda y 3 filtros fijos dejan poco espacio; con teclado puede desbordarse | `ui/movimientos.dart` | Filtros en una hoja |
-| D3 | Hecho | Salir de un formulario descarta lo escrito sin avisar | `ui/formularios.dart` | `PopScope` con confirmación |
-| D4 | Media | Título y selector de mes compiten; el título puede cortarse | Tablero, Deptos. | Mes en una fila propia |
-| D5 | Media | 9 botones de icono y solo 1 con descripción | `ui/` | `tooltip` en todos |
-| D6 | Media | Listas vacías en blanco | Registros, Conteo | Texto que indique qué hacer |
-| D7 | Media | El monto no se formatea al escribir; el aviso de formato dudoso sale al guardar | `ui/comunes.dart` | Validación bajo el campo |
-| D8 | Media | Colores sueltos (verde, ámbar, rojo) repartidos en pantallas | `ui/` | Un solo `tema.dart` |
-| D9 | Baja | El conteo pide 12 campos en columna | `ui/conteo.dart` | Tabla denominación, cantidad, importe |
-
-## 10. Revisión contra lo genérico
+## 9. Revisión contra lo genérico
 
 Se descartaron: fondo crema con acento terracota, fondo negro con verde brillante, y el tablero de
-tarjetas idénticas (que es lo que hay hoy). La decisión propia de esta app es que color y barra
+tarjetas idénticas. La decisión propia de esta app es que color y barra
 representan la regla contable de la tesorería: fondos locales frente a dinero del campo.

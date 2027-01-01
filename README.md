@@ -10,15 +10,23 @@ conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
 
 ## Pantallas
 
-Son **mockups del diseño propuesto** en [docs/DESIGN.md](docs/DESIGN.md), con datos de ejemplo.
-La app actual todavía no se ve así.
+Capturas de la app con datos de ejemplo.
 
-| Tablero | Nuevo sobre | Departamentos |
+| Inicio | Libro | Nuevo sobre |
 | :---: | :---: | :---: |
-| <img src="images/pantallas/1-tablero.png" alt="Tablero con la barra de cuadre" width="240"> | <img src="images/pantallas/3-nuevo-sobre.png" alt="Formulario de un sobre con varios conceptos" width="240"> | <img src="images/pantallas/4-departamentos.png" alt="Saldo de cada departamento" width="240"> |
+| <img src="images/pantallas/1-inicio.png" alt="Inicio con la barra de cuadre y lo que falta por hacer" width="240"> | <img src="images/pantallas/2-libro.png" alt="Movimientos del mes agrupados por día" width="240"> | <img src="images/pantallas/3-nuevo-sobre.png" alt="Formulario de un sobre con los conceptos habituales" width="240"> |
 
-Más pantallas: [Registros](images/pantallas/2-registros.png), [Informes](images/pantallas/5-informes.png)
-y [Conciliación](images/pantallas/6-conciliacion.png).
+| Fondos | Informe mensual | Análisis |
+| :---: | :---: | :---: |
+| <img src="images/pantallas/4-fondos.png" alt="Saldo de cada departamento" width="240"> | <img src="images/pantallas/5-informe-mensual.png" alt="Vista previa del informe con sus firmas" width="240"> | <img src="images/pantallas/6-analisis.png" alt="Gráficos del año" width="240"> |
+
+La app tiene cuatro páginas y un botón central:
+
+- **Inicio**: cuánto dinero hay, de quién es, qué falta por hacer y la agenda.
+- **Libro**: movimientos, fondos por departamento, cuentas y cultos.
+- **Registrar** (botón `+`): sobre, gasto, conteo, depósito, traslados, remesa, solicitud o tarea.
+- **Informes**: cierre del mes paso a paso, informes en PDF, análisis, presupuesto y Excel.
+- **Iglesia**: datos y responsables, accesos, reglas del libro, aplicación, respaldo y sesión.
 
 ## Comandos rápidos
 
@@ -103,24 +111,47 @@ Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima d
 
 ## Primeros pasos en la app
 
-1. **Más > Datos de la iglesia**: revise nombre, impuesto (0.20%) y lo pendiente por remitir.
-2. **Más > Cuentas** y **Departamentos**: escriba los saldos iniciales. La suma de las cuentas debe
-   ser igual a lo pendiente por remitir más los saldos de los departamentos (Tablero: Cuadrado).
-3. Registre en **Registros** con el botón `+`.
-4. **Más > Respaldo**: haga un respaldo cada semana y guárdelo fuera de la app.
+1. **Iglesia > Editar**: escriba el nombre, el distrito, la zona, el campo y quiénes firman.
+   Puede subir el logo de la iglesia local.
+2. **Iglesia > Reglas del libro**: revise el impuesto (0.20%) y lo pendiente por remitir, y escriba
+   los saldos iniciales de **Cuentas** y **Departamentos**. La suma de las cuentas debe ser igual a
+   lo pendiente por remitir más los saldos de los departamentos (Inicio: Cuadrado).
+3. Registre con el botón `+`.
+4. **Iglesia > Crear un respaldo**: haga uno cada semana y guárdelo fuera de la app.
 
 La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
 
+## Informes, membrete y logo
+
+El membrete sale de **Iglesia > Editar**: nombre oficial, iglesia local, distrito, zona y campo, y
+dirección y teléfono. Lo que deje en blanco no se imprime. La zona es un número del 1 al 99.
+
+El logo es una imagen de su iglesia local, de 400 píxeles de ancho como mínimo. Si no es cuadrada,
+la app recorta el centro. La app no incluye el logo oficial de la Iglesia Adventista porque no se
+puede distribuir sin permiso.
+
+El tesorero y el anciano firman siempre. Antes de compartir un informe puede agregar la firma del
+director de Mayordomía o de un diácono. El recibo solo lleva la del tesorero.
+
+## Cerrar sesión o eliminar los datos
+
+**Iglesia > Cerrar sesión** pide la clave la próxima vez y conserva los datos. **Eliminar todos los
+datos** vacía la app en ese teléfono, también las copias automáticas, y pide escribir el nombre de
+la iglesia. No se puede deshacer: haga antes un respaldo. Los que guardó fuera de la app no se borran.
+
 ## Apariencia
 
-En **Más → Ajustes → Apariencia**, elija **Sistema**, **Claro** u **Oscuro**.
+En **Iglesia > Aplicación > Apariencia**, elija **Sistema**, **Claro** u **Oscuro**.
 Sistema sigue el modo del teléfono y es la opción inicial. El cambio se aplica al instante
 y se guarda en el dispositivo para todos los perfiles. Restaurar un libro no cambia el tema.
-También puede abrir Ajustes desde la pantalla de acceso.
+También puede abrirla desde la pantalla de acceso.
+
+En **Letra** puede elegir Archivo, Inter, DM Sans, IBM Plex Sans, Public Sans o Atkinson
+Hyperlegible. Los PDF usan siempre Archivo.
 
 ## Huella o PIN
 
-En **Más → Ajustes → Seguridad**, active **Huella o PIN al abrir**. Usa el bloqueo de pantalla del
+En **Iglesia > Aplicación > Seguridad**, active **Huella o PIN al abrir**. Usa el bloqueo de pantalla del
 teléfono, así que este debe tener uno. Se vuelve a pedir tras cinco minutos fuera de la app, sin
 perder el formulario abierto. Es independiente de los perfiles, cuya sesión caduca tras una hora.
 
@@ -128,7 +159,7 @@ perder el formulario abierto. Es independiente de los perfiles, cuya sesión cad
 
 Al registrar un sobre, escriba el nombre y elija a la persona en la lista: el código se completa solo.
 Si es nueva, deje activado **Agregar al directorio**. Para corregir nombres o dejar de sugerir a
-alguien, abra **Más → Directorio de aportantes**.
+alguien, abra **Iglesia > Directorio de aportantes**.
 
 La app avisa si el número de recibo ya existe o si una «Ofrenda designada» no tiene departamento.
 En ese caso puede corregirlo o guardar de todos modos.
@@ -136,7 +167,7 @@ En ese caso puede corregirlo o guardar de todos modos.
 ## Importar el estado de cuenta
 
 1. Descargue del banco el estado de cuenta en **CSV**. Si solo ofrece Excel, ábralo y guárdelo como CSV.
-2. Abra **Más → Conciliación bancaria**, elija la cuenta y toque **Importar estado de cuenta (CSV)**.
+2. Abra **Libro > Cuentas > Conciliar**, elija la cuenta y toque **Importar estado de cuenta (CSV)**.
 3. Si la app no reconoce las columnas, indíquelas.
 4. Revise las propuestas. Las claras vienen marcadas; las dudosas, no.
 5. Toque **Conciliar**. Nada cambia en el libro antes de ese paso.
@@ -146,7 +177,7 @@ Puede importar el mismo archivo otra vez: lo ya conciliado no se repite.
 
 ## Agenda de tesorería
 
-Abra **Agenda** desde el tablero o desde **Más**. El botón **+** permite elegir una plantilla,
+Abra **Agenda** desde Inicio. El botón **+** permite elegir una plantilla,
 crear una tarea o programar un ingreso o egreso. Las plantillas son sugerencias editables.
 Confirme los plazos con su Asociación y su junta.
 
@@ -195,13 +226,14 @@ los datos se actualiza la programación. Sin permisos, la agenda sigue funcionan
 
 ## Operación por culto y por mes
 
-Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
+Todas trabajan en el teléfono, sin conexión. **Informes > Cerrar** el mes reúne los pasos en orden:
+contar los cultos, conciliar los bancos, cotejar con el campo, enviar la remesa y cerrar.
 
-1. **Perfiles locales**. En un equipo compartido, cree primero un perfil de Tesorería y luego
+1. **Perfiles locales** (Iglesia > Perfiles y claves de acceso). En un equipo compartido, cree primero un perfil de Tesorería y luego
    los de Conteo y Revisión. Si omite este paso, el equipo continúa en modo de un solo usuario
-   con acceso completo. Guarde las claves en un lugar seguro. Cierre sesión desde **Más** antes
+   con acceso completo. Guarde las claves en un lugar seguro. Cierre sesión desde **Iglesia** antes
    de entregar el teléfono. Las claves de perfil son independientes de la clave del respaldo.
-2. **Lotes y depósitos**. Use un conteo por culto. Registre la ofrenda suelta como ingreso sin
+2. **Cultos y depósitos** (Libro > Cultos). Use un conteo por culto. Registre la ofrenda suelta como ingreso sin
    aportante. Seleccione los sobres completos del día e indique dos responsables distintos.
    Los nombres documentan la revisión sin exigir dos inicios de sesión. Revise antes de confirmar.
    Los registros vinculados quedan protegidos. Deposite el efectivo en uno o varios traslados
@@ -212,25 +244,26 @@ Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
 4. **Expedientes de remesa**. Registre cada pago una vez como egreso de remesa y vincúlelo
    al período de origen. Para pagar diciembre en enero, abra el libro de enero. Use un egreso
    por período y comprobante. Registre el acuse cuando responda el campo.
-5. **Presupuesto de junta** y **Solicitudes de gasto**. Registre el presupuesto anual con acta.
+5. **Presupuesto** (Informes) y **Solicitudes de gasto** (botón `+`). Registre el presupuesto anual con acta.
    Adjunte un PDF, JPG o PNG de hasta 3 MB por solicitud. Rechazar conserva la solicitud.
    Aprobar y pagar registra el egreso de caja de inmediato. Para pagos bancarios use el formulario
    de egresos habitual.
-6. **Estado individual**. Asigne el mismo código a todos los sobres de una persona y códigos
+6. **Estado de aportes** (Informes). Asigne el mismo código a todos los sobres de una persona y códigos
    distintos a homónimos. Seleccione el intervalo de meses y verifique el destinatario del PDF.
    Los aportes sin nombre o código quedan fuera del estado.
-7. **Bitácora** y **Cierres mensuales**. Para anular un movimiento libre, ábralo y registre el
+7. **Bitácora** (Iglesia) y **cierre del mes** (Informes). Para anular un movimiento libre, ábralo y registre el
    motivo. No se pueden anular directamente movimientos vinculados a expedientes confirmados.
    Al cerrar, se conserva el PDF y se protegen los saldos y registros acumulados hasta ese mes.
    Reabra los cierres posteriores primero y documente el motivo de cada reapertura.
 
-Antes de actualizar, guarde un respaldo. El formato local v5 incluye agenda, perfiles, historial,
-actas, soportes e informes. Las copias anteriores no incluyen estos datos. Una restauración
+Antes de actualizar, guarde un respaldo. El formato local v6 incluye el perfil y el logo de la
+iglesia, agenda, perfiles, historial, actas, soportes e informes. Las versiones anteriores de la app
+no abren respaldos v6. Las copias anteriores no incluyen estos datos. Una restauración
 reemplaza el libro completo y recupera también los perfiles que tenía al exportarse.
 
 ## Reinstalar la app
 
-Instale el APK, abra **Más > Respaldo y restauración > Restaurar desde un archivo** y elija su
+Instale el APK, abra **Iglesia > Restaurar desde un respaldo** y elija su
 último respaldo (`Respaldo_Tesoreria_AAAA-MM-DD.json`). Los nuevos respaldos requieren la clave de al menos
 12 caracteres elegida al exportar. Guárdela por separado. Si la pierde, no podrá abrir el archivo.
 La app también lee respaldos v1 sin clave. Proteja esos archivos porque contienen nombres y montos.

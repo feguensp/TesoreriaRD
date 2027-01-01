@@ -12,14 +12,41 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
+import '../tema.dart';
 import 'iconos.dart';
+
+import 'piezas.dart';
+
+export '../tema.dart' show Marca;
+export 'navegacion.dart' show abrir;
+export 'piezas.dart';
 
 const mimePdf = 'application/pdf';
 const mimeExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const mimeJson = 'application/json';
 
 void aviso(BuildContext context, String texto) {
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(texto)));
+  // El pie lleva el botón de guardar: el aviso sale encima para no taparlo.
+  var pie = 0.0;
+  void buscar(Element e) {
+    if (e.widget is PieAccion) {
+      pie = e.size?.height ?? 0;
+    } else {
+      e.visitChildren(buscar);
+    }
+  }
+
+  (context as Element).visitChildren(buscar);
+  // El aviso nuevo sustituye al anterior en vez de esperar su turno.
+  ScaffoldMessenger.of(context)
+    ..removeCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        behavior: pie > 0 ? SnackBarBehavior.floating : null,
+        margin: pie > 0 ? EdgeInsets.fromLTRB(16, 0, 16, pie + 8) : null,
+      ),
+    );
 }
 
 /// Evita que dos toques seguidos registren dos veces y solo cierra el formulario si se guardó.
@@ -88,7 +115,7 @@ Future<bool> revisarIngreso(
   if (repetidos.isNotEmpty) {
     final otros = {
       for (final i in repetidos)
-        '${fechaCorta(i.fecha)} · ${i.aportante.isEmpty ? 'Anónimo' : i.aportante} · ${rd(i.monto)}',
+        '${fechaCorta(i.fecha)}, ${i.aportante.isEmpty ? 'Anónimo' : i.aportante}, ${rd(i.monto)}',
     };
     final seguir = await confirmar(
       context,
@@ -222,25 +249,47 @@ Future<bool> entregarArchivo(
     ),
   );
   if (accion == null) return false;
-  try {
-    if (accion == 'guardar') {
-      final destino = await FilePicker.saveFile(fileName: nombre, bytes: bytes);
-      if (destino == null) return false;
+  if (!context.mounted) return false;
+  return accion == 'guardar'
+      ? guardarArchivo(context, nombre, bytes)
+      : compartirArchivo(context, nombre, bytes, mime);
+}
+
+/// Guarda donde la persona elija. True si se guardó.
+Future<bool> guardarArchivo(BuildContext context, String nombre, Uint8List bytes) =>
+    _entregar(context, () async {
+      if (await FilePicker.saveFile(fileName: nombreSeguro(nombre), bytes: bytes) == null) {
+        return false;
+      }
       if (context.mounted) aviso(context, 'Archivo guardado');
       return true;
-    }
-    final dir = await getTemporaryDirectory();
-    final archivo = File('${dir.path}/$_carpetaEntregas/$nombre');
-    await archivo.parent.create(recursive: true);
-    try {
-      await archivo.writeAsBytes(bytes, flush: true);
-      // share_plus comparte su propia copia, así que esta se puede borrar al volver.
-      final resultado = await SharePlus.instance
-          .share(ShareParams(files: [XFile(archivo.path, mimeType: mime)], subject: nombre));
-      return resultado.status != ShareResultStatus.dismissed;
-    } finally {
-      if (await archivo.exists()) await archivo.delete();
-    }
+    });
+
+Future<bool> compartirArchivo(
+        BuildContext context, String nombre, Uint8List bytes, String mime) =>
+    _entregar(context, () async {
+      nombre = nombreSeguro(nombre);
+      final dir = await getTemporaryDirectory();
+      final archivo = File('${dir.path}/$_carpetaEntregas/$nombre');
+      await archivo.parent.create(recursive: true);
+      try {
+        await archivo.writeAsBytes(bytes, flush: true);
+        // share_plus comparte su propia copia, así que esta se puede borrar al volver.
+        final resultado = await SharePlus.instance.share(
+            ShareParams(files: [XFile(archivo.path, mimeType: mime)], subject: nombre));
+        return resultado.status != ShareResultStatus.dismissed;
+      } finally {
+        if (await archivo.exists()) await archivo.delete();
+      }
+    });
+
+Future<bool> _entregar(BuildContext context, Future<bool> Function() tarea) async {
+  if (almacen.listo && !almacen.autorizado) {
+    aviso(context, 'Solo tesorería puede exportar archivos');
+    return false;
+  }
+  try {
+    return await tarea();
   } catch (e) {
     if (context.mounted) aviso(context, 'No se pudo entregar el archivo: ${mensajeError(e)}');
     return false;
@@ -257,24 +306,33 @@ Future<void> generarPdf(
   }
 }
 
-class SelectorMes extends StatelessWidget {
-  SelectorMes({super.key});
+/// Etiqueta encima del control y, si hace falta, una ayuda debajo.
+class Etiquetado extends StatelessWidget {
+  const Etiquetado(this.etiqueta, this.control, {super.key, this.nota});
+  final String etiqueta;
+  final Widget control;
+  final String? nota;
+
   @override
-  Widget build(BuildContext context) {
-    return DropdownButton<int>(
-      icon: const Icono(Iconos.abajo, tamano: 20),
-      style: Theme.of(context).textTheme.bodyLarge,
-      value: almacen.mes,
-      underline: const SizedBox.shrink(),
-      items: [
-        for (var m = 1; m <= 12; m++)
-          DropdownMenuItem(value: m, child: Text(periodo(m, almacen.datos.activo))),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // El control ya se anuncia con su etiqueta.
+        ExcludeSemantics(
+          child: Text(etiqueta, style: Theme.of(context).textTheme.bodySmall),
+        ),
+        const SizedBox(height: 5),
+        Semantics(label: etiqueta, child: control),
+        if (nota != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(nota!, style: Theme.of(context).textTheme.bodySmall),
+          ),
       ],
-      onChanged: (m) {
-        if (m != null) almacen.cambiarMes(m);
-      },
-    );
-  }
+    ),
+  );
 }
 
 class Selector extends StatelessWidget {
@@ -293,15 +351,14 @@ class Selector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cambiar = alCambiar;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: DropdownButtonFormField<String>(
+    return Etiquetado(
+      etiqueta,
+      DropdownButtonFormField<String>(
         icon: const Icono(Iconos.abajo, tamano: 20),
-      style: Theme.of(context).textTheme.bodyLarge,
+        style: Theme.of(context).textTheme.bodyLarge,
         key: ValueKey('$etiqueta:$valor'),
         initialValue: opciones.containsKey(valor) ? valor : null,
         isExpanded: true,
-        decoration: InputDecoration(labelText: etiqueta, border: const OutlineInputBorder()),
         items: [
           for (final o in opciones.entries)
             DropdownMenuItem(value: o.key, child: Text(o.value, overflow: TextOverflow.ellipsis)),
@@ -316,29 +373,95 @@ class Selector extends StatelessWidget {
   }
 }
 
+const _tecladoNumerico = TextInputType.numberWithOptions(decimal: true, signed: true);
+
 class Campo extends StatelessWidget {
   const Campo(this.etiqueta, this.control,
-      {super.key, this.numero = false, this.alCambiar});
+      {super.key, this.numero = false, this.alCambiar, this.nota, this.enfocar = false});
   final String etiqueta;
   final TextEditingController control;
   final bool numero;
   final ValueChanged<String>? alCambiar;
+  final String? nota;
+  final bool enfocar;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+  Widget build(BuildContext context) => Etiquetado(
+    etiqueta,
+    TextField(
+      controller: control,
+      autofocus: enfocar,
+      style: Theme.of(context).textTheme.bodyLarge,
+      keyboardType: numero ? _tecladoNumerico : TextInputType.text,
+      textCapitalization: TextCapitalization.sentences,
+      onChanged: alCambiar,
+    ),
+    nota: nota,
+  );
+}
+
+/// Monto dentro de una fila, sin etiqueta propia: la dice la fila.
+class CampoMonto extends StatelessWidget {
+  const CampoMonto(this.etiqueta, this.control,
+      {super.key, this.alCambiar, this.ancho = 124, this.entero = false});
+  final String etiqueta;
+  final TextEditingController control;
+  final VoidCallback? alCambiar;
+  final double ancho;
+  final bool entero;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: ancho,
+    child: Semantics(
+      label: etiqueta,
       child: TextField(
         controller: control,
-        keyboardType: numero
-            ? const TextInputType.numberWithOptions(decimal: true, signed: true)
-            : TextInputType.text,
-        textCapitalization: TextCapitalization.sentences,
-        onChanged: alCambiar,
-        decoration: InputDecoration(labelText: etiqueta, border: const OutlineInputBorder()),
+        textAlign: entero ? TextAlign.center : TextAlign.end,
+        keyboardType: entero ? TextInputType.number : _tecladoNumerico,
+        textInputAction: TextInputAction.next,
+        style: TextStyle(
+          fontFamily: Marca.de(context).cifras,
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).colorScheme.onSurface,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+        onChanged: (_) => alCambiar?.call(),
+        decoration: InputDecoration(
+          hintText: entero ? '0' : '0.00',
+          isDense: true,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+/// Fecha en la barra superior de un formulario.
+class BotonFecha extends StatelessWidget {
+  const BotonFecha(this.fecha, this.alCambiar, {super.key});
+  final DateTime fecha;
+  final ValueChanged<DateTime> alCambiar;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () async {
+      final elegida = await elegirFecha(context, fecha);
+      if (elegida != null) alCambiar(elegida);
+    },
+    child: Semantics(
+      label: 'Cambiar la fecha',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(fechaBreve(fecha)),
+          const SizedBox(width: 4),
+          const Icono(Iconos.abajo, tamano: 18),
+        ],
+      ),
+    ),
+  );
 }
 
 class CampoFecha extends StatelessWidget {
@@ -357,22 +480,30 @@ class CampoFecha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final v = valor;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: InkWell(
+    return Etiquetado(
+      etiqueta,
+      InkWell(
+        borderRadius: BorderRadius.circular(10),
         onTap: () async {
           final elegido = await elegirFecha(context, v, permiteSiguiente: opcional);
           if (elegido != null) alCambiar(elegido);
         },
         child: InputDecorator(
           decoration: InputDecoration(
-            labelText: etiqueta,
-            border: const OutlineInputBorder(),
             suffixIcon: opcional && v != null
-                ? IconButton(tooltip: 'Quitar fecha', icon: const Icono(Iconos.quitar), onPressed: () => alCambiar(null))
-                : const Icono(Iconos.fecha),
+                ? IconButton(
+                    tooltip: 'Quitar fecha',
+                    icon: const Icono(Iconos.quitar, tamano: 20),
+                    onPressed: () => alCambiar(null),
+                  )
+                : const Icono(Iconos.fecha, tamano: 20),
           ),
-          child: Text(v == null ? 'Sin fecha' : fechaCorta(v)),
+          child: Text(
+            v == null ? 'Sin fecha' : fechaBreve(v),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
         ),
       ),
     );
@@ -398,97 +529,6 @@ DateTime fechaPorDefecto() {
   if (h.year < anio) return DateTime(anio, 1, 1);
   if (h.year > anio) return DateTime(anio, 12, 31);
   return DateTime(h.year, h.month, h.day);
-}
-
-class Dato extends StatelessWidget {
-  const Dato(this.titulo, this.valor, {super.key, this.color, this.nota});
-  final String titulo;
-  final String valor;
-  final Color? color;
-  final String? nota;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = nota;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(titulo, style: Theme.of(context).textTheme.bodySmall),
-            const SizedBox(height: 4),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(valor,
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-            ),
-            if (n != null) Text(n, style: Theme.of(context).textTheme.bodySmall),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Tarjetas en dos columnas.
-class Rejilla extends StatelessWidget {
-  const Rejilla(this.hijos, {super.key});
-  final List<Widget> hijos;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final ancho = c.maxWidth / 2;
-        return Wrap(children: [for (final h in hijos) SizedBox(width: ancho, child: h)]);
-      },
-    );
-  }
-}
-
-/// Gráfico de barras horizontales.
-class Barras extends StatelessWidget {
-  const Barras(this.titulo, this.valores, {super.key});
-  final String titulo;
-  final List<MapEntry<String, int>> valores;
-
-  @override
-  Widget build(BuildContext context) {
-    var mayor = 1;
-    for (final v in valores) {
-      if (v.value.abs() > mayor) mayor = v.value.abs();
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(titulo, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            if (valores.isEmpty) const Text('Sin datos'),
-            for (final v in valores) ...[
-              Row(
-                children: [
-                  Expanded(child: Text(v.key, overflow: TextOverflow.ellipsis)),
-                  Text(rd(v.value)),
-                ],
-              ),
-              const SizedBox(height: 2),
-              LinearProgressIndicator(
-                value: v.value.abs() / mayor,
-                minHeight: 8,
-                color: v.value < 0 ? Theme.of(context).colorScheme.error : null,
-              ),
-              const SizedBox(height: 8),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 Map<String, String> opcionesCuentas(Libro l) => {for (final c in l.cuentas) c.id: c.nombre};

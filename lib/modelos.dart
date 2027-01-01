@@ -177,6 +177,8 @@ class Egreso {
     this.exento = false,
     this.voto = '',
     this.ncf = '',
+    this.soporte = '',
+    this.soporteNombre = '',
     this.fechaBanco,
   });
   String id;
@@ -193,6 +195,8 @@ class Egreso {
   bool exento;
   String voto;
   String ncf;
+  String soporte; // factura o foto: referencia a un adjunto
+  String soporteNombre;
   DateTime? fechaBanco;
 
   Map<String, dynamic> toJson() {
@@ -202,6 +206,7 @@ class Egreso {
       'beneficiario': beneficiario, 'descripcion': descripcion, 'categoria': categoriaId,
       'depto': deptoId, 'cuenta': cuentaId, 'metodo': metodo, 'monto': monto,
       'tasaAplicada': tasaAplicada, 'exento': exento, 'voto': voto, 'ncf': ncf,
+      'soporte': soporte, 'soporteNombre': soporteNombre,
       'fechaBanco': b == null ? '' : fechaIso(b),
     };
   }
@@ -211,7 +216,8 @@ class Egreso {
       beneficiario: _s(j['beneficiario']), descripcion: _s(j['descripcion']),
       categoriaId: _s(j['categoria']), deptoId: _s(j['depto']), cuentaId: _s(j['cuenta']),
       metodo: _s(j['metodo']), monto: _i(j['monto']), tasaAplicada: (j['tasaAplicada'] as num?)?.toDouble(), exento: j['exento'] == true,
-      voto: _s(j['voto']), ncf: _s(j['ncf']), fechaBanco: _fechaOpc(j['fechaBanco']));
+      voto: _s(j['voto']), ncf: _s(j['ncf']), soporte: _s(j['soporte']),
+      soporteNombre: _s(j['soporteNombre']), fechaBanco: _fechaOpc(j['fechaBanco']));
 }
 
 class TrasladoDepto {
@@ -329,12 +335,14 @@ class Conteo {
     Map<int, int>? cantidades,
     this.transferencia = 0,
     this.cheques = 0,
+    this.testigo = '',
   }) : cantidades = cantidades ?? <int, int>{};
   String id;
   DateTime fecha;
   Map<int, int> cantidades;
   int transferencia;
   int cheques;
+  String testigo; // segunda persona que contó
 
   int get efectivo {
     var t = 0;
@@ -349,7 +357,7 @@ class Conteo {
   Map<String, dynamic> toJson() => {
         'id': id, 'fecha': fechaIso(fecha),
         'cantidades': cantidades.map((k, v) => MapEntry('$k', v)),
-        'transferencia': transferencia, 'cheques': cheques,
+        'transferencia': transferencia, 'cheques': cheques, 'testigo': testigo,
       };
 
   factory Conteo.fromJson(Map<String, dynamic> j) {
@@ -360,7 +368,8 @@ class Conteo {
     }
     return Conteo(
         id: _s(j['id']), fecha: _fecha(j['fecha']), cantidades: c,
-        transferencia: _i(j['transferencia']), cheques: _i(j['cheques']));
+        transferencia: _i(j['transferencia']), cheques: _i(j['cheques']),
+        testigo: _s(j['testigo']));
   }
 }
 
@@ -434,10 +443,10 @@ class Libro {
   void validarReferencias() {
     if (cuentas.isEmpty || conceptos.isEmpty || !departamentos.any((d)=>d.id==idGastosGenerales) ||
         !categorias.any((c)=>c.id!=idRemesa)) {
-      throw FormatException('Año $anio · faltan catálogos contables');
+      throw FormatException('Año $anio: faltan catálogos contables');
     }
     if (!tasaImpuesto.isFinite || tasaImpuesto < 0 || tasaImpuesto > 0.1) {
-      throw FormatException('Año $anio · tasa inválida');
+      throw FormatException('Año $anio: tasa inválida');
     }
     final fondos = departamentos.map((d) => d.id).toSet();
     final bancos = cuentas.map((c) => c.id).toSet();
@@ -445,7 +454,7 @@ class Libro {
     final gastos = categorias.map((c) => c.id).toSet();
     void revisar(Set<String> ids, String id, String origen) {
       if (id.isEmpty || !ids.contains(id)) {
-        throw FormatException('Año $anio · $origen · referencia inválida «$id»');
+        throw FormatException('Año $anio, $origen: referencia inválida «$id»');
       }
     }
     for (final i in ingresos) {
@@ -453,7 +462,7 @@ class Libro {
       final regla = i.regla;
       if (regla != null && (regla.id != i.conceptoId || regla.local < -0.000000001 ||
           [regla.campo, regla.mundial, regla.radio].any((v)=> !v.isFinite || v < 0))) {
-        throw FormatException('$linea · regla inválida');
+        throw FormatException('$linea: regla inválida');
       }
       revisar(tipos, i.conceptoId, linea);
       revisar(bancos, i.cuentaId, linea);
@@ -471,7 +480,7 @@ class Libro {
     for (final e in egresos) {
       final tasa = e.tasaAplicada;
       if (tasa != null && (!tasa.isFinite || tasa < 0 || tasa > 0.1)) {
-        throw FormatException('Egreso ${e.id} · tasa inválida');
+        throw FormatException('Egreso ${e.id}: tasa inválida');
       }
       revisar(gastos, e.categoriaId, e.id);
       revisar(bancos, e.cuentaId, e.id);
@@ -561,6 +570,18 @@ class Libro {
       );
 }
 
+/// Nombre oficial: primera línea del membrete. No se edita.
+const String nombreOficial = 'Iglesia Adventista del Séptimo Día';
+
+/// La zona es un número del 1 al 99. Devuelve '' si el texto no lo es.
+String leerZona(String texto) {
+  final n = RegExp(r'^\d{1,2}$').hasMatch(texto.trim()) ? int.parse(texto.trim()) : 0;
+  return n == 0 ? '' : '$n';
+}
+
+/// Los libros anteriores guardaban el campo abreviado.
+String _campo(String v) => v.trim() == 'ACD' ? 'Asociación Central Dominicana' : v;
+
 class Datos {
   Datos({
     List<Map<String,dynamic>>? registros,
@@ -568,6 +589,15 @@ class Datos {
     this.distrito = '',
     this.asociacion = '',
     this.tesorero = '',
+    this.zona = '',
+    this.direccion = '',
+    this.telefono = '',
+    this.anciano = '',
+    this.mayordomia = '',
+    this.diacono = '',
+    this.auditorLocal = '',
+    this.auditorExterno = '',
+    this.logo = '',
     required this.activo,
     required this.libros,
     this.ultimoRespaldo,
@@ -577,11 +607,31 @@ class Datos {
   String distrito;
   String asociacion;
   String tesorero;
+  String zona;
+  String direccion;
+  String telefono;
+  String anciano;
+  String mayordomia;
+  String diacono;
+  String auditorLocal;
+  String auditorExterno;
+  String logo; // imagen de la iglesia local: referencia a un adjunto
   int activo;
   Map<int, Libro> libros;
   DateTime? ultimoRespaldo;
 
   Libro get libro => libros[activo]!;
+
+  /// Tercera línea del membrete.
+  String get ubicacion => [
+        if (distrito.trim().isNotEmpty) 'Distrito ${distrito.trim()}',
+        if (zona.isNotEmpty) 'Zona $zona',
+        if (asociacion.trim().isNotEmpty) asociacion.trim(),
+      ].join(', ');
+
+  /// Cuarta línea del membrete.
+  String get contacto =>
+      [direccion.trim(), telefono.trim()].where((t) => t.isNotEmpty).join(' | ');
 
   Map<String, dynamic> toJson() {
     final u = ultimoRespaldo;
@@ -591,6 +641,15 @@ class Datos {
       'distrito': distrito,
       'asociacion': asociacion,
       'tesorero': tesorero,
+      'zona': zona,
+      'direccion': direccion,
+      'telefono': telefono,
+      'anciano': anciano,
+      'mayordomia': mayordomia,
+      'diacono': diacono,
+      'auditorLocal': auditorLocal,
+      'auditorExterno': auditorExterno,
+      'logo': logo,
       'activo': activo,
       'ultimoRespaldo': u == null ? '' : fechaIso(u),
       'libros': libros.values.map((l) => l.toJson()).toList(),
@@ -611,8 +670,17 @@ class Datos {
       registros: _lista(j['registros'], (r)=> Map<String,dynamic>.from(r)),
       iglesia: _s(j['iglesia']),
       distrito: _s(j['distrito']),
-      asociacion: _s(j['asociacion']),
+      asociacion: _campo(_s(j['asociacion'])),
       tesorero: _s(j['tesorero']),
+      zona: leerZona(_s(j['zona'])),
+      direccion: _s(j['direccion']),
+      telefono: _s(j['telefono']),
+      anciano: _s(j['anciano']),
+      mayordomia: _s(j['mayordomia']),
+      diacono: _s(j['diacono']),
+      auditorLocal: _s(j['auditorLocal']),
+      auditorExterno: _s(j['auditorExterno']),
+      logo: _s(j['logo']),
       activo: activo,
       libros: libros,
       ultimoRespaldo: _fechaOpc(j['ultimoRespaldo']),
@@ -687,7 +755,7 @@ class Datos {
     return Datos(
       iglesia: 'Embajadores de Vida',
       distrito: 'Haina I',
-      asociacion: 'ACD',
+      asociacion: 'Asociación Central Dominicana',
       tesorero: 'Feguens Poitevien',
       activo: anio,
       libros: {anio: libro},

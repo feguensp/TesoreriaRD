@@ -121,14 +121,14 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
     title: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: Text('${fechaCorta(c.linea.fecha)} · ${c.linea.descripcion}')),
+        Expanded(child: Text('${fechaCorta(c.linea.fecha)}, ${c.linea.descripcion}')),
         const SizedBox(width: 8),
         Text(rd(c.linea.monto)),
       ],
     ),
     subtitle: Text(
       [
-        for (final p in c.partidas) '${fechaCorta(p.fecha)} · ${p.descripcion.trim()}',
+        for (final p in c.partidas) '${fechaCorta(p.fecha)}, ${p.descripcion.trim()}',
         if (c.sinImpuesto) 'El banco no incluye aquí el impuesto. Búsquelo en otra línea.',
       ].join('\n'),
     ),
@@ -140,7 +140,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
     final seguras = propuesta.coincidencias.where((c) => c.segura).toList();
     final dudosas = propuesta.coincidencias.where((c) => !c.segura).toList();
     return Scaffold(
-      appBar: AppBar(title: Text('Importar · ${almacen.libro.nombreCuenta(widget.cuentaId)}')),
+      appBar: AppBar(title: Text('Importar a ${almacen.libro.nombreCuenta(widget.cuentaId)}')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

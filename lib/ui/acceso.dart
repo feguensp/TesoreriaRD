@@ -1,0 +1,240 @@
+// Entrada con clave y pantallas de los perfiles que no son de tesorería.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../almacen.dart';
+import '../contabilidad.dart';
+import '../formato.dart';
+import '../gestion.dart';
+import 'agenda.dart';
+import 'comunes.dart';
+import 'configuracion.dart';
+import 'conteo.dart';
+import 'gestion_local.dart';
+import 'iconos.dart';
+import 'libro.dart';
+
+String _papel(String rol) => switch (rol) {
+  'Conteo' => 'Conteo del sábado',
+  'Revisión' => 'Solo consulta',
+  _ => rol,
+};
+
+class Acceso extends StatelessWidget {
+  const Acceso({super.key});
+  @override
+  Widget build(BuildContext context) => switch (almacen.rol) {
+    'Conteo' => const _Auxiliar(),
+    'Revisión' => const _Revision(),
+    _ => const _Entrada(),
+  };
+}
+
+class _Entrada extends StatelessWidget {
+  const _Entrada();
+
+  Future<void> _entrar(BuildContext context, String nombre) async {
+    final v = await pedir(context, nombre, {
+      'Clave': null,
+    }, claves: {'Clave'}, boton: 'Entrar');
+    if (v != null && context.mounted) {
+      await intentar(context, () => almacen.entrar(nombre, v['Clave']!));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = almacen.datos;
+    final t = Theme.of(context).textTheme;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Marca.de(context).azul,
+        body: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 16, 16, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const MarcaApp(tamano: 36),
+                        const Spacer(),
+                        IconButton(
+                          tooltip: 'Ajustes',
+                          color: Colors.white,
+                          onPressed: () => abrir(context, const PantallaConfiguracion()),
+                          icon: const Icono(Iconos.ajustes, color: Colors.white),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 56),
+                    const LogoIglesia(tamano: 72),
+                    if (almacen.logo != null) const SizedBox(height: 14),
+                    Text(
+                      d.iglesia.trim().isEmpty ? 'Tesorería ACD' : d.iglesia,
+                      style: t.displayMedium?.copyWith(
+                        color: Colors.white,
+                        fontFamily: Marca.de(context).cifras,
+                        height: 1.05,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      [
+                        'Tesorería',
+                        if (d.distrito.trim().isNotEmpty) 'Distrito ${d.distrito.trim()}',
+                      ].join(', '),
+                      style: t.bodyLarge?.copyWith(color: suaveEnAzul),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const BarraDosColores(0.55, alto: 44),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 20, 16, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        '¿Quién va a entrar?',
+                        style: t.titleMedium?.copyWith(color: Colors.white),
+                      ),
+                    ),
+                  ),
+                  Grupo([
+                    for (final p in d.tipo('Perfil'))
+                      Renglon(
+                        p['nombre'],
+                        inicial: Iniciales(p['nombre']),
+                        nota: _papel(p['rol']),
+                        alTocar: () => _entrar(context, p['nombre']),
+                      ),
+                  ]),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                    child: Text(
+                      'Cada persona entra con su clave. La app no usa internet.',
+                      style: t.bodySmall?.copyWith(color: suaveEnAzul),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+List<Widget> _acciones(BuildContext context) => [
+  IconButton(
+    tooltip: 'Ajustes',
+    onPressed: () => abrir(context, const PantallaConfiguracion()),
+    icon: const Icono(Iconos.ajustes),
+  ),
+  IconButton(
+    tooltip: 'Cerrar sesión',
+    onPressed: almacen.salir,
+    icon: const Icono(Iconos.salir),
+  ),
+  const SizedBox(width: 4),
+];
+
+class _Auxiliar extends StatelessWidget {
+  const _Auxiliar();
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(almacen.usuario), actions: _acciones(context)),
+    body: ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        Grupo([
+          Renglon(
+            'Registrar conteo de culto',
+            icono: Iconos.conteo,
+            nota: 'Billetes, monedas, cheques y transferencias',
+            alTocar: () => abrir(context, const FormConteo(auxiliar: true)),
+          ),
+          Renglon(
+            'Mis tareas',
+            icono: Iconos.agenda,
+            alTocar: () => abrir(context, const PantallaAgenda()),
+          ),
+        ]),
+      ],
+    ),
+  );
+}
+
+class _Revision extends StatelessWidget {
+  const _Revision();
+  @override
+  Widget build(BuildContext context) {
+    final d = almacen.datos;
+    final mes = almacen.mes;
+    final calc = Calculo(d.libro);
+    final r = calc.resumen(mes);
+    String monto(Object? f) => f is Map && f['monto'] is int ? rd(f['monto']) : 'sin monto';
+    final cambios = d.tipo('Movimiento').where((x) => x['libro'] == d.activo).toList().reversed;
+    final cierres = d.delAnio('Cierre').toList().reversed;
+    return Scaffold(
+      appBar: AppBar(title: Text(almacen.usuario), actions: _acciones(context)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Acumulado a ${periodo(mes, d.activo).toLowerCase()}')),
+              const SelectorMes(),
+            ],
+          ),
+          TotalVista('Dinero en caja y bancos', r.dinero),
+          Grupo([
+            Renglon('Ingresos', monto: r.ingresos),
+            Renglon('Gastos', monto: r.gastosIglesia),
+            Renglon('Por remitir', monto: r.pendiente),
+          ]),
+          const Titulo('Saldo por departamento'),
+          Grupo([
+            for (final s in calc.departamentos(mes))
+              Renglon(s.depto.nombre, cola: Cifra(s.saldo, alerta: true)),
+          ]),
+          const Titulo('Cambios del libro'),
+          if (cambios.isEmpty && cierres.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 4),
+              child: Text('Sin cambios registrados.'),
+            )
+          else
+            Grupo([
+              for (final c in cierres)
+                Renglon(
+                  '${c['cerrado'] ? 'Cierre' : 'Reapertura'} de ${c['periodo']}',
+                  icono: Iconos.cierres,
+                  nota: c['usuario'],
+                ),
+              for (final x in cambios)
+                Renglon(
+                  '${x['accion']}, ${x['tabla']}',
+                  icono: Iconos.historial,
+                  nota:
+                      '${x['usuario']}, ${x['instante'].substring(0, 10)}\n'
+                      'De ${monto(x['anterior'])} a ${monto(x['actual'])}',
+                ),
+            ]),
+        ],
+      ),
+    );
+  }
+}

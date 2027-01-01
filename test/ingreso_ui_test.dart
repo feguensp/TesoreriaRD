@@ -8,6 +8,8 @@ import 'package:tesoreria_acd/aportantes.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/ui/formularios.dart';
 
+import 'ayuda.dart';
+
 void main() {
   testWidgets('El sobre sugiere aportantes, avisa del recibo repetido y amplía el directorio', (
     t,
@@ -47,7 +49,7 @@ void main() {
       );
       await t.tap(find.text('Abrir'));
       await t.pumpAndSettle();
-      await t.enterText(find.widgetWithText(TextField, 'Monto').first, '100');
+      await t.enterText(campo('Diezmo'), '100');
       await t.pump();
     }
 
@@ -62,20 +64,17 @@ void main() {
       expect(find.text('Abrir'), findsOneWidget);
     }
 
-    Finder campo(String etiqueta) => find.ancestor(
-      of: find.text(etiqueta),
-      matching: find.byType(TextField),
-    );
-
     await abrir();
-    await t.enterText(campo('Aportante'), 'ana');
+    await t.enterText(campo('¿De quién es?'), 'ana');
     await t.pumpAndSettle();
     await t.tap(find.text('A001'));
     await t.pumpAndSettle();
-    final codigo = campo('Código del aportante (para su estado)');
+    await t.tap(find.text('Recibo 0002'));
+    await t.pumpAndSettle();
+    final codigo = campo('Código del aportante');
     expect(t.widget<TextField>(codigo).controller!.text, 'A001');
     expect(find.text('Agregar al directorio'), findsNothing);
-    await t.enterText(find.widgetWithText(TextField, '0002'), '1');
+    await t.enterText(campo('Recibo o sobre No.'), '1');
     await t.tap(find.text('Guardar sobre'));
     await t.pumpAndSettle();
     expect(find.text('Recibo repetido'), findsOneWidget);
@@ -89,9 +88,11 @@ void main() {
     expect(almacen.libro.ingresos.last.personaId, 'A001');
 
     await abrir();
-    await t.enterText(campo('Aportante'), 'Ana Ruiz');
+    await t.enterText(campo('¿De quién es?'), 'Ana Ruiz');
     await t.pumpAndSettle();
-    await t.enterText(campo('Aportante'), 'Luis Mota');
+    await t.enterText(campo('¿De quién es?'), 'Luis Mota');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Recibo 0002'));
     await t.pumpAndSettle();
     expect(t.widget<TextField>(codigo).controller!.text, isEmpty);
     expect(find.textContaining('A002'), findsOneWidget);

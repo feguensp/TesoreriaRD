@@ -3,60 +3,79 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../modelos.dart';
 import 'comunes.dart';
 import 'formularios.dart';
 import 'iconos.dart';
 
-void abrir(BuildContext context, Widget pantalla) {
-  Navigator.push(context, MaterialPageRoute<void>(builder: (_) => pantalla));
-}
+enum _Clase { entro, salio, traslado }
 
 class _Fila {
-  _Fila(this.fecha, this.titulo, this.detalle, this.monto, this.deptoId, this.tipoId, this.editar);
+  _Fila(
+    this.clase,
+    this.fecha,
+    this.titulo,
+    this.nota,
+    this.monto,
+    this.editar, {
+    this.buscar = '',
+    this.deptos = const {},
+    this.tipo = '',
+  });
+  final _Clase clase;
   final DateTime fecha;
   final String titulo;
-  final String detalle;
+  final String nota;
   final int monto;
-  final String deptoId;
-  final String tipoId; // concepto o categoría
   final Widget Function() editar;
+  final String buscar; // otros datos por los que se puede encontrar
+  final Set<String> deptos;
+  final String tipo; // categoría del gasto
 }
 
-class PantallaMovimientos extends StatefulWidget {
-  const PantallaMovimientos({super.key});
+class VistaMovimientos extends StatefulWidget {
+  const VistaMovimientos({super.key});
   @override
-  State<PantallaMovimientos> createState() => _PantallaMovimientosState();
+  State<VistaMovimientos> createState() => _VistaMovimientosState();
 }
 
-class _PantallaMovimientosState extends State<PantallaMovimientos> {
+class _VistaMovimientosState extends State<VistaMovimientos> {
+  _Clase? clase;
   bool todoElAnio = false;
   String texto = '';
   String depto = '';
   String concepto = '';
   String categoria = '';
 
-  /// Filtros con efecto en la pestaña. Así no se ofrece uno que no hace nada.
-  Widget _panel(int pestana, VoidCallback refrescar) {
+  // Solo se ofrecen los filtros con efecto en lo que se está viendo.
+  bool get _porDepto => clase != _Clase.traslado;
+  bool get _porConcepto => clase == _Clase.entro;
+  bool get _porCategoria => clase == _Clase.salio;
+
+  Widget _panel(VoidCallback refrescar) {
     final l = almacen.libro;
-    Widget filtro(String etiqueta, String valor, Map<String, String> opciones,
-            ValueChanged<String> cambiar) =>
-        Selector(
-          etiqueta: etiqueta,
-          valor: valor,
-          opciones: {'': 'Todos', ...opciones},
-          alCambiar: (v) {
-            setState(() => cambiar(v));
-            refrescar();
-          },
-        );
+    Widget filtro(
+      String etiqueta,
+      String valor,
+      Map<String, String> opciones,
+      ValueChanged<String> cambiar,
+    ) => Selector(
+      etiqueta: etiqueta,
+      valor: valor,
+      opciones: {'': 'Todos', ...opciones},
+      alCambiar: (v) {
+        setState(() => cambiar(v));
+        refrescar();
+      },
+    );
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Filtrar registros', style: Theme.of(context).textTheme.titleMedium),
+            Text('Filtrar', style: Theme.of(context).textTheme.headlineSmall),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: Text('Todo el año ${l.anio}'),
@@ -67,237 +86,257 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
               },
             ),
             const SizedBox(height: 8),
-            if (pestana < 2)
-              filtro('Departamento', depto, opcionesDeptos(l), (v) => depto = v),
-            if (pestana == 0)
+            if (_porDepto) filtro('Departamento', depto, opcionesDeptos(l), (v) => depto = v),
+            if (_porConcepto)
               filtro('Concepto', concepto, opcionesConceptos(l), (v) => concepto = v),
-            if (pestana == 1)
+            if (_porCategoria)
               filtro('Categoría', categoria, opcionesCategorias(l), (v) => categoria = v),
-            FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Ver registros')),
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Ver movimientos'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Future<void> _filtrar(int pestana) => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        builder: (_) => StatefulBuilder(
-          builder: (_, refrescar) => _panel(pestana, () => refrescar(() {})),
-        ),
-      );
+  Future<void> _filtrar() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) =>
+        StatefulBuilder(builder: (_, refrescar) => _panel(() => refrescar(() {}))),
+  );
 
-  /// Filtros activos de la pestaña, cada uno con la acción que lo quita.
-  List<(String, VoidCallback)> _activos(int pestana) {
+  /// Filtros activos, cada uno con la acción que lo quita.
+  List<(String, VoidCallback)> get _activos {
     final l = almacen.libro;
     return [
       if (todoElAnio) ('Todo el año', () => todoElAnio = false),
-      if (pestana < 2 && depto.isNotEmpty) (l.nombreDepto(depto), () => depto = ''),
-      if (pestana == 0 && concepto.isNotEmpty) (l.nombreConcepto(concepto), () => concepto = ''),
-      if (pestana == 1 && categoria.isNotEmpty)
+      if (_porDepto && depto.isNotEmpty) (l.nombreDepto(depto), () => depto = ''),
+      if (_porConcepto && concepto.isNotEmpty) (l.nombreConcepto(concepto), () => concepto = ''),
+      if (_porCategoria && categoria.isNotEmpty)
         (l.nombreCategoria(categoria), () => categoria = ''),
+    ];
+  }
+
+  List<_Fila> _filas(Libro l, Calculo calc) {
+    bool visible(DateTime f) => f.year == l.anio && (todoElAnio || f.month == almacen.mes);
+    // Los conceptos de un mismo sobre van en una sola fila.
+    final sobres = <String, List<Ingreso>>{};
+    for (final i in l.ingresos) {
+      if (!visible(i.fecha)) continue;
+      if (_porConcepto && concepto.isNotEmpty && i.conceptoId != concepto) continue;
+      if (_porDepto && depto.isNotEmpty && calc.deptoDeIngreso(i) != depto) continue;
+      (sobres[i.sobreId.isEmpty ? i.id : i.sobreId] ??= []).add(i);
+    }
+    String unidos(Iterable<String> partes) =>
+        partes.where((p) => p.trim().isNotEmpty).join(', ');
+    return [
+      for (final s in sobres.values)
+        _Fila(
+          _Clase.entro,
+          s.first.fecha,
+          s.first.aportante.isEmpty ? 'Anónimo' : s.first.aportante,
+          '${s.first.recibo.isEmpty ? 'Sin recibo' : 'Sobre ${s.first.recibo}'}: '
+              '${enumerar(s.map((i) => l.nombreConcepto(i.conceptoId).toLowerCase()).toSet())}',
+          s.fold(0, (a, i) => a + i.monto),
+          () => FormIngreso(original: s.first),
+          buscar: '${l.nombreCuenta(s.first.cuentaId)} ${s.first.metodo} ${s.first.nota}',
+        ),
+      for (final e in l.egresos)
+        if (visible(e.fecha))
+          _Fila(
+            _Clase.salio,
+            e.fecha,
+            e.beneficiario.isEmpty ? l.nombreCategoria(e.categoriaId) : e.beneficiario,
+            unidos([
+              calc.esRemesa(e) ? 'Remesa al campo' : l.nombreDepto(calc.deptoDeEgreso(e)),
+              if (e.descripcion.isNotEmpty) e.descripcion,
+              if (calc.impuesto(e) > 0) 'con impuesto',
+            ]),
+            -calc.total(e),
+            () => FormEgreso(original: e),
+            buscar:
+                '${l.nombreCategoria(e.categoriaId)} ${l.nombreCuenta(e.cuentaId)} ${e.comprobante} ${e.ncf}',
+            deptos: {if (!calc.esRemesa(e)) calc.deptoDeEgreso(e)},
+            tipo: e.categoriaId,
+          ),
+      for (final t in l.trasladosDepto)
+        if (visible(t.fecha))
+          _Fila(
+            _Clase.traslado,
+            t.fecha,
+            'De ${l.nombreDepto(t.desdeId)} a ${l.nombreDepto(t.haciaId)}',
+            unidos([t.motivo, if (t.voto.isNotEmpty) 'voto ${t.voto}']),
+            t.monto,
+            () => FormTrasladoDepto(original: t),
+            deptos: {t.desdeId, t.haciaId},
+          ),
+      for (final t in l.trasladosCuenta)
+        if (visible(t.fecha))
+          _Fila(
+            _Clase.traslado,
+            t.fecha,
+            'De ${l.nombreCuenta(t.desdeId)} a ${l.nombreCuenta(t.haciaId)}',
+            unidos([t.referencia, t.descripcion]),
+            t.monto,
+            () => FormTrasladoCuenta(original: t),
+          ),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
     final l = almacen.libro;
-    final calc = Calculo(l);
-
-    final ingresos = [
-      for (final i in l.ingresos)
-        _Fila(
-          i.fecha,
-          '${l.nombreConcepto(i.conceptoId)}${i.aportante.isEmpty ? '' : ' - ${i.aportante}'}',
-          'Recibo ${i.recibo}  ${l.nombreCuenta(i.cuentaId)}',
-          i.monto,
-          calc.deptoDeIngreso(i),
-          i.conceptoId,
-          () => FormIngreso(original: i),
-        ),
-    ];
-    final egresos = [
-      for (final e in l.egresos)
-        _Fila(
-          e.fecha,
-          '${l.nombreCategoria(e.categoriaId)}${e.beneficiario.isEmpty ? '' : ' - ${e.beneficiario}'}',
-          '${calc.esRemesa(e) ? 'Remesa' : l.nombreDepto(calc.deptoDeEgreso(e))}  ${l.nombreCuenta(e.cuentaId)}  ${e.descripcion}',
-          calc.total(e),
-          calc.esRemesa(e) ? '' : calc.deptoDeEgreso(e),
-          e.categoriaId,
-          () => FormEgreso(original: e),
-        ),
-    ];
-    final deptos = [
-      for (final t in l.trasladosDepto)
-        _Fila(
-          t.fecha,
-          '${l.nombreDepto(t.desdeId)} > ${l.nombreDepto(t.haciaId)}',
-          '${t.motivo}  ${t.voto}',
-          t.monto,
-          '',
-          '',
-          () => FormTrasladoDepto(original: t),
-        ),
-    ];
-    final cuentas = [
-      for (final t in l.trasladosCuenta)
-        _Fila(
-          t.fecha,
-          '${l.nombreCuenta(t.desdeId)} > ${l.nombreCuenta(t.haciaId)}',
-          '${t.referencia}  ${t.descripcion}',
-          t.monto,
-          '',
-          '',
-          () => FormTrasladoCuenta(original: t),
-        ),
-    ];
-
-    Widget lista(int pestana, List<_Fila> filas, {String tipo = '', bool porDepto = false}) {
-      final busqueda = texto.toLowerCase();
-      final visibles = filas.where((f) {
-        if (f.fecha.year != l.anio) return false;
-        if (!todoElAnio && f.fecha.month != almacen.mes) return false;
-        if (porDepto && depto.isNotEmpty && f.deptoId != depto) return false;
-        if (tipo.isNotEmpty && f.tipoId != tipo) return false;
-        return busqueda.isEmpty || '${f.titulo} ${f.detalle}'.toLowerCase().contains(busqueda);
-      }).toList()
-        ..sort((a, b) => b.fecha.compareTo(a.fecha));
-      final total = visibles.fold<int>(0, (a, f) => a + f.monto);
-      return Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text('${visibles.length} registros   Total: ${rd(total)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-          ),
-          Expanded(
-            child: visibles.isEmpty
-                ? Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      busqueda.isNotEmpty || _activos(pestana).any((f) => f.$1 != 'Todo el año')
-                          ? 'Nada coincide con la búsqueda o los filtros.'
-                          : 'Sin registros en ${todoElAnio ? l.anio : periodo(almacen.mes, l.anio)}. '
-                              'Toque + para anotar uno.',
-                      textAlign: TextAlign.center,
-                    ),
-                  )
-                : ListView.builder(
-              padding: const EdgeInsets.only(bottom: 80),
-              itemCount: visibles.length,
-              itemBuilder: (context, i) {
-                final f = visibles[i];
-                return ListTile(
-                  title: Text(f.titulo),
-                  subtitle: Text('${fechaCorta(f.fecha)}  ${f.detalle}'),
-                  trailing: Text(rd(f.monto)),
-                  onTap: () => abrir(context, f.editar()),
-                );
-              },
-            ),
-          ),
-        ],
-      );
+    final textos = Theme.of(context).textTheme;
+    final busqueda = texto.trim().toLowerCase();
+    final visibles = [
+      for (final f in _filas(l, Calculo(l)))
+        if ((clase == null || f.clase == clase) &&
+            (!_porDepto || depto.isEmpty || f.clase == _Clase.entro || f.deptos.contains(depto)) &&
+            (!_porCategoria || categoria.isEmpty || f.tipo == categoria) &&
+            (busqueda.isEmpty ||
+                '${f.titulo} ${f.nota} ${f.buscar}'.toLowerCase().contains(busqueda)))
+          f,
+    ]..sort((a, b) => b.fecha.compareTo(a.fecha));
+    final dias = <List<_Fila>>[];
+    for (final f in visibles) {
+      if (dias.isEmpty || dias.last.first.fecha != f.fecha) dias.add([]);
+      dias.last.add(f);
     }
+    int suma(List<_Fila> filas) =>
+        filas.fold(0, (a, f) => a + (f.clase == _Clase.traslado && clase == null ? 0 : f.monto));
 
-    return DefaultTabController(
-      length: 4,
-      child: Builder(
-        builder: (context) {
-          final control = DefaultTabController.of(context);
-          return Scaffold(
-            appBar: AppBar(
-              title: const Text('Registros'),
-              actions: [
-                if (!todoElAnio) SelectorMes(),
+    final activos = _activos;
+    final filtrado = busqueda.isNotEmpty || activos.isNotEmpty;
+    final conNombre = {
+      null: 'Todos',
+      _Clase.entro: 'Entró',
+      _Clase.salio: 'Salió',
+      _Clase.traslado: 'Traslados',
+    };
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+      itemCount: dias.length + 1,
+      itemBuilder: (context, n) {
+        if (n > 0) {
+          final filas = dias[n - 1];
+          final total = suma(filas);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 12, 4, 6),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(fechaLarga(filas.first.fecha), style: textos.titleSmall)),
+                    if (total != 0)
+                      Cifra(total, tamano: 14.5, color: Marca.de(context).suave),
+                  ],
+                ),
+              ),
+              Grupo([
+                for (final f in filas)
+                  Renglon(
+                    f.titulo,
+                    icono: switch (f.clase) {
+                      _Clase.entro => Iconos.ingreso,
+                      _Clase.salio => Iconos.egreso,
+                      _Clase.traslado => Iconos.movimientos,
+                    },
+                    nota: f.nota,
+                    monto: f.monto,
+                    alTocar: () => abrir(context, f.editar()),
+                  ),
+              ]),
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    decoration: InputDecoration(
+                      prefixIcon: const Icono(Iconos.buscar, tamano: 20),
+                      hintText: 'Nombre, recibo o concepto',
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    onChanged: (v) => setState(() => texto = v),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Filtrar',
+                  style: IconButton.styleFrom(
+                    backgroundColor: Theme.of(context).cardTheme.color,
+                    fixedSize: const Size(48, 48),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  onPressed: _filtrar,
+                  icon: const Icono(Iconos.filtrar, tamano: 20),
+                ),
               ],
-              bottom: const TabBar(
-                isScrollable: true,
-                tabs: [
-                  Tab(text: 'Ingresos'),
-                  Tab(text: 'Egresos'),
-                  Tab(text: 'Entre deptos.'),
-                  Tab(text: 'Entre cuentas'),
+            ),
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final e in conNombre.entries)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(e.value),
+                        selected: clase == e.key,
+                        onSelected: (_) => setState(() => clase = e.key),
+                      ),
+                    ),
                 ],
               ),
             ),
-            body: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          decoration: const InputDecoration(
-                              prefixIcon: Icono(Iconos.buscar), hintText: 'Buscar', isDense: true),
-                          onChanged: (v) => setState(() => texto = v),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextButton.icon(
-                        onPressed: () => _filtrar(control.index),
-                        icon: const Icono(Iconos.filtrar),
-                        label: const Text('Filtrar'),
-                      ),
-                    ],
-                  ),
+            if (activos.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final (nombre, quitar) in activos)
+                    InputChip(
+                      deleteIcon: const Icono(Iconos.quitar, tamano: 18),
+                      label: Text(nombre),
+                      deleteButtonTooltipMessage: 'Quitar filtro',
+                      onDeleted: () => setState(quitar),
+                    ),
+                ],
+              ),
+            if (filtrado)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+                child: Text(
+                  '${visibles.length} ${visibles.length == 1 ? 'movimiento' : 'movimientos'}, '
+                  '${rd(suma(visibles))}',
+                  style: textos.titleSmall,
                 ),
-                ListenableBuilder(
-                  listenable: control,
-                  builder: (context, _) {
-                    final activos = _activos(control.index);
-                    if (activos.isEmpty) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Wrap(
-                          spacing: 8,
-                          children: [
-                            for (final (nombre, quitar) in activos)
-                              InputChip(
-                                deleteIcon: const Icono(Iconos.quitar, tamano: 18),
-                                label: Text(nombre),
-                                deleteButtonTooltipMessage: 'Quitar filtro',
-                                onDeleted: () => setState(quitar),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+              ),
+            if (visibles.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
+                child: Text(
+                  busqueda.isNotEmpty || activos.any((f) => f.$1 != 'Todo el año')
+                      ? 'Nada coincide con la búsqueda o los filtros.'
+                      : 'Sin movimientos en ${todoElAnio ? l.anio : periodo(almacen.mes, l.anio)}. '
+                            'Toque + para anotar uno.',
                 ),
-                Expanded(
-                  child: TabBarView(
-                    children: [
-                      lista(0, ingresos, tipo: concepto, porDepto: true),
-                      lista(1, egresos, tipo: categoria, porDepto: true),
-                      lista(2, deptos),
-                      lista(3, cuentas),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            floatingActionButton: FloatingActionButton(
-              onPressed: () {
-                const formularios = <Widget>[
-                  FormIngreso(),
-                  FormEgreso(),
-                  FormTrasladoDepto(),
-                  FormTrasladoCuenta(),
-                ];
-                abrir(context, formularios[control.index]);
-              },
-              child: const Icono(Iconos.agregar),
-            ),
-          );
-        },
-      ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

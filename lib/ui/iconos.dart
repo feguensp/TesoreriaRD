@@ -92,9 +92,18 @@ class _Ruta extends PathProxy {
 /// Aviso de copia para la página de licencias de la app.
 void registrarLicencias() => LicenseRegistry.addLicense(() async* {
   yield const LicenseEntryWithLineBreaks(['Hugeicons'], _licencia);
-  yield LicenseEntryWithLineBreaks([
-    'Inter',
-  ], await rootBundle.loadString('assets/fonts/Inter-LICENSE.txt'));
+  for (final (nombre, archivo) in const [
+    ('Archivo', 'Archivo'),
+    ('Inter', 'Inter'),
+    ('DM Sans', 'DMSans'),
+    ('IBM Plex Sans', 'IBMPlexSans'),
+    ('Public Sans', 'PublicSans'),
+    ('Atkinson Hyperlegible', 'Atkinson'),
+  ]) {
+    yield LicenseEntryWithLineBreaks([
+      nombre,
+    ], await rootBundle.loadString('assets/fonts/$archivo-LICENSE.txt'));
+  }
 });
 
 const _licencia = '''

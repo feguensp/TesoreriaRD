@@ -1,6 +1,9 @@
 // Formularios de registro.
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import '../adjuntos.dart';
 import '../almacen.dart';
 import '../aportantes.dart';
 import '../contabilidad.dart';
@@ -12,11 +15,8 @@ import 'aportantes.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
-Widget _botonGuardar(VoidCallback alPulsar) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: FilledButton.icon(
-          onPressed: alPulsar, icon: const Icono(Iconos.listo), label: const Text('Guardar')),
-    );
+Widget _botonGuardar(String texto, VoidCallback alPulsar) =>
+    FilledButton(onPressed: alPulsar, child: Text(texto));
 
 List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Function(String) borrar, {String titulo = 'Anular registro'}) => [
       if (visible)
@@ -37,13 +37,17 @@ List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Func
     ];
 
 class _Linea {
-  _Linea(this.conceptoId, this.deptoId, String monto)
+  _Linea(this.conceptoId, this.deptoId, String monto, {this.fija = false})
       : monto = TextEditingController(text: monto);
   String conceptoId;
   String deptoId;
   final TextEditingController monto;
-  bool designar = false; // se pidió elegir el departamento
+  final bool fija; // renglón de siempre: solo se escribe el monto
+  int get centavos => leerMonto(monto.text) ?? 0;
 }
+
+/// Conceptos que trae casi todo sobre. Los demás se agregan.
+const _habituales = [idDiezmo, 'ofrenda', 'gratitud', 'protemplo'];
 
 /// Un sobre puede tener varios conceptos; cada línea es un ingreso.
 class FormIngreso extends StatefulWidget {
@@ -76,6 +80,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   bool _guardando = false;
   bool? _alDirectorio; // null: según el caso
   final lineas = <_Linea>[];
+  bool _verRecibo = false, _verEntrada = false, _verNota = false;
 
   @override
   void initState() {
@@ -92,7 +97,13 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     nota.text = o?.nota ?? '';
     originales = o == null ? [] : l.lineasSobre(o);
     sobreId = o == null || o.sobreId.isEmpty ? nuevoId() : o.sobreId;
-    if (o == null) lineas.add(_Linea(l.conceptos.first.id, '', ''));
+    if (o == null) {
+      final fijos = l.conceptos.where((c) => _habituales.contains(c.id));
+      for (final c in fijos.isEmpty ? l.conceptos.take(4) : fijos) {
+        lineas.add(_Linea(c.id, '', '', fija: true));
+      }
+    }
+    _verNota = nota.text.isNotEmpty;
     for (final original in originales) {
       lineas.add(_Linea(original.conceptoId, original.deptoId, montoEditable(original.monto)));
     }
@@ -108,17 +119,44 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   bool get _agregar =>
       _puedeAgregar && (_alDirectorio ?? (widget.original == null && _homonimo == null));
 
-  static final _aLaIzquierda = TextButton.styleFrom(alignment: Alignment.centerLeft);
+  void _agregarLinea() => setState(() {
+    final usados = lineas.map((x) => x.conceptoId).toSet();
+    final libres = almacen.libro.conceptos.where((c) => !usados.contains(c.id));
+    lineas.add(_Linea((libres.firstOrNull ?? almacen.libro.conceptos.first).id, '', ''));
+  });
 
-  Widget _botonAgregar(Libro l) => TextButton.icon(
-        style: _aLaIzquierda,
-        onPressed: () => setState(() {
-          final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
-          lineas.add(_Linea(segundo, '', ''));
-        }),
-        icon: const Icono(Iconos.agregar),
-        label: const Text('Agregar otro concepto'),
-      );
+  /// A dónde va el dinero de un concepto.
+  String _destino(Libro l, String conceptoId) {
+    final c = l.conceptos.where((c) => c.id == conceptoId).firstOrNull;
+    if (c == null) return '';
+    if (c.local <= 0.0000001) return 'Todo va al campo';
+    final depto = c.deptoId.isEmpty ? '' : l.nombreDepto(c.deptoId);
+    if (c.local >= 0.9999999) return depto.isEmpty ? 'Todo queda en la iglesia' : 'Todo va a $depto';
+    return '${pct(c.local)} queda en la iglesia';
+  }
+
+  /// Lo que se queda en la iglesia si se guarda ahora.
+  int _local(Libro l) {
+    final calc = Calculo(l);
+    var suma = 0;
+    for (final (i, x) in lineas.indexed) {
+      if (x.centavos <= 0) continue;
+      final igual = i < originales.length && originales[i].conceptoId == x.conceptoId;
+      suma += calc
+          .reparto(
+            Ingreso(
+              id: '',
+              fecha: fecha,
+              conceptoId: x.conceptoId,
+              cuentaId: cuentaId,
+              monto: x.centavos,
+              regla: igual ? originales[i].regla : null,
+            ),
+          )
+          .local;
+    }
+    return suma;
+  }
 
   String _siguienteRecibo(Libro l) {
     var mayor = 0;
@@ -142,9 +180,19 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   }
 
   Future<void> _guardar() async {
-    final montos = lineas.map((x) => leerMonto(x.monto.text) ?? 0).toList();
-    if (montos.any((m) => m <= 0)) {
-      aviso(context, 'Escriba un monto mayor que cero en cada línea');
+    if (lineas.any((x) => !montoValido(x.monto.text) || x.centavos < 0)) {
+      aviso(context, avisoMonto);
+      return;
+    }
+    // En un sobre nuevo, lo que se deja en blanco no se guarda.
+    final usadas = widget.original == null ? lineas.where((x) => x.centavos > 0).toList() : lineas;
+    if (usadas.isEmpty || usadas.any((x) => x.centavos <= 0)) {
+      aviso(
+        context,
+        widget.original == null
+            ? 'Escriba al menos un monto'
+            : 'Escriba un monto mayor que cero en cada línea',
+      );
       return;
     }
     final o = widget.original;
@@ -162,7 +210,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
       context,
       recibo: o != null && o.recibo == numero ? null : numero,
       excepto: originales.map((i) => i.id).toSet(),
-      lineas: lineas.map((x) => (x.conceptoId, x.deptoId)),
+      lineas: usadas.map((x) => (x.conceptoId, x.deptoId)),
     );
     if (!seguir || !mounted) {
       _guardando = false;
@@ -171,20 +219,20 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     final nuevo = _agregar ? Aportante(almacen.datos.siguienteCodigo(), nombre) : null;
     final codigo = nuevo?.codigo ?? dueno?.codigo ?? persona.text.trim();
     final nuevos = <Ingreso>[
-      for (var i = 0; i < lineas.length; i++)
+      for (var i = 0; i < usadas.length; i++)
         Ingreso(
           id: i < originales.length ? originales[i].id : nuevoId(),
-          regla: i < originales.length && originales[i].conceptoId == lineas[i].conceptoId ? originales[i].regla : null,
+          regla: i < originales.length && originales[i].conceptoId == usadas[i].conceptoId ? originales[i].regla : null,
           sobreId: sobreId,
           fecha: fecha,
           recibo: recibo.text.trim(),
           personaId: nombre.isEmpty ? '' : codigo,
           aportante: nombre,
-          conceptoId: lineas[i].conceptoId,
-          deptoId: lineas[i].deptoId,
+          conceptoId: usadas[i].conceptoId,
+          deptoId: usadas[i].deptoId,
           cuentaId: cuentaId,
           metodo: metodo,
-          monto: montos[i],
+          monto: usadas[i].centavos,
           fechaBanco: i < originales.length && fechaBanco == o?.fechaBanco
               ? originales[i].fechaBanco : fechaBanco,
           nota: nota.text.trim(),
@@ -209,10 +257,94 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   Widget build(BuildContext context) {
     final l = almacen.libro;
     final o = widget.original;
-    final total = lineas.fold<int>(0, (a, x) => a + (leerMonto(x.monto.text) ?? 0));
+    final textos = Theme.of(context).textTheme;
+    final colores = Theme.of(context).colorScheme;
+    final m = Marca.de(context);
+    final total = lineas.fold<int>(0, (a, x) => a + x.centavos);
+    final local = _local(l);
+    final dueno = almacen.datos.aportante(persona.text);
+    final otros = {for (final c in l.conceptos) if (!lineas.any((x) => x.fija && x.conceptoId == c.id)) c.id};
+
+    Widget linea(int i) {
+      final x = lineas[i];
+      final monto = CampoMonto(
+        x.fija ? l.nombreConcepto(x.conceptoId) : 'Monto',
+        x.monto,
+        alCambiar: () => setState(() {}),
+      );
+      if (x.fija) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.nombreConcepto(x.conceptoId), style: textos.bodyLarge),
+                    Text(_destino(l, x.conceptoId), style: textos.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              monto,
+            ],
+          ),
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Selector(
+              etiqueta: 'Concepto',
+              valor: x.conceptoId,
+              opciones: {
+                for (final e in opcionesConceptos(l).entries)
+                  if (otros.contains(e.key) || e.key == x.conceptoId) e.key: e.value,
+              },
+              alCambiar: (v) => setState(() => x.conceptoId = v),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Selector(
+                    etiqueta: 'Departamento',
+                    valor: x.deptoId,
+                    opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
+                    alCambiar: (v) => setState(() => x.deptoId = v),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(width: 124, child: Etiquetado('Monto', monto)),
+              ],
+            ),
+            Row(
+              children: [
+                Expanded(child: Text(
+                  x.deptoId.isEmpty ? _destino(l, x.conceptoId) : 'Designado a ${l.nombreDepto(x.deptoId)}',
+                  style: textos.bodySmall,
+                )),
+                if (lineas.length > 1 && (o == null || i == lineas.length - 1))
+                  TextButton(
+                    onPressed: () => setState(() => lineas.removeAt(i).monto.dispose()),
+                    child: const Text('Quitar'),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      );
+    }
+
     return protegido(Scaffold(
       appBar: AppBar(
-        title: Text(o == null ? 'Nuevo ingreso' : 'Editar sobre'),
+        title: Text(
+          recibo.text.trim().isEmpty ? 'Sobre' : 'Sobre ${recibo.text.trim()}',
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (o != null)
             IconButton(
@@ -220,135 +352,179 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                 icon: const Icono(Iconos.recibo), onPressed: () => compartirRecibo(context, o)),
           ..._accionBorrar(context, o != null,
               (m) => almacen.operar((d,u) => d.libro.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id)), motivo:m), titulo: 'Anular sobre completo (${originales.length} líneas)'),
+          BotonFecha(fecha, (v) => setState(() => fecha = v)),
+          const SizedBox(width: 8),
         ],
       ),
-      // El total va en el cuerpo y no en bottomNavigationBar, que el teclado taparía.
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (o != null && l.ambiguo(o))
-                  const Text('Recibo antiguo con líneas coincidentes. Revise el original. Solo se editará o imprimirá esta línea.'),
-                CampoFecha(
-                    etiqueta: 'Fecha',
-                    valor: fecha,
-                    alCambiar: (v) => setState(() => fecha = v ?? fecha)),
-                Campo('Recibo / Sobre No.', recibo),
-                CampoAportante(nombre: aportante, codigo: persona, alCambiar: () => setState(() {})),
-                Campo('Código del aportante (para su estado)', persona, alCambiar: (_) => setState(() {})),
-                if (_puedeAgregar)
-                  SwitchListTile(
-                    contentPadding: const EdgeInsets.only(bottom: 12),
-                    title: const Text('Agregar al directorio'),
-                    subtitle: Text(_homonimo == null
-                        ? 'Se le asignará el código ${almacen.datos.siguienteCodigo()}'
-                        : 'Ya existe ${_homonimo!.nombre} (${_homonimo!.codigo}). Elíjalo en la lista o active esto si es otra persona.'),
-                    value: _agregar,
-                    onChanged: (v) => setState(() => _alDirectorio = v),
-                  ),
-                for (var i = 0; i < lineas.length; i++) ...[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Selector(
-                          etiqueta: 'Concepto',
-                          valor: lineas[i].conceptoId,
-                          opciones: opcionesConceptos(l),
-                          alCambiar: (v) => setState(() => lineas[i].conceptoId = v),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        flex: 2,
-                        child: Campo('Monto', lineas[i].monto,
-                            numero: true, alCambiar: (_) => setState(() {})),
-                      ),
-                    ],
-                  ),
-                  if (lineas[i].designar ||
-                      lineas[i].deptoId.isNotEmpty ||
-                      l.designadaSinDestino(lineas[i].conceptoId, '')) ...[
-                    Selector(
-                      etiqueta: l.designadaSinDestino(lineas[i].conceptoId, '')
-                          ? 'Departamento designado'
-                          : 'Departamento designado (opcional)',
-                      valor: lineas[i].deptoId,
-                      opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
-                      alCambiar: (v) => setState(() => lineas[i].deptoId = v),
-                    ),
-                    if (o == null && i == lineas.length - 1) _botonAgregar(l),
-                  ] else ...[
-                    if (o == null && i == lineas.length - 1) _botonAgregar(l),
-                    TextButton.icon(
-                      style: _aLaIzquierda,
-                      onPressed: () => setState(() => lineas[i].designar = true),
-                      icon: const Icono(Iconos.departamentos),
-                      label: const Text('Designar a un departamento'),
-                    ),
+      body: CuerpoFormulario(
+        campos: [
+          if (o != null && l.ambiguo(o))
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text('Recibo antiguo con líneas coincidentes. Revise el original. Solo se editará o imprimirá esta línea.'),
+            ),
+          CampoAportante(
+            nombre: aportante,
+            codigo: persona,
+            nota: dueno == null
+                ? (aportante.text.trim().isEmpty ? 'Déjelo en blanco si es anónimo' : null)
+                : 'Está en el directorio con el código ${dueno.codigo}',
+            alCambiar: () => setState(() {}),
+          ),
+          if (_puedeAgregar)
+            SwitchListTile(
+              contentPadding: const EdgeInsets.only(bottom: 12),
+              title: const Text('Agregar al directorio'),
+              subtitle: Text(_homonimo == null
+                  ? 'Se le asignará el código ${almacen.datos.siguienteCodigo()}'
+                  : 'Ya existe ${_homonimo!.nombre} (${_homonimo!.codigo}). Elíjalo en la lista o active esto si es otra persona.'),
+              value: _agregar,
+              onChanged: (v) => setState(() => _alDirectorio = v),
+            ),
+          Material(
+            color: Theme.of(context).cardTheme.color,
+            borderRadius: BorderRadius.circular(14),
+            clipBehavior: Clip.antiAlias,
+            child: CustomPaint(
+              painter: _Solapa(m.linea),
+              child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 40, 16, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(o == null ? 'Llene solo lo que trae el sobre' : 'Lo que trae el sobre',
+                      style: textos.titleMedium),
+                  for (var i = 0; i < lineas.length; i++) ...[
+                    linea(i),
+                    const Divider(height: 1),
                   ],
-                  const Divider(),
+                  if (o == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton.icon(
+                        onPressed: _agregarLinea,
+                        icon: const Icono(Iconos.agregar, tamano: 20),
+                        label: const Text('Otro concepto o departamento'),
+                      ),
+                    )
+                  else
+                    const SizedBox(height: 10),
                 ],
-                if (lineas.length > 1)
-                  TextButton(
-                    onPressed: () => setState(() => lineas.removeLast().monto.dispose()),
-                    child: const Text('Quitar la última línea'),
-                  ),
-                Selector(
-                    etiqueta: 'Cuenta donde entra',
-                    valor: cuentaId,
-                    opciones: opcionesCuentas(l),
-                    alCambiar: (v) => setState(() => cuentaId = v)),
-                Selector(
-                    etiqueta: 'Método',
-                    valor: metodo,
-                    opciones: opcionesMetodos,
-                    alCambiar: (v) => setState(() => metodo = v)),
+              ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Grupo([
+            Renglon(
+              'Entra en ${l.nombreCuenta(cuentaId)}, ${_modo(metodo)}',
+              icono: Iconos.cuentas,
+              cola: Text(_verEntrada ? 'Listo' : 'Cambiar', style: textos.titleSmall),
+              alTocar: () => setState(() => _verEntrada = !_verEntrada),
+            ),
+            if (_verEntrada)
+              _Dentro([
+                Pareja(
+                  Selector(
+                      etiqueta: 'Cuenta donde entra',
+                      valor: cuentaId,
+                      opciones: opcionesCuentas(l),
+                      alCambiar: (v) => setState(() => cuentaId = v)),
+                  Selector(
+                      etiqueta: 'Método',
+                      valor: metodo,
+                      opciones: opcionesMetodos,
+                      alCambiar: (v) => setState(() => metodo = v)),
+                ),
                 if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
                   CampoFecha(
                       etiqueta: 'Fecha en banco',
                       valor: fechaBanco,
                       opcional: true,
                       alCambiar: (v) => setState(() => fechaBanco = v)),
-                Campo('Observación', nota),
+              ]),
+            Renglon(
+              recibo.text.trim().isEmpty ? 'Sin número de recibo' : 'Recibo ${recibo.text.trim()}',
+              icono: Iconos.recibo,
+              nota: persona.text.trim().isEmpty ? null : 'Código del aportante ${persona.text.trim()}',
+              cola: Text(_verRecibo ? 'Listo' : 'Cambiar', style: textos.titleSmall),
+              alTocar: () => setState(() => _verRecibo = !_verRecibo),
+            ),
+            if (_verRecibo)
+              _Dentro([
+                Pareja(
+                  Campo('Recibo o sobre No.', recibo, alCambiar: (_) => setState(() {})),
+                  Campo('Código del aportante', persona, alCambiar: (_) => setState(() {})),
+                ),
+              ]),
+            if (_verNota)
+              _Dentro([Campo('Nota', nota, enfocar: o == null)])
+            else
+              Renglon('Agregar una nota',
+                  icono: Iconos.agregar, alTocar: () => setState(() => _verNota = true)),
+          ]),
+        ],
+        pie: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (total > 0) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text('Iglesia ${cifra(local)}',
+                        style: textos.titleSmall?.copyWith(color: colores.secondary)),
+                  ),
+                  Text('Campo ${cifra(total - local)}',
+                      style: textos.titleSmall?.copyWith(color: colores.tertiary)),
+                ],
+              ),
+              const SizedBox(height: 6),
+              BarraDosColores(local / total, alto: 14, radio: 4),
+              const SizedBox(height: 10),
+            ],
+            Row(
+              children: [
+                Expanded(child: TotalPie('Total', total)),
+                const SizedBox(width: 12),
+                _botonGuardar('Guardar sobre', _guardar),
               ],
             ),
-          ),
-          Material(
-            elevation: 3,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('Total del sobre', style: Theme.of(context).textTheme.bodySmall),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(rd(total), style: Theme.of(context).textTheme.titleLarge),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    FilledButton(onPressed: _guardar, child: const Text('Guardar sobre')),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ));
   }
+}
+
+String _modo(String metodo) => switch (metodo) {
+  'Efectivo' => 'en efectivo',
+  'Tarjeta débito' => 'con tarjeta',
+  _ => 'por ${metodo.toLowerCase()}',
+};
+
+/// Campos que aparecen al abrir una fila.
+class _Dentro extends StatelessWidget {
+  const _Dentro(this.hijos);
+  final List<Widget> hijos;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: hijos),
+  );
+}
+
+/// Solapa del sobre de diezmo.
+class _Solapa extends CustomPainter {
+  _Solapa(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size s) => canvas.drawPath(
+    Path()..addPolygon([Offset.zero, Offset(s.width, 0), Offset(s.width / 2, 32)], true),
+    Paint()..color = color,
+  );
+  @override
+  bool shouldRepaint(_Solapa o) => o.color != color;
 }
 
 Future<void> compartirRecibo(BuildContext context, Ingreso i) async {
@@ -362,12 +538,13 @@ Future<void> compartirRecibo(BuildContext context, Ingreso i) async {
   final lineas = l.lineasSobre(i);
   final numero = i.recibo.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
   return generarPdf(context, 'Recibo_${numero}_${fechaIso(i.fecha)}.pdf',
-      () => pdfRecibo(almacen.datos, lineas));
+      () => pdfRecibo(almacen.datos, lineas, logo: almacen.logo));
 }
 
 class FormEgreso extends StatefulWidget {
-  const FormEgreso({super.key, this.original});
+  const FormEgreso({super.key, this.original, this.remesa = false});
   final Egreso? original;
+  final bool remesa; // pago de la remesa al campo
   @override
   State<FormEgreso> createState() => _FormEgresoState();
 }
@@ -376,11 +553,13 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
   @override
   List<Object?> get valores => [
         fecha, fechaBanco, categoriaId, deptoId, cuentaId, metodo, exento,
-        comprobante.text, beneficiario.text, descripcion.text, monto.text, voto.text, ncf.text,
+        comprobante.text, beneficiario.text, descripcion.text, monto.text, voto.text, ncf.text, soporte,
       ];
 
   late DateTime fecha;
   DateTime? fechaBanco;
+  late String soporte = widget.original?.soporte ?? '';
+  late String soporteNombre = widget.original?.soporteNombre ?? '';
   late String categoriaId;
   late String deptoId;
   late String cuentaId;
@@ -400,7 +579,8 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
     final l = almacen.libro;
     fecha = o?.fecha ?? fechaPorDefecto();
     fechaBanco = o?.fechaBanco;
-    categoriaId = o?.categoriaId ?? l.categorias.firstWhere((c) => c.id != idRemesa).id;
+    categoriaId = o?.categoriaId ??
+        (widget.remesa ? idRemesa : l.categorias.firstWhere((c) => c.id != idRemesa).id);
     deptoId = (o == null || o.deptoId.isEmpty) ? idGastosGenerales : o.deptoId;
     cuentaId = o?.cuentaId ?? l.cuentas.first.id;
     metodo = o?.metodo ?? 'Efectivo';
@@ -445,6 +625,8 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
       exento: exento,
       voto: voto.text.trim(),
       ncf: ncf.text.trim(),
+      soporte: soporte,
+      soporteNombre: soporteNombre,
       fechaBanco: fechaBanco,
     );
     await guardarYCerrar(() {
@@ -453,76 +635,174 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
     });
   }
 
+  Future<void> _adjuntar() async {
+    try {
+      final f = await elegirSoporte();
+      if (f == null || !mounted) return;
+      setState(() {
+        soporte = base64Encode(f.bytes);
+        soporteNombre = f.nombre;
+      });
+    } catch (e) {
+      if (mounted) aviso(context, mensajeError(e));
+    }
+  }
+
+  Future<void> _verSoporte() async {
+    try {
+      final bytes = esAdjunto(soporte) ? await almacen.adjunto(soporte) : base64Decode(soporte);
+      if (mounted) await entregarArchivo(context, soporteNombre, bytes, 'application/octet-stream');
+    } catch (e) {
+      if (mounted) aviso(context, 'No se pudo abrir el archivo. ${mensajeError(e)}');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = almacen.libro;
     final o = widget.original;
     final m = leerMonto(monto.text) ?? 0;
     final imp = Calculo(l).impuestoDe(cuentaId, metodo, m, exento, tasa: o?.cuentaId == cuentaId ? o?.tasaAplicada : null);
+    final textos = Theme.of(context).textTheme;
+    final remesa = categoriaId == idRemesa;
+    final banco = l.cuentas.any((c) => c.id == cuentaId && c.esBanco);
+    final categoria = Selector(
+        etiqueta: 'Categoría',
+        valor: categoriaId,
+        opciones: opcionesCategorias(l),
+        alCambiar: (v) => setState(() => categoriaId = v));
     return protegido(Scaffold(
       appBar: AppBar(
-        title: Text(o == null ? 'Nuevo egreso' : 'Editar egreso'),
-        actions: _accionBorrar(context, o != null,
-            (m) => almacen.operar((d,u) => d.libro.egresos.removeWhere((x) => x.id == o?.id),motivo:m)),
+        title: Text(remesa ? 'Pago de remesa' : 'Gasto'),
+        actions: [
+          ..._accionBorrar(context, o != null,
+            (m) => almacen.operar((d,u) => d.libro.egresos.removeWhere((x) => x.id == o?.id),motivo:m), titulo: 'Anular gasto'),
+          BotonFecha(fecha, (v) => setState(() => fecha = v)),
+          const SizedBox(width: 8),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          CampoFecha(
-              etiqueta: 'Fecha',
-              valor: fecha,
-              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
-          Campo('Comprobante / Cheque No.', comprobante),
-          CampoBeneficiario(beneficiario),
-          Campo('Descripción', descripcion),
-          Selector(
-              etiqueta: 'Categoría',
-              valor: categoriaId,
-              opciones: opcionesCategorias(l),
-              alCambiar: (v) => setState(() => categoriaId = v)),
-          if (categoriaId != idRemesa)
-            Selector(
-                etiqueta: 'Departamento',
-                valor: deptoId,
-                opciones: opcionesDeptos(l),
-                alCambiar: (v) => setState(() => deptoId = v)),
-          Selector(
-              etiqueta: 'Cuenta que paga',
-              valor: cuentaId,
-              opciones: opcionesCuentas(l),
-              alCambiar: (v) => setState(() => cuentaId = v)),
-          Selector(
-              etiqueta: 'Método',
-              valor: metodo,
-              opciones: opcionesMetodos,
-              alCambiar: (v) => setState(() => metodo = v)),
-          Campo('Monto', monto, numero: true, alCambiar: (_) => setState(() {})),
-          SwitchListTile(
-              title: const Text('Exento de impuesto'),
-              value: exento,
-              onChanged: (v) => setState(() => exento = v)),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Text('Impuesto: ${rd(imp)}   Total debitado: ${rd(m + imp)}',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
+      body: CuerpoFormulario(
+        campos: [
+          Etiquetado(
+            '¿Cuánto se pagó?',
+            TextField(
+              controller: monto,
+              textAlign: TextAlign.end,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: textos.displayMedium?.copyWith(fontFamily: Marca.de(context).cifras),
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: '0.00',
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 8),
+                  child: Text('RD\$', style: textos.titleLarge?.copyWith(color: Marca.de(context).suave)),
+                ),
+                prefixIconConstraints: const BoxConstraints(),
+              ),
+            ),
           ),
-          Campo('Voto / Acta No.', voto),
-          Campo('NCF / Factura', ncf),
-          if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
+          CampoBeneficiario(beneficiario),
+          Campo('¿Por qué?', descripcion),
+          if (remesa)
+            categoria
+          else
+            Pareja(
+              Selector(
+                  etiqueta: 'Departamento',
+                  valor: deptoId,
+                  opciones: opcionesDeptos(l),
+                  alCambiar: (v) => setState(() => deptoId = v)),
+              categoria,
+            ),
+          Pareja(
+            Selector(
+                etiqueta: 'Cuenta que paga',
+                valor: cuentaId,
+                opciones: opcionesCuentas(l),
+                alCambiar: (v) => setState(() => cuentaId = v)),
+            Selector(
+                etiqueta: 'Método',
+                valor: metodo,
+                opciones: opcionesMetodos,
+                alCambiar: (v) => setState(() => metodo = v)),
+          ),
+          const Titulo('Comprobantes'),
+          Pareja(
+            Campo(metodo == 'Cheque' ? 'Cheque No.' : 'Comprobante No.', comprobante),
+            Campo('NCF o factura', ncf),
+          ),
+          Pareja(
+            Campo('Voto o acta No.', voto),
+            Etiquetado(
+              'Foto o PDF',
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(64, 48),
+                  side: BorderSide(color: Marca.de(context).borde),
+                ),
+                onPressed: soporte.isEmpty ? _adjuntar : _verSoporte,
+                icon: const Icono(Iconos.adjunto, tamano: 20),
+                label: Text(soporte.isEmpty ? 'Adjuntar' : 'Ver', overflow: TextOverflow.ellipsis),
+              ),
+            ),
+          ),
+          if (soporte.isNotEmpty)
+            Row(
+              children: [
+                Expanded(child: Text(soporteNombre, style: textos.bodySmall)),
+                TextButton(
+                  onPressed: () => setState(() => soporte = soporteNombre = ''),
+                  child: const Text('Quitar archivo'),
+                ),
+              ],
+            ),
+          if (banco)
             CampoFecha(
                 etiqueta: 'Fecha en banco',
                 valor: fechaBanco,
                 opcional: true,
                 alCambiar: (v) => setState(() => fechaBanco = v)),
-          _botonGuardar(_guardar),
+          Grupo([
+            SwitchListTile(
+              title: const Text('Exento del impuesto bancario'),
+              value: exento,
+              onChanged: (v) => setState(() => exento = v),
+            ),
+          ]),
         ],
+        pie: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (imp > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('Impuesto bancario', style: textos.bodySmall)),
+                    Cifra(imp, tamano: 14.5),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                Expanded(child: TotalPie(banco ? 'Sale del banco' : 'Sale de la caja', m + imp)),
+                const SizedBox(width: 12),
+                _botonGuardar(remesa ? 'Guardar pago' : 'Guardar gasto', _guardar),
+              ],
+            ),
+          ],
+        ),
       ),
     ));
   }
 }
 
 class FormTrasladoDepto extends StatefulWidget {
-  const FormTrasladoDepto({super.key, this.original});
+  const FormTrasladoDepto({super.key, this.original, this.desde, this.hacia});
+  final String? desde;
+  final String? hacia;
   final TrasladoDepto? original;
   @override
   State<FormTrasladoDepto> createState() => _FormTrasladoDeptoState();
@@ -547,8 +827,9 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
     final o = widget.original;
     final l = almacen.libro;
     fecha = o?.fecha ?? fechaPorDefecto();
-    desde = o?.desdeId ?? idGastosGenerales;
-    hacia = o?.haciaId ?? l.departamentos.firstWhere((d) => d.id != idGastosGenerales).id;
+    final otro = l.departamentos.firstWhere((d) => d.id != idGastosGenerales).id;
+    hacia = o?.haciaId ?? widget.hacia ?? (widget.desde == otro ? idGastosGenerales : otro);
+    desde = o?.desdeId ?? widget.desde ?? (hacia == idGastosGenerales ? otro : idGastosGenerales);
     monto.text = o == null ? '' : montoEditable(o.monto);
     motivo.text = o?.motivo ?? '';
     voto.text = o?.voto ?? '';
@@ -585,17 +866,23 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
     final o = widget.original;
     return protegido(Scaffold(
       appBar: AppBar(
-        title: const Text('Traslado entre departamentos'),
-        actions: _accionBorrar(context, o != null,
+        title: const Text('Entre departamentos'),
+        actions: [
+          ..._accionBorrar(context, o != null,
             (m) => almacen.operar((d,u) => d.libro.trasladosDepto.removeWhere((x) => x.id == o?.id),motivo:m)),
+          BotonFecha(fecha, (v) => setState(() => fecha = v)),
+          const SizedBox(width: 8),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          CampoFecha(
-              etiqueta: 'Fecha',
-              valor: fecha,
-              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+      body: CuerpoFormulario(
+        pie: Row(
+          children: [
+            Expanded(child: TotalPie('Se mueve', leerMonto(monto.text) ?? 0)),
+            const SizedBox(width: 12),
+            _botonGuardar('Guardar traslado', _guardar),
+          ],
+        ),
+        campos: [
           Selector(
               etiqueta: 'Desde',
               valor: desde,
@@ -606,10 +893,9 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
               valor: hacia,
               opciones: opcionesDeptos(l),
               alCambiar: (v) => setState(() => hacia = v)),
-          Campo('Monto', monto, numero: true),
+          Campo('Monto', monto, numero: true, alCambiar: (_) => setState(() {})),
           Campo('Motivo', motivo),
-          Campo('Voto / Acta No.', voto),
-          _botonGuardar(_guardar),
+          Campo('Voto o acta No.', voto),
         ],
       ),
     ));
@@ -683,17 +969,23 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
     final o = widget.original;
     return protegido(Scaffold(
       appBar: AppBar(
-        title: const Text('Traslado entre cuentas'),
-        actions: _accionBorrar(context, o != null,
+        title: const Text('Entre cuentas'),
+        actions: [
+          ..._accionBorrar(context, o != null,
             (m) => almacen.operar((d,u) => d.libro.trasladosCuenta.removeWhere((x) => x.id == o?.id),motivo:m)),
+          BotonFecha(fecha, (v) => setState(() => fecha = v)),
+          const SizedBox(width: 8),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          CampoFecha(
-              etiqueta: 'Fecha',
-              valor: fecha,
-              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+      body: CuerpoFormulario(
+        pie: Row(
+          children: [
+            Expanded(child: TotalPie('Se mueve', leerMonto(monto.text) ?? 0)),
+            const SizedBox(width: 12),
+            _botonGuardar('Guardar traslado', _guardar),
+          ],
+        ),
+        campos: [
           Selector(
               etiqueta: 'Sale de',
               valor: desde,
@@ -704,7 +996,7 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
               valor: hacia,
               opciones: opcionesCuentas(l),
               alCambiar: (v) => setState(() => hacia = v)),
-          Campo('Monto', monto, numero: true),
+          Campo('Monto', monto, numero: true, alCambiar: (_) => setState(() {})),
           Campo('Referencia', referencia),
           Campo('Descripción', descripcion),
           CampoFecha(
@@ -712,7 +1004,6 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
               valor: fechaBanco,
               opcional: true,
               alCambiar: (v) => setState(() => fechaBanco = v)),
-          _botonGuardar(_guardar),
         ],
       ),
     ));

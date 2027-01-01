@@ -157,7 +157,7 @@ extension Gestion on Datos {
       haciaId: banco,
       monto: monto,
       referencia: ref,
-      descripcion: 'Depósito · ${lote['culto']}',
+      descripcion: 'Depósito: ${lote['culto']}',
     );
     libro.trasladosCuenta.add(t);
     registrar('Depósito', usuario, {

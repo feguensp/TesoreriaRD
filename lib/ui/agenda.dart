@@ -10,37 +10,7 @@ import '../modelos.dart';
 import 'comunes.dart';
 import 'editar_programa.dart';
 import 'gestion_local.dart' show pedir, intentar;
-import 'movimientos.dart';
 import 'iconos.dart';
-
-class ResumenAgenda extends StatelessWidget {
-  const ResumenAgenda({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final hoy = dia(DateTime.now());
-    final lista = almacen.datos.agenda(mover(hoy, 6));
-    final vencidas = lista.where((c) => c.vence.isBefore(hoy)).length;
-    final hoyTotal = lista.where((c) => c.vence == hoy).length;
-    final proxima = lista.firstOrNull;
-    return ListTile(
-      leading: Badge.count(
-        count: vencidas + hoyTotal,
-        isLabelVisible: vencidas + hoyTotal > 0,
-        child: const Icono(Iconos.avisos),
-      ),
-      title: Text('Agenda · $hoyTotal hoy · $vencidas vencidas'),
-      subtitle: Text(
-        proxima == null
-            ? 'Sin pendientes en los próximos 7 días'
-            : '${fechaCorta(proxima.vence)} · ${proxima.titulo}',
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: const Icono(Iconos.siguiente),
-      onTap: () => abrir(context, const PantallaAgenda()),
-    );
-  }
-}
 
 class PantallaAgenda extends StatefulWidget {
   const PantallaAgenda({super.key, this.vista = 'Próximas'});
@@ -105,7 +75,7 @@ class _Agenda extends State<PantallaAgenda> {
     if (!mounted || fecha == null) return;
     final sugerido = d.sugerencia(c);
     final detalle =
-        '${p['persona']} · ${l.nombreCuenta(p['cuenta'])} · ${p['metodo']}\n${ingreso ? l.nombreConcepto(p['concepto']) : l.nombreCategoria(p['concepto'])} · ${fechaCorta(fecha)}';
+        '${p['persona']}, ${l.nombreCuenta(p['cuenta'])}, ${p['metodo']}\n${ingreso ? l.nombreConcepto(p['concepto']) : l.nombreCategoria(p['concepto'])}, ${fechaBreve(fecha)}';
     final datos = await pedir(
       context,
       c.titulo,
@@ -187,7 +157,7 @@ class _Agenda extends State<PantallaAgenda> {
                 title: Text(c.titulo),
                 subtitle: Text(
                   [
-                    '${fechaCorta(c.vence)} · ${c.plan['responsable']} · ${c.plan['prioridad']}',
+                    '${fechaBreve(c.vence)} ${c.plan['responsable']}, prioridad ${'${c.plan['prioridad']}'.toLowerCase()}',
                     if (almacen.autorizado && (c.plan['cuenta'] ?? '') != '')
                       d.libro.nombreCuenta(c.plan['cuenta']),
                     c.plan['nota'] ?? '',
@@ -299,7 +269,7 @@ class _Agenda extends State<PantallaAgenda> {
             ),
         ],
       ),
-      Text('${fechaCorta(desde)} – ${fechaCorta(hasta)}'),
+      Text('Del ${diaDelMes(desde)} al ${diaDelMes(hasta)}'),
       for (final e in {
         'Saldo registrado del libro': real.dinero,
         'Por remitir': real.pendiente,
@@ -341,7 +311,7 @@ class _Agenda extends State<PantallaAgenda> {
           ListTile(
             title: Text(p['titulo']),
             subtitle: Text(
-              '${p['frecuencia']} · ${p['inicio']} · ${d.pausado(p['id']) ? 'Pausada' : 'Activa'}',
+              '${p['frecuencia']} desde ${p['inicio']}, ${d.pausado(p['id']) ? 'pausada' : 'activa'}',
             ),
             trailing: PopupMenuButton<String>(
               icon: const Icono(Iconos.opciones),
@@ -372,8 +342,8 @@ class _Agenda extends State<PantallaAgenda> {
         if (d.tipo('Actividad').isEmpty) const Text('Aún no hay actividad.'),
         for (final r in d.tipo('Actividad').toList().reversed)
           ListTile(
-            title: Text('${r['titulo']} · ${r['estado']}'),
-            subtitle: Text('${r['usuario']} · ${r['instante'].substring(0, 10)}\n${r['nota']}'),
+            title: Text('${r['titulo']}, ${'${r['estado']}'.toLowerCase()}'),
+            subtitle: Text('${r['usuario']}, ${r['instante'].substring(0, 10)}\n${r['nota']}'),
             trailing: r['evidencia'] == null
                 ? null
                 : IconButton(
@@ -428,26 +398,23 @@ class _Agenda extends State<PantallaAgenda> {
           padding: EdgeInsets.all(20),
           child: Text('Sin actividades pendientes en este período.'),
         ),
-      for (final c in lista)
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          leading: Icono(
-            c.clase == 'Tarea'
-                ? Iconos.completada
-                : c.clase == 'Ingreso'
-                ? Iconos.ingreso
-                : Iconos.egreso,
-            color: c.vence.isBefore(hoy) ? Theme.of(context).colorScheme.error : null,
-          ),
-          title: Text(c.titulo),
-          subtitle: Text(
-            '${fechaCorta(c.vence)} · ${c.situacion(hoy)} · ${c.plan['prioridad']}\n${c.clase} · ${c.plan['responsable']}',
-          ),
-          trailing: c.clase == 'Tarea'
-              ? null
-              : Text(d.sugerencia(c) == 0 ? 'Variable' : rd(d.sugerencia(c))),
-          onTap: () => ejecutar(() => atender(c)),
-        ),
+      if (lista.isNotEmpty)
+        Grupo([
+          for (final c in lista)
+            Renglon(
+              c.titulo,
+              icono: c.clase == 'Tarea'
+                  ? Iconos.completada
+                  : c.clase == 'Ingreso'
+                  ? Iconos.ingreso
+                  : Iconos.egreso,
+              color: c.vence.isBefore(hoy) ? Theme.of(context).colorScheme.error : null,
+              nota:
+                  '${fechaBreve(c.vence)} ${c.situacion(hoy)}\n${c.plan['responsable']}, prioridad ${'${c.plan['prioridad']}'.toLowerCase()}',
+              monto: c.clase == 'Tarea' || d.sugerencia(c) == 0 ? null : d.sugerencia(c),
+              alTocar: () => ejecutar(() => atender(c)),
+            ),
+        ]),
     ];
   }
 

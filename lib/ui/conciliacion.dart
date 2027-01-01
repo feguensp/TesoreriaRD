@@ -4,9 +4,9 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../modelos.dart';
-import '../pdf.dart';
 import 'comunes.dart';
 import 'importar_banco.dart';
+import 'vista_informe.dart';
 import 'iconos.dart';
 
 class PantallaConciliacion extends StatefulWidget {
@@ -78,22 +78,20 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
         if (!bancos.containsKey(cuentaId)) cuentaId = bancos.keys.first;
         final mes = almacen.mes;
         final c = Calculo(l).conciliacion(cuentaId, mes);
-        String o(int? v) => v == null ? '-' : rd(v);
         return Scaffold(
           appBar: AppBar(
             title: const Text('Conciliación'),
             actions: [
-              SelectorMes(),
+              const SelectorMes(),
               IconButton(
                 tooltip: 'Informe en PDF',
                 icon: const Icono(Iconos.pdf),
-                onPressed: () => generarPdf(context, 'Conciliacion_${l.anio}_$mes.pdf',
-                    () => pdfConciliacion(almacen.datos, cuentaId, mes)),
+                onPressed: () => abrir(context, VistaInforme.conciliacion(cuentaId, mes)),
               ),
             ],
           ),
           body: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               Selector(
                   etiqueta: 'Cuenta',
@@ -103,43 +101,68 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
               FilledButton(
                   onPressed: () => _editarSaldo(c),
                   child: const Text('Anotar saldo del estado de cuenta')),
+              const SizedBox(height: 8),
               OutlinedButton.icon(
                   onPressed: () => importarEstadoDeCuenta(context, cuentaId),
                   icon: const Icono(Iconos.subir),
                   label: const Text('Importar estado de cuenta (CSV)')),
-              Rejilla([
-                Dato('Estado de cuenta', o(c.estadoCuenta)),
-                Dato('(+) Depósitos en tránsito', rd(c.depositos)),
-                Dato('(-) Pagos en tránsito', rd(c.pagos)),
-                Dato('(+/-) Ajustes', rd(c.ajuste)),
-                Dato('Saldo conciliado', o(c.conciliado)),
-                Dato('Saldo en libros', rd(c.libros)),
-                Dato('Diferencia', o(c.diferencia)),
-                Dato('Estado', c.estado,
-                    color: c.estado == 'CONCILIADO'
-                        ? Theme.of(context).colorScheme.secondary
-                        : (c.estado == 'REVISAR' ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.tertiary)),
-              ]),
-              const ListTile(
-                  title: Text('Partidas en tránsito'),
-                  subtitle: Text('Toque una para anotar la fecha en que apareció en el banco')),
-              for (final p in c.partidas)
-                ListTile(
-                  title: Text(p.descripcion),
-                  subtitle: Text(fechaCorta(p.fecha)),
-                  trailing: Text(rd(p.monto)),
-                  onTap: () async {
-                    final f = await elegirFecha(context, p.fecha, permiteSiguiente: true);
-                    if (f != null && context.mounted) await guardarCambio(context, () => p.marcar(f));
+              const SizedBox(height: 16),
+              Grupo([
+                Renglon('Según el banco',
+                    monto: c.estadoCuenta, nota: c.estadoCuenta == null ? 'Sin anotar' : null),
+                Renglon('Depósitos en tránsito', monto: c.depositos),
+                Renglon('Pagos en tránsito', monto: -c.pagos),
+                if (c.ajuste != 0) Renglon('Ajustes', monto: c.ajuste),
+                if (c.conciliado != null)
+                  Renglon('Saldo conciliado', fuerte: true, monto: c.conciliado),
+                Renglon('Según el libro', monto: c.libros),
+                Renglon(
+                  switch (c.estado) {
+                    'CONCILIADO' => 'Conciliado',
+                    'REVISAR' => 'No coincide',
+                    _ => 'Falta el saldo del banco',
                   },
+                  icono: c.estado == 'CONCILIADO' ? Iconos.listo : Iconos.advertencia,
+                  color: c.estado == 'CONCILIADO'
+                      ? Theme.of(context).colorScheme.secondary
+                      : c.estado == 'REVISAR'
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.tertiary,
+                  fuerte: true,
+                  monto: c.diferencia,
                 ),
+              ]),
+              const Titulo('Partidas en tránsito'),
+              if (c.partidas.isEmpty)
+                const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text('No hay partidas sin marcar.'))
+              else ...[
+                const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text('Toque una para anotar la fecha en que apareció en el banco.')),
+                Grupo([
+                  for (final p in c.partidas)
+                    Renglon(
+                      p.descripcion,
+                      nota: fechaBreve(p.fecha),
+                      monto: p.monto,
+                      alTocar: () async {
+                        final f = await elegirFecha(context, p.fecha, permiteSiguiente: true);
+                        if (f != null && context.mounted) {
+                          await guardarCambio(context, () => p.marcar(f));
+                        }
+                      },
+                    ),
+                ]),
+              ],
               ExpansionTile(
                 title: const Text('Partidas marcadas del libro'),
                 children: [
                   for (final p in Calculo(l).marcadas(cuentaId))
                     ListTile(
                       title: Text(p.descripcion),
-                      subtitle: Text('Banco: ${fechaCorta(p.fechaBanco!)} · ${rd(p.monto)}'),
+                      subtitle: Text('En el banco el ${diaDelMes(p.fechaBanco!)}, ${rd(p.monto)}'),
                       trailing: IconButton(
                         tooltip: 'Quitar fecha bancaria',
                         icon: const Icono(Iconos.deshacer),

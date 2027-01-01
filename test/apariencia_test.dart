@@ -28,21 +28,21 @@ void main() {
   });
 
   test('Las cifras tabulares de los PDF tienen el mismo ancho', () async {
-    for (final peso in ['Regular', 'Bold']) {
-      final fuente = TtfParser(await rootBundle.load('assets/fonts/Inter-$peso.ttf'));
+    for (final peso in ['Regular', 'SemiBold']) {
+      final fuente = TtfParser(await rootBundle.load('assets/fonts/Archivo-$peso.ttf'));
       final anchos = {
-        for (var i = 0; i < 10; i++) fuente.glyphInfoMap[ceroTabularInter + i]!.advanceWidth,
+        for (var i = 0; i < 10; i++) fuente.glyphInfoMap[ceroTabular + i]!.advanceWidth,
       };
       expect(anchos.length, 1, reason: peso);
       // Son las cifras: miden casi lo mismo que las normales y no están vacías.
       final cero = fuente.glyphInfoMap[fuente.charToGlyphIndexMap[0x30]!]!;
-      final tabular = fuente.glyphInfoMap[ceroTabularInter]!;
+      final tabular = fuente.glyphInfoMap[ceroTabular]!;
       expect(tabular.top, closeTo(cero.top, 0.01), reason: peso);
       expect(tabular.advanceWidth, closeTo(cero.advanceWidth, 0.05), reason: peso);
     }
   });
 
-  testWidgets('El tema usa Inter con cifras tabulares y el icono sigue al tema', (t) async {
+  testWidgets('El tema usa Archivo con cifras tabulares y el icono sigue al tema', (t) async {
     await t.pumpWidget(
       MaterialApp(
         theme: temaTesoreria(Brightness.dark),
@@ -61,7 +61,7 @@ void main() {
       ),
     );
     final estilo = DefaultTextStyle.of(t.element(find.text('123'))).style;
-    expect(estilo.fontFamily, 'Inter');
+    expect(estilo.fontFamily, 'Archivo');
     expect(estilo.fontFeatures, contains(const FontFeature.tabularFigures()));
     expect(t.getSize(find.byType(Icono).last), const Size.square(40));
 

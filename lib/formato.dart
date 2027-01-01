@@ -16,7 +16,8 @@ String fechaCorta(DateTime f) =>
     '${f.day.toString().padLeft(2, '0')}/${f.month.toString().padLeft(2, '0')}/${f.year}';
 
 String pct(double v) {
-  final x = v * 100;
+  // 0.57 * 100 da 56.99999999999999.
+  final x = (v * 10000).round() / 100;
   return x == x.roundToDouble() ? '${x.round()}%' : '${x.toStringAsFixed(2)}%';
 }
 
@@ -48,3 +49,30 @@ const String avisoMonto = 'Monto no válido. Ejemplo: 1,250.50';
 String montoEditable(int centavos) => (centavos / 100).toStringAsFixed(2);
 
 String periodo(int mes, int anio) => '${meses[mes - 1]} $anio';
+
+/// Monto sin la moneda: 12,480.00 o −3,327.10.
+String cifra(int centavos) =>
+    rd(centavos).replaceFirst('RD\$ ', '').replaceFirst('-', '−');
+
+const _dias = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+String mesCorto(int mes) => meses[mes - 1].substring(0, 3).toLowerCase();
+
+/// «Sábado 27 de marzo».
+String fechaLarga(DateTime f) =>
+    '${_dias[f.weekday - 1]} ${f.day} de ${meses[f.month - 1].toLowerCase()}';
+
+/// «Sáb. 27 mar.»
+String fechaBreve(DateTime f) =>
+    '${_dias[f.weekday - 1].substring(0, 3)}. ${f.day} ${mesCorto(f.month)}.';
+
+/// «20 de marzo».
+String diaDelMes(DateTime f) => '${f.day} de ${meses[f.month - 1].toLowerCase()}';
+
+/// «uno, dos y tres». Usa «e» delante del sonido i.
+String enumerar(Iterable<String> partes) {
+  final l = partes.toList();
+  if (l.length < 2) return l.join();
+  final y = RegExp(r'^h?[ií]', caseSensitive: false).hasMatch(l.last) ? 'e' : 'y';
+  return '${l.take(l.length - 1).join(', ')} $y ${l.last}';
+}

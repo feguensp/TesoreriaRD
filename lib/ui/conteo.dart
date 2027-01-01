@@ -4,10 +4,9 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import '../gestion.dart';
-import '../pdf.dart';
 import 'comunes.dart';
-import 'movimientos.dart';
 import 'iconos.dart';
+import 'vista_informe.dart';
 
 /// Total de sobres registrados ese día (efectivo, cheque y transferencia).
 Ficha? loteConfirmado(String? id) =>
@@ -26,50 +25,6 @@ int totalSobres(DateTime fecha, {String? conteo}) {
   return t;
 }
 
-class PantallaConteos extends StatelessWidget {
-  const PantallaConteos({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: almacen,
-      builder: (context, _) {
-        final lista = [...almacen.libro.conteos]..sort((a, b) => b.fecha.compareTo(a.fecha));
-        return Scaffold(
-          appBar: AppBar(title: const Text('Conteo del sábado')),
-          body: ListView(
-            children: [
-              for (final c in lista)
-                ListTile(
-                  title: Text(
-                    '${fechaCorta(c.fecha)} · ${loteConfirmado(c.id)?['culto'] ?? 'Sin confirmar'}',
-                  ),
-                  subtitle: Text('Diferencia: ${rd(c.total - totalSobres(c.fecha, conteo: c.id))}'),
-                  trailing: Text(rd(c.total)),
-                  onTap: () {
-                    if (loteConfirmado(c.id) == null) {
-                      abrir(context, FormConteo(original: c));
-                    } else {
-                      generarPdf(
-                        context,
-                        'Conteo_${c.id}.pdf',
-                        () => pdfConteo(almacen.datos, c, totalSobres(c.fecha, conteo: c.id)),
-                      );
-                    }
-                  },
-                ),
-            ],
-          ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => abrir(context, const FormConteo()),
-            child: const Icono(Iconos.agregar),
-          ),
-        );
-      },
-    );
-  }
-}
-
 class FormConteo extends StatefulWidget {
   const FormConteo({super.key, this.original, this.auxiliar = false});
   final bool auxiliar;
@@ -86,6 +41,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
   List<Object?> get valores => [
     fecha,
     culto.text,
+    testigo.text,
     transferencia.text,
     cheques.text,
     for (final c in cantidades.values) c.text,
@@ -94,6 +50,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
   late DateTime fecha;
   final cantidades = <int, TextEditingController>{};
   final culto = TextEditingController();
+  final testigo = TextEditingController();
   final transferencia = TextEditingController();
   final cheques = TextEditingController();
 
@@ -106,6 +63,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
       final n = o?.cantidades[d] ?? 0;
       cantidades[d] = TextEditingController(text: n == 0 ? '' : '$n');
     }
+    testigo.text = o?.testigo ?? '';
     transferencia.text = o == null ? '' : montoEditable(o.transferencia);
     cheques.text = o == null ? '' : montoEditable(o.cheques);
   }
@@ -116,6 +74,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
       c.dispose();
     }
     culto.dispose();
+    testigo.dispose();
     transferencia.dispose();
     cheques.dispose();
     super.dispose();
@@ -127,6 +86,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
     cantidades: {for (final e in cantidades.entries) e.key: int.tryParse(e.value.text.trim()) ?? 0},
     transferencia: leerMonto(transferencia.text) ?? 0,
     cheques: leerMonto(cheques.text) ?? 0,
+    testigo: testigo.text.trim(),
   );
 
   bool _montosValidos() {
@@ -151,9 +111,12 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
     final c = _leer();
     final sobres = widget.auxiliar ? 0 : totalSobres(fecha);
     final o = widget.original;
+    final textos = Theme.of(context).textTheme;
+    final colores = Theme.of(context).colorScheme;
+    void redibujar() => setState(() {});
     return protegido(Scaffold(
       appBar: AppBar(
-        title: const Text('Conteo'),
+        title: const Text('Conteo del sábado'),
         actions: [
           if (!widget.auxiliar)
             IconButton(
@@ -161,11 +124,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
               icon: const Icono(Iconos.pdf),
               onPressed: () {
                 if (!_montosValidos()) return;
-                generarPdf(
-                  context,
-                  'Conteo_${fechaIso(fecha)}.pdf',
-                  () => pdfConteo(almacen.datos, _leer(), totalSobres(fecha)),
-                );
+                abrir(context, InformeConteo(_leer()));
               },
             ),
           if (o != null)
@@ -187,41 +146,122 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
             ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: CuerpoFormulario(
+        campos: [
           if (widget.auxiliar) Campo('Culto', culto),
-          CampoFecha(
-            etiqueta: 'Fecha del sábado',
-            valor: fecha,
-            alCambiar: (v) => setState(() => fecha = v ?? fecha),
-          ),
-          for (final d in denominaciones)
-            Campo(
-              'Cantidad de RD\$ $d',
-              cantidades[d]!,
-              numero: true,
-              alCambiar: (_) => setState(() {}),
+          Pareja(
+            CampoFecha(
+              etiqueta: 'Fecha del culto',
+              valor: fecha,
+              alCambiar: (v) => setState(() => fecha = v ?? fecha),
             ),
-          Campo(
-            'Transferencias (monto)',
-            transferencia,
-            numero: true,
-            alCambiar: (_) => setState(() {}),
+            Campo('Segunda persona', testigo),
           ),
-          Campo('Cheques (monto)', cheques, numero: true, alCambiar: (_) => setState(() {})),
-          Rejilla([
-            Dato('Efectivo', rd(c.efectivo)),
-            Dato('Total contado', rd(c.total)),
-            if (!widget.auxiliar) Dato('Sin asignar del día', rd(sobres)),
-            if (!widget.auxiliar)
-              Dato(
-                'Diferencia',
-                rd(c.total - sobres),
-                color: c.total == sobres ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: Column(
+                children: [
+                  ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text('Valor', style: textos.bodySmall)),
+                          SizedBox(
+                            width: 84,
+                            child: Text(
+                              'Cantidad',
+                              textAlign: TextAlign.center,
+                              style: textos.bodySmall,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text('Importe', textAlign: TextAlign.end, style: textos.bodySmall),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  for (final d in denominaciones) ...[
+                    const Divider(height: 1),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'RD\$ ${cifra(d * 100).split('.').first}',
+                              style: textos.titleMedium,
+                            ),
+                          ),
+                          CampoMonto(
+                            'Cantidad de RD\$ $d',
+                            cantidades[d]!,
+                            entero: true,
+                            ancho: 84,
+                            alCambiar: redibujar,
+                          ),
+                          Expanded(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Cifra(d * 100 * (c.cantidades[d] ?? 0)),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
-          ]),
-          FilledButton(
+            ),
+          ),
+          const SizedBox(height: 12),
+          Pareja(
+            Campo('Transferencias', transferencia, numero: true, alCambiar: (_) => redibujar()),
+            Campo('Cheques', cheques, numero: true, alCambiar: (_) => redibujar()),
+          ),
+        ],
+        pie: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(child: TotalPie('Contado', c.total)),
+                const SizedBox(width: 12),
+                if (!widget.auxiliar)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'En sobres ${cifra(sobres)}',
+                          textAlign: TextAlign.end,
+                          style: textos.bodySmall,
+                        ),
+                        Text(
+                          c.total == sobres
+                              ? 'Coincide'
+                              : c.total > sobres
+                              ? 'Sobran ${cifra(c.total - sobres)}'
+                              : 'Faltan ${cifra(sobres - c.total)}',
+                          textAlign: TextAlign.end,
+                          style: textos.titleMedium?.copyWith(
+                            color: c.total == sobres ? colores.secondary : colores.error,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            FilledButton(
             onPressed: () async {
               if (_guardando || !_montosValidos()) return;
               _guardando = true;
@@ -239,9 +279,10 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
               }
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Guardar'),
+            child: const Text('Guardar conteo'),
           ),
-        ],
+          ],
+        ),
       ),
     ));
   }

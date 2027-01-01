@@ -251,12 +251,12 @@ extension Agenda on Datos {
       return [
         for (final i in libro.ingresos)
           if (coincide(i.id, i.fecha, i.monto, i.cuentaId) && i.conceptoId == c.plan['concepto'])
-            (i.id, '${fechaIso(i.fecha)} · ${i.aportante} · ${i.recibo}'),
+            (i.id, '${fechaIso(i.fecha)}, ${i.aportante}, ${i.recibo}'),
       ];
     return [
       for (final e in libro.egresos)
         if (coincide(e.id, e.fecha, e.monto, e.cuentaId) && e.categoriaId == c.plan['concepto'])
-          (e.id, '${fechaIso(e.fecha)} · ${e.beneficiario} · ${e.comprobante}'),
+          (e.id, '${fechaIso(e.fecha)}, ${e.beneficiario}, ${e.comprobante}'),
     ];
   }
 
@@ -276,11 +276,11 @@ extension Agenda on Datos {
     }
     for (final conteo in libro.conteos.where((c) => c.fecha.month <= mes)) {
       if (!delAnio('Lote').any((r) => r['conteo'] == conteo.id))
-        alertas.add('Conteo sin confirmar · ${fechaIso(conteo.fecha)}');
+        alertas.add('Conteo sin confirmar: ${fechaIso(conteo.fecha)}');
     }
     for (final i in libro.ingresos.where((i) => i.fecha.month <= mes)) {
       if (i.regla?.deptoId.isNotEmpty != true && libro.designadaSinDestino(i.conceptoId, i.deptoId))
-        alertas.add('Ofrenda designada sin departamento · recibo ${i.recibo} · ${fechaIso(i.fecha)}');
+        alertas.add('Ofrenda designada sin departamento: recibo ${i.recibo}, ${fechaIso(i.fecha)}');
     }
     final sobres = <String, Set<String>>{};
     for (final i in libro.ingresos.where((i) => i.recibo.trim().isNotEmpty)) {
@@ -290,29 +290,29 @@ extension Agenda on Datos {
       );
     }
     for (final e in sobres.entries.where((e) => e.value.length > 1)) {
-      alertas.add('Recibo repetido · ${e.key} en ${e.value.length} sobres');
+      alertas.add('Recibo repetido: ${e.key} en ${e.value.length} sobres');
     }
     for (final lote in tipo('Lote')) {
       if ((lote['cajas'] as Map).keys.any((k) => porDepositar(lote, k) > 0))
-        alertas.add('Efectivo por depositar · ${lote['culto']} · ${lote['fecha']}');
+        alertas.add('Efectivo por depositar: ${lote['culto']}, ${lote['fecha']}');
     }
     for (final r in delAnio('Remesa')) {
       if (!tipo('Acuse').any((x) => x['pago'] == r['id']))
-        alertas.add('Falta acuse · ${r['periodo']}');
+        alertas.add('Falta acuse: ${r['periodo']}');
     }
     for (final s in delAnio('Solicitud')) {
       if (!tipo('Decisión').any((r) => r['solicitud'] == s['id']))
-        alertas.add('Solicitud pendiente · ${s['descripcion']}');
+        alertas.add('Solicitud pendiente: ${s['descripcion']}');
     }
     for (final s in calc.departamentos(mes)) {
       final limite = delAnio(
         'Presupuesto',
       ).where((r) => r['depto'] == s.depto.id).lastOrNull?['monto'];
       if (limite != null && s.gastos > limite)
-        alertas.add('Presupuesto excedido · ${s.depto.nombre}');
+        alertas.add('Presupuesto excedido: ${s.depto.nombre}');
     }
     if (DateTime(activo, mes + 1).compareTo(dia(hoy)) <= 0 && !cerrado(periodoId(activo, mes)))
-      alertas.add('Mes sin cerrar · ${periodoId(activo, mes)}');
+      alertas.add('Mes sin cerrar: ${periodoId(activo, mes)}');
     return alertas;
   }
 }

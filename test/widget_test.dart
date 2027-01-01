@@ -4,6 +4,8 @@ import 'package:tesoreria_acd/almacen.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/ui/formularios.dart';
 
+import 'ayuda.dart';
+
 void main() {
   testWidgets('Editar desde la segunda línea muestra el sobre completo', (tester) async {
     almacen.datos = Datos.inicial();
@@ -20,8 +22,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(600, 1800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(home: FormIngreso(original: l.ingresos.last)));
-    expect(find.text('Monto'), findsNWidgets(2));
-    expect(find.textContaining('Total del sobre'), findsOneWidget);
+    expect(campo('Monto'), findsNWidgets(2));
+    expect(find.text('200.00'), findsOneWidget);
     await tester.tap(find.byTooltip('Anular sobre completo (2 líneas)'));
     await tester.pumpAndSettle();
     expect(find.text('Anular sobre completo (2 líneas)'), findsOneWidget);

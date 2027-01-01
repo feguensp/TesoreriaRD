@@ -1,17 +1,22 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tesoreria_acd/almacen.dart';
 import 'package:tesoreria_acd/contabilidad.dart';
+import 'package:tesoreria_acd/formato.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/tema.dart';
 import 'package:tesoreria_acd/ui/ajustes.dart';
-import 'package:tesoreria_acd/ui/comunes.dart';
 import 'package:tesoreria_acd/ui/conteo.dart';
 import 'package:tesoreria_acd/ui/editar_programa.dart';
 import 'package:tesoreria_acd/ui/formularios.dart';
 import 'package:tesoreria_acd/ui/gestion_local.dart';
 import 'package:tesoreria_acd/ui/movimientos.dart';
-import 'package:tesoreria_acd/ui/tablero.dart';
+import 'package:tesoreria_acd/ui/iglesia.dart';
+import 'package:tesoreria_acd/ui/inicio.dart';
+
+import 'ayuda.dart';
 
 void main() {
   late Libro l;
@@ -58,20 +63,17 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('El tablero empieza por el cuadre y los pendientes; las tarjetas están en análisis', (
-    t,
-  ) async {
-    await telefono(t, const PantallaTablero());
+  testWidgets('Inicio empieza por el cuadre y lo que falta por hacer; el análisis va aparte', (t) async {
+    await telefono(t, const Scaffold(body: PantallaInicio()));
     double y(Finder f) => t.getTopLeft(f).dy;
-    expect(find.byType(Dato), findsNothing);
-    expect(y(find.byType(BarraCuadre)), lessThan(y(find.text('Pendiente de hacer'))));
-    expect(y(find.text('Pendiente de hacer')), lessThan(y(find.text('Hacer un respaldo'))));
-    await t.scrollUntilVisible(find.text('Ver análisis'), 200);
+    expect(y(find.byType(BarraCuadre)), lessThan(y(find.text('Por hacer'))));
+    expect(y(find.text('Por hacer')), lessThan(y(find.text('Hacer un respaldo'))));
+    await t.scrollUntilVisible(find.text('Ver análisis del año'), 200);
     await t.pumpAndSettle();
-    await t.tap(find.text('Ver análisis'));
+    await t.tap(find.text('Ver análisis del año'));
     await t.pumpAndSettle();
     expect(find.text('Análisis'), findsOneWidget);
-    expect(find.byType(Dato), findsNWidgets(14));
+    expect(find.textContaining('De cada RD\$ 100'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -93,13 +95,15 @@ void main() {
     }
   });
 
-  testWidgets('Cada pestaña de Registros ofrece solo los filtros que le sirven', (t) async {
-    await telefono(t, const PantallaMovimientos());
+  testWidgets('Cada vista de Movimientos ofrece solo los filtros que le sirven', (t) async {
+    await telefono(t, const Scaffold(body: VistaMovimientos()));
     Future<void> abrirPanel() async {
-      await t.tap(find.text('Filtrar'));
+      await t.tap(find.byTooltip('Filtrar'));
       await t.pumpAndSettle();
     }
 
+    await t.tap(find.text('Entró'));
+    await t.pumpAndSettle();
     await abrirPanel();
     expect(find.text('Concepto'), findsOneWidget);
     expect(find.text('Categoría'), findsNothing);
@@ -107,88 +111,95 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text(l.conceptos[1].nombre).last);
     await t.pumpAndSettle();
-    await t.tap(find.text('Ver registros'));
+    await t.tap(find.text('Ver movimientos'));
     await t.pumpAndSettle();
-    expect(find.textContaining('0 registros'), findsOneWidget);
+    expect(find.textContaining('0 movimientos'), findsOneWidget);
     expect(find.textContaining('Nada coincide'), findsOneWidget);
     expect(find.byType(InputChip), findsOneWidget);
 
-    await t.tap(find.text('Egresos'));
+    await t.tap(find.text('Salió'));
     await t.pumpAndSettle();
     expect(find.byType(InputChip), findsNothing);
-    expect(find.textContaining('1 registros'), findsOneWidget);
+    expect(find.text('−25.00'), findsWidgets);
     await abrirPanel();
     expect(find.text('Concepto'), findsNothing);
     expect(find.text('Categoría'), findsOneWidget);
-    await t.tap(find.text('Ver registros'));
+    await t.tap(find.text('Ver movimientos'));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Ingresos'));
+    await t.tap(find.text('Entró'));
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Quitar filtro'));
     await t.pumpAndSettle();
-    expect(find.textContaining('1 registros'), findsOneWidget);
+    expect(find.text('Sobre 0001: diezmo'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
   testWidgets('Concepto y monto comparten fila y el total sigue visible con el teclado', (t) async {
     await telefono(t, const FormIngreso(), letra: 1.3);
-    await t.scrollUntilVisible(
-      find.text('Monto'),
-      100,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await t.scrollUntilVisible(campo('Diezmo'), 100, scrollable: find.byType(Scrollable).first);
     await t.pumpAndSettle();
     expect(
-      t.getTopLeft(find.ancestor(of: find.text('Monto'), matching: find.byType(TextField))).dy,
-      t.getTopLeft(find.byType(DropdownButtonFormField<String>).first).dy,
+      t.getCenter(campo('Diezmo')).dy,
+      closeTo(t.getCenter(find.text('Todo va al campo').first).dy, 24),
     );
-    await t.enterText(find.ancestor(of: find.text('Monto'), matching: find.byType(TextField)), '5600');
+    await t.enterText(campo('Diezmo'), '5600');
     t.view.viewInsets = FakeViewPadding(bottom: 300 * t.view.devicePixelRatio);
     addTearDown(t.view.resetViewInsets);
     await t.pumpAndSettle();
-    expect(find.textContaining('5,600.00'), findsOneWidget);
+    expect(find.text('5,600.00'), findsOneWidget);
+    expect(find.text('Campo 5,600.00'), findsOneWidget);
     expect(t.getBottomLeft(find.text('Guardar sobre')).dy, lessThan(460));
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('Agregar otro concepto va bajo el último concepto y antes de designar', (t) async {
-    await telefono(t, const FormIngreso(), alto: 1400);
-    final agregar = find.text('Agregar otro concepto');
-    final designar = find.text('Designar a un departamento');
+  testWidgets('Otro concepto se agrega bajo el último y permite elegir departamento', (t) async {
+    await telefono(t, const FormIngreso(), alto: 1600);
+    final agregar = find.text('Otro concepto o departamento');
     double y(Finder f) => t.getTopLeft(f).dy;
-    expect(y(agregar), greaterThan(y(find.text('Monto'))));
-    expect(y(agregar), lessThan(y(designar)));
-    await t.tap(agregar);
+    expect(y(agregar), greaterThan(y(campo('Pro-templo / Construcción'))));
+    for (var n = 1; n <= 2; n++) {
+      await t.tap(agregar);
+      await t.pumpAndSettle();
+      expect(campo('Monto'), findsNWidgets(n));
+      expect(y(agregar), greaterThan(y(campo('Monto').last)));
+      expect(find.text('Departamento'), findsNWidgets(n));
+    }
+    await t.tap(find.text('Quitar').first);
     await t.pumpAndSettle();
-    expect(find.text('Monto'), findsNWidgets(2));
-    expect(agregar, findsOneWidget);
-    expect(y(agregar), greaterThan(y(find.text('Monto').last)));
-    await t.tap(designar.last);
-    await t.pumpAndSettle();
-    expect(agregar, findsOneWidget);
-    expect(y(agregar), greaterThan(y(find.text('Departamento designado (opcional)'))));
+    expect(campo('Monto'), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Un sobre vacío o con un monto ilegible no se guarda', (t) async {
+    await telefono(t, const FormIngreso(), alto: 1600);
+    await t.tap(find.text('Guardar sobre'));
+    await t.pumpAndSettle();
+    expect(find.text('Escriba al menos un monto'), findsOneWidget);
+    await t.enterText(campo('Diezmo'), '100');
+    await t.enterText(campo('Ofrenda'), '5o');
+    await t.tap(find.text('Guardar sobre'));
+    await t.pumpAndSettle();
+    expect(find.text(avisoMonto), findsOneWidget);
+    expect(l.ingresos.length, 1);
   });
 
   testWidgets('Nombres sin código y beneficiarios se autocompletan', (t) async {
     l.ingresos.first.aportante = 'María Gómez';
     l.egresos.first.beneficiario = 'Ferretería Central';
     await telefono(t, const FormIngreso());
-    Finder campo(String e) =>
-        find.ancestor(of: find.text(e), matching: find.byType(TextField));
-    await t.enterText(campo('Aportante'), 'gom');
+    await t.enterText(campo('¿De quién es?'), 'gom');
     await t.pumpAndSettle();
     expect(find.text('Sin código'), findsOneWidget);
     await t.tap(find.text('María Gómez'));
     await t.pumpAndSettle();
-    expect(t.widget<TextField>(campo('Aportante')).controller!.text, 'María Gómez');
+    expect(t.widget<TextField>(campo('¿De quién es?')).controller!.text, 'María Gómez');
     await telefono(t, const FormEgreso());
-    await t.enterText(campo('Beneficiario'), 'ferr');
+    await t.enterText(campo('¿A quién?'), 'ferr');
     await t.pumpAndSettle();
     await t.tap(find.text('Ferretería Central'));
     await t.pumpAndSettle();
-    expect(t.widget<TextField>(campo('Beneficiario')).controller!.text, 'Ferretería Central');
+    expect(t.widget<TextField>(campo('¿A quién?')).controller!.text, 'Ferretería Central');
     expect(t.takeException(), isNull);
   });
 
@@ -200,6 +211,7 @@ void main() {
       const FormTrasladoCuenta(),
       const FormConteo(),
       const FormIglesia(),
+      const FormCalculos(),
       const FormConfig(Tipo.departamentos),
       const EditarPrograma(clase: 'Egreso'),
     ];
@@ -245,14 +257,35 @@ void main() {
     }
   });
 
-  testWidgets('«Más» agrupa todas las secciones', (t) async {
-    await telefono(t, const PantallaAjustes(), alto: 1900);
-    for (final grupo in ['Operación', 'Control', 'Configuración']) {
-      expect(find.text(grupo), findsOneWidget);
+  testWidgets('Iglesia reúne perfil, configuración, datos y sesión', (t) async {
+    await telefono(t, const Scaffold(body: PantallaIglesia()), alto: 1900);
+    for (final x in [
+      'Responsables',
+      'Agregar tesorero y anciano',
+      'Perfiles y claves de acceso',
+      'Directorio de aportantes',
+      'Reglas del libro',
+      'Aplicación',
+      'Crear un respaldo',
+      'Bitácora de cambios',
+      'Cerrar sesión',
+      'Eliminar todos los datos',
+    ]) {
+      expect(find.text(x), findsOneWidget, reason: x);
     }
+    await t.tap(find.text('Reglas del libro'));
+    await t.pumpAndSettle();
+    for (final x in ['Cuentas', 'Departamentos', 'Conceptos de ingreso', 'Categorías de gasto']) {
+      expect(find.text(x), findsOneWidget, reason: x);
+    }
+  });
+
+  test('Cada sección de gestión se abre desde alguna pantalla', () {
+    final codigo = [
+      for (final f in Directory('lib/ui').listSync().whereType<File>()) f.readAsStringSync(),
+    ].join();
     for (final s in Seccion.values) {
-      expect(find.text(s.titulo), findsOneWidget);
+      expect(codigo.contains('GestionLocal(Seccion.${s.name})'), isTrue, reason: s.name);
     }
-    expect(find.byType(ListTile), findsNWidgets(21));
   });
 }

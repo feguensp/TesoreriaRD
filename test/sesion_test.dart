@@ -20,11 +20,13 @@ void main() {
     });
     await t.pumpWidget(TesoreriaApp(tema: PreferenciaTema()));
     await t.pumpAndSettle();
-    await t.tap(find.text('Más'));
+    await t.tap(find.text('Libro'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Conciliación bancaria'), 200);
+    await t.tap(find.text('Cuentas'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Conciliación bancaria'));
+    await t.scrollUntilVisible(find.text('Conciliar'), 200);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Conciliar'));
     await t.pumpAndSettle();
     expect(find.text('Anotar saldo del estado de cuenta'), findsOneWidget);
 
@@ -41,6 +43,6 @@ void main() {
     expect(find.text('Anotar saldo del estado de cuenta'), findsOneWidget);
     await ausentarse(const Duration(minutes: 61));
     expect(find.text('Anotar saldo del estado de cuenta'), findsNothing);
-    expect(find.text('Seleccione su perfil'), findsOneWidget);
+    expect(find.text('¿Quién va a entrar?'), findsOneWidget);
   });
 }

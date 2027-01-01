@@ -9,7 +9,9 @@ en el almacenamiento privado de la app.
 
 ```
 lib/
-  main.dart           Arranque y navegación
+  main.dart           Arranque y las cuatro páginas
+  tema.dart           Colores, letras y preferencias de apariencia
+  logo.dart           Comprueba y recorta el logo de la iglesia
   modelos.dart        Datos y configuración inicial
   contabilidad.dart   Reglas contables (sin Flutter)
   almacen.dart        Estado, guardado, copias y respaldo
@@ -21,8 +23,16 @@ lib/
   pdf.dart            Informes y recibos
   formato.dart        Montos y fechas
   ui/                 Pantallas y formularios
-                      iconos.dart contiene los trazos de Hugeicons que se usan
-assets/fonts/         Inter, para la app y los PDF
+    navegacion.dart   Página y vista abiertas
+    piezas.dart       Piezas comunes: grupo, renglón, cifra, pie, barra de cuadre
+    comunes.dart      Campos, avisos y confirmaciones
+    registrar.dart    Barra inferior y hoja «¿Qué va a registrar?»
+    inicio, libro (movimientos, departamentos, cultos), informes, iglesia
+    cierre.dart       Cierre del mes en cinco pasos
+    analisis.dart     Gráficos del año
+    vista_informe.dart  Vista previa con firmas antes de compartir el PDF
+    iconos.dart       Trazos de Hugeicons que se usan
+assets/fonts/         Seis letras para elegir; los PDF usan Archivo
 test/                 Pruebas de reglas, montos, guardado, Excel y PDF; datos de ejemplo
 dev.ps1               Tareas de desarrollo en Windows
 tool/                 Ajustes de la carpeta android/ (nombre y firma)
@@ -76,7 +86,7 @@ poder probar pantallas con datos falsos. No hace falta un paquete de estado.
 | Pendiente | Anterior + (campo + mundial + radio) − remesas |
 | Identidad | Suma de cuentas = pendiente + fondos de departamentos |
 
-La identidad se comprueba en las pruebas y en el Tablero. Depende de que los saldos iniciales
+La identidad se comprueba en las pruebas y en Inicio. Depende de que los saldos iniciales
 cumplan la misma igualdad.
 
 ## Compilación

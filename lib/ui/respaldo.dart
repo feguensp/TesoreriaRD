@@ -85,6 +85,44 @@ Future<void> restaurarDeArchivo(BuildContext context) async {
   }
 }
 
+/// Pide la clave, cifra y entrega el archivo.
+Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}) async {
+  final clave = await _clave(context, crear: true);
+  if (clave == null || !context.mounted) return;
+  final mensajes = ScaffoldMessenger.of(context);
+  if (alCifrar == null) {
+    mensajes.showSnackBar(const SnackBar(content: Text('Cifrando el respaldo…')));
+  }
+  alCifrar?.call(true);
+  final Uint8List cifrado;
+  final int faltan;
+  try {
+    final copia = await almacen.prepararRespaldo();
+    faltan = copia.faltan;
+    cifrado = await proteger(copia.bytes, clave);
+  } catch (_) {
+    if (context.mounted) aviso(context, 'No se pudo cifrar el respaldo');
+    return;
+  } finally {
+    mensajes.hideCurrentSnackBar();
+    alCifrar?.call(false);
+  }
+  if (!context.mounted) return;
+  if (faltan > 0 &&
+      !await confirmar(
+        context,
+        'Faltan archivos',
+        '$faltan soportes o informes no están en este teléfono y no irán en el respaldo. '
+            'Los registros y montos sí están completos.',
+        boton: 'Continuar',
+      )) {
+    return;
+  }
+  if (!context.mounted) return;
+  final hecho = await entregarArchivo(context, almacen.nombreRespaldo(), cifrado, mimeJson);
+  if (hecho) await almacen.marcarRespaldo();
+}
+
 class PantallaRespaldo extends StatefulWidget {
   const PantallaRespaldo({super.key});
   @override
@@ -101,7 +139,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
     return Scaffold(
       appBar: AppBar(title: const Text('Respaldo y restauración')),
       body: ListView(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           const Text(
               'Guarde el respaldo fuera de la app (Descargas, Drive o WhatsApp). '
@@ -113,41 +151,13 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
             icon: const Icono(Iconos.respaldo),
             label: Text(_cifrando ? 'Cifrando…' : 'Crear respaldo'),
             onPressed: _cifrando ? null : () async {
-              final clave = await _clave(context, crear:true);
-              if (clave == null || !context.mounted) return;
-              setState(() => _cifrando = true);
-              final Uint8List cifrado;
-              final int faltan;
-              try {
-                final copia = await almacen.prepararRespaldo();
-                faltan = copia.faltan;
-                cifrado = await proteger(copia.bytes, clave);
-              } catch (_) {
-                if (context.mounted) aviso(context, 'No se pudo cifrar el respaldo');
-                return;
-              } finally {
-                if (mounted) setState(() => _cifrando = false);
-              }
-              if (!context.mounted) return;
-              if (faltan > 0 &&
-                  !await confirmar(
-                    context,
-                    'Faltan archivos',
-                    '$faltan soportes o informes no están en este teléfono y no irán en el respaldo. '
-                        'Los registros y montos sí están completos.',
-                    boton: 'Continuar',
-                  )) {
-                return;
-              }
-              if (!context.mounted) return;
-              final hecho = await entregarArchivo(
-                  context, almacen.nombreRespaldo(), cifrado, mimeJson);
-              if (hecho) {
-                await almacen.marcarRespaldo();
-                if (mounted) setState(() {});
-              }
+              await crearRespaldo(context, alCifrar: (v) {
+                if (mounted) setState(() => _cifrando = v);
+              });
+              if (mounted) setState(() {});
             },
           ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icono(Iconos.restaurar),
             label: const Text('Restaurar desde un archivo'),

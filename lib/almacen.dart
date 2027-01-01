@@ -45,6 +45,20 @@ class Almacen extends ChangeNotifier {
 
   Libro get libro => datos.libro;
 
+  /// Imagen de la iglesia, ya leída, para las pantallas y los informes.
+  Uint8List? logo;
+  String _logoLeido = '';
+
+  Future<void> _leerLogo() async {
+    if (_logoLeido == datos.logo) return;
+    _logoLeido = datos.logo;
+    try {
+      logo = datos.logo.isEmpty ? null : await adjunto(datos.logo);
+    } catch (_) {
+      logo = null; // Los informes salen sin logo.
+    }
+  }
+
   Future<void> cargar() async {
     try {
       _dir = _directorio ?? await getApplicationDocumentsDirectory();
@@ -61,6 +75,7 @@ class Almacen extends ChangeNotifier {
       await _migrarAdjuntos();
       await _copiaDiaria();
       await _limpiarAdjuntos();
+      await _leerLogo();
     } catch (e) {
       // No se sobrescribe nada: el usuario decide cómo recuperar.
       errorCarga = '$e';
@@ -262,12 +277,14 @@ class Almacen extends ChangeNotifier {
           .where((c) => c.vence.year == fecha.year && c.plan['bloquea'] == true);
       exigir(pendientes.isEmpty, 'Complete las tareas obligatorias antes de cerrar el mes');
     }
+    // Antes de comparar: la bitácora debe anotar referencias, no archivos completos.
+    await _adjuntos.separar(propuesta);
     verificarCambios(antes, propuesta, autor, motivo);
     propuesta.libro.validarReferencias();
-    await _adjuntos.separar(propuesta);
     await _escribir(jsonEncode(_envoltura(propuesta)));
     datos = propuesta;
     errorGuardado = null;
+    await _leerLogo();
     notifyListeners();
   }
 
@@ -337,7 +354,7 @@ class Almacen extends ChangeNotifier {
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
     'app': 'tesoreria_acd',
-    'version': 5,
+    'version': 6, // 6: logo de la iglesia y soportes de gastos
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),
   };
@@ -365,7 +382,7 @@ class Almacen extends ChangeNotifier {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
     final version = j['version'];
-    if (version is! int || version < 1 || version > 5) {
+    if (version is! int || version < 1 || version > 6) {
       throw const FormatException('El respaldo es de una versión más nueva de la app.');
     }
     final cuerpo = Map<String, dynamic>.from(j['datos'] as Map);
@@ -399,6 +416,31 @@ class Almacen extends ChangeNotifier {
     listo = true;
     errorCarga = null;
     errorGuardado = null;
+    await _leerLogo();
+    _ajustarMes();
+    notifyListeners();
+  });
+
+  /// Deja la tesorería como recién instalada. Solo borra archivos que creó la app.
+  Future<void> eliminarTodo() => _encolar(() async {
+    exigir(autorizado, 'Solo tesorería puede eliminar los datos');
+    for (final f in await copias()) {
+      if (RegExp(r'^(auto_.*|antes_de_restaurar)\.json$').hasMatch(_nombre(f))) await f.delete();
+    }
+    await _adjuntos.eliminar();
+    // El libro va al final: si algo falla antes, los registros siguen ahí.
+    final libros = [
+      await for (final f in _dir.list())
+        if (f is File && _nombre(f).startsWith('tesoreria.json')) f,
+    ]..sort((a, b) => _nombre(b).compareTo(_nombre(a)));
+    for (final f in libros) {
+      await f.delete();
+    }
+    datos = Datos.inicial();
+    _sesion = null;
+    _oculta = null;
+    errorGuardado = null;
+    await _leerLogo();
     _ajustarMes();
     notifyListeners();
   });

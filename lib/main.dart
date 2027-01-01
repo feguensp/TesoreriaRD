@@ -5,16 +5,17 @@ import 'almacen.dart';
 import 'bloqueo.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
-import 'ui/ajustes.dart';
+import 'ui/acceso.dart';
 import 'ui/bloqueo.dart';
 import 'ui/comunes.dart';
-import 'ui/gestion_local.dart';
-import 'ui/departamentos.dart';
-import 'ui/informes.dart';
-import 'ui/movimientos.dart';
-import 'ui/respaldo.dart';
-import 'ui/tablero.dart';
 import 'ui/iconos.dart';
+import 'ui/iglesia.dart';
+import 'ui/informes.dart';
+import 'ui/inicio.dart';
+import 'ui/libro.dart';
+import 'ui/navegacion.dart';
+import 'ui/registrar.dart';
+import 'ui/respaldo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,12 +43,13 @@ class _Aplicacion extends StatelessWidget {
   const _Aplicacion();
   @override
   Widget build(BuildContext context) {
+    final tema = TemaActual.de(context);
     return MaterialApp(
       title: 'Tesorería ACD',
       debugShowCheckedModeBanner: false,
-      themeMode: TemaActual.de(context).value,
-      theme: temaTesoreria(Brightness.light),
-      darkTheme: temaTesoreria(Brightness.dark),
+      themeMode: tema.value,
+      theme: temaTesoreria(Brightness.light, tema.fuente),
+      darkTheme: temaTesoreria(Brightness.dark, tema.fuente),
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: const [
@@ -93,12 +95,10 @@ class _InicioState extends State<Inicio> {
     super.dispose();
   }
 
-  int _pagina = 0;
-
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: almacen,
+      listenable: Listenable.merge([almacen, navegacion]),
       builder: (context, _) {
         if (almacen.errorCarga != null) return const PantallaRecuperacion();
         if (!almacen.listo) {
@@ -108,11 +108,10 @@ class _InicioState extends State<Inicio> {
         final error = almacen.errorGuardado;
         // Sin "const": así cada pantalla se redibuja cuando cambian los datos.
         final paginas = <Widget>[
-          PantallaTablero(),
-          PantallaMovimientos(),
-          PantallaDepartamentos(),
+          PantallaInicio(),
+          PantallaLibro(),
           PantallaInformes(),
-          PantallaAjustes(),
+          PantallaIglesia(),
         ];
         return Scaffold(
           body: Column(
@@ -142,20 +141,10 @@ class _InicioState extends State<Inicio> {
                     ),
                   ),
                 ),
-              Expanded(child: paginas[_pagina]),
+              Expanded(child: paginas[navegacion.pagina]),
             ],
           ),
-          bottomNavigationBar: NavigationBar(
-            selectedIndex: _pagina,
-            onDestinationSelected: (i) => setState(() => _pagina = i),
-            destinations: const [
-              NavigationDestination(icon: Icono(Iconos.tablero), label: 'Tablero'),
-              NavigationDestination(icon: Icono(Iconos.movimientos), label: 'Registros'),
-              NavigationDestination(icon: Icono(Iconos.departamentos), label: 'Deptos.'),
-              NavigationDestination(icon: Icono(Iconos.informes), label: 'Informes'),
-              NavigationDestination(icon: Icono(Iconos.mas), label: 'Más'),
-            ],
-          ),
+          bottomNavigationBar: const BarraPrincipal(),
         );
       },
     );

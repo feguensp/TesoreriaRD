@@ -7,6 +7,15 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Rediseño completo: cuatro páginas (Inicio, Libro, Informes, Iglesia) y un botón central para registrar. Sustituye al Tablero, a Registros y al menú **Más**.
+- Perfil de la iglesia con nombre, distrito, zona, campo, dirección, teléfono, logo y responsables.
+- Informes con membrete y logo de la iglesia local. Firman tesorero y anciano; Mayordomía y diácono son opcionales.
+- Vista previa de cada informe antes de compartirlo o guardarlo.
+- Cierre del mes guiado en cinco pasos.
+- Análisis del año con gráficos de resumen, ingresos y gastos.
+- Cerrar sesión y eliminar todos los datos, con confirmación escrita.
+- Seis letras para elegir. La de fábrica pasa a ser Archivo.
+- Libro v6, con el perfil y el logo. Lee de v1 a v5; las versiones anteriores de la app no abren respaldos v6.
 - Tipografía Inter en la app y en los PDF, con cifras del mismo ancho. Los PDF ya no cambian por `?` los caracteres fuera de Latin-1.
 - Iconos Hugeicons Stroke Rounded en todas las pantallas.
 - Sugerencias con todos los nombres de aportantes ya escritos, tengan código o no, y también en Beneficiario.
@@ -61,6 +70,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Corregido
 
+- Los avisos ya no tapan el botón de guardar y el nuevo sustituye al anterior.
+- Algunos porcentajes enteros salían con decimales, como 57.00%.
 - Dos toques seguidos en Guardar registraban el movimiento dos veces.
 - Si falla el guardado, el formulario sigue abierto y explica la causa.
 - Un porcentaje ilegible se guardaba como 0 %. Ahora se rechaza.

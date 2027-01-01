@@ -1,146 +1,123 @@
 import 'package:flutter/material.dart';
 
-import '../almacen.dart';
 import '../agenda.dart';
+import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
 import 'comunes.dart';
-import 'configuracion.dart';
-import 'agenda.dart';
-import 'aportantes.dart';
-import 'conciliacion.dart';
-import 'conteo.dart';
-import 'movimientos.dart';
-import 'gestion_local.dart';
-import 'respaldo.dart';
 import 'iconos.dart';
 
-class PantallaAjustes extends StatelessWidget {
-  const PantallaAjustes({super.key});
+/// Cómo se reparte y clasifica el dinero.
+class PantallaReglas extends StatelessWidget {
+  const PantallaReglas({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    Widget opcion(Dibujo i, String t, Widget Function() p, [String? nota]) => ListTile(
-        leading: Icono(i), title: Text(t), subtitle: nota == null ? null : Text(nota), onTap: () => abrir(context, p()));
-    Widget seccion(Seccion s) => opcion(s.icono, s.titulo, () => GestionLocal(s));
-    Widget grupo(String titulo) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
-          child: Semantics(
-            header: true,
-            child: Text(titulo,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall
-                    ?.copyWith(color: Theme.of(context).colorScheme.primary)),
-          ),
-        );
-    return Scaffold(
-      appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icono(Iconos.salir),onPressed:almacen.salir)]),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 16),
-        children: [
-          grupo('Operación'),
-          opcion(Iconos.agenda, 'Agenda', () => const PantallaAgenda()),
-          opcion(Iconos.conteo, 'Conteo del sábado', () => const PantallaConteos()),
-          seccion(Seccion.lotes),
-          seccion(Seccion.remesas),
-          seccion(Seccion.solicitudes),
-          opcion(Iconos.directorio, 'Directorio de aportantes', () => const PantallaAportantes()),
-          seccion(Seccion.aportes),
-          const Divider(),
-          grupo('Control'),
-          opcion(Iconos.banco, 'Conciliación bancaria', () => const PantallaConciliacion()),
-          seccion(Seccion.cotejo),
-          seccion(Seccion.presupuesto),
-          seccion(Seccion.cierres),
-          seccion(Seccion.historial),
-          opcion(Iconos.respaldo, 'Respaldo y restauración', () => const PantallaRespaldo()),
-          const Divider(),
-          grupo('Configuración'),
-          opcion(Iconos.ajustes, 'Ajustes', () => const PantallaConfiguracion(),
-              'Apariencia, huella o PIN y notificaciones'),
-          opcion(Iconos.iglesia, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
-          opcion(Iconos.cuentas, 'Cuentas y saldos iniciales', () => const ListaConfig(Tipo.cuentas)),
-          opcion(Iconos.porcentajes, 'Departamentos y porcentajes',
-              () => const ListaConfig(Tipo.departamentos)),
-          opcion(Iconos.concepto, 'Conceptos de ingreso', () => const ListaConfig(Tipo.conceptos)),
-          opcion(Iconos.categoria, 'Categorías de egreso', () => const ListaConfig(Tipo.categorias)),
-          opcion(Iconos.fecha, 'Años', () => const PantallaAnios()),
-          seccion(Seccion.perfiles),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: almacen,
+    builder: (context, _) {
+      final l = almacen.libro;
+      final bancos = l.cuentas.where((c) => c.esBanco).length;
+      final cajas = l.cuentas.length - bancos;
+      final textos = Theme.of(context).textTheme;
+      Widget lista(Tipo t, Dibujo icono, String nota) => Renglon(_titulos[t]!,
+          icono: icono, nota: nota, alTocar: () => abrir(context, ListaConfig(t)));
+      return Scaffold(
+        appBar: AppBar(title: const Text('Reglas del libro')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+          children: [
+            const Titulo('Dónde se guarda y de quién es'),
+            Grupo([
+              lista(Tipo.cuentas, Iconos.cuentas,
+                  '$cajas ${cajas == 1 ? 'caja' : 'cajas'} y $bancos ${bancos == 1 ? 'banco' : 'bancos'}, con saldo inicial'),
+              lista(Tipo.departamentos, Iconos.porcentajes,
+                  '${l.departamentos.length}, por porcentaje o partida'),
+            ]),
+            const Titulo('Cómo se clasifica'),
+            Grupo([
+              lista(Tipo.conceptos, Iconos.concepto, 'Qué parte va al campo y cuál se queda'),
+              lista(Tipo.categorias, Iconos.categoria, 'En qué se gasta'),
+            ]),
+            const Titulo('Cálculos'),
+            Grupo([
+              Renglon('Impuesto bancario',
+                  nota: 'Cheques y transferencias',
+                  cola: Text(pct(l.tasaImpuesto), style: textos.titleSmall),
+                  alTocar: () => abrir(context, const FormCalculos())),
+              Renglon('Por remitir de ${l.anio - 1}',
+                  nota: 'Lo que quedó sin enviar al campo',
+                  monto: l.pendienteAnterior,
+                  alTocar: () => abrir(context, const FormCalculos())),
+            ]),
+            const Titulo('Año contable'),
+            Grupo([
+              Renglon('Libro en uso',
+                  icono: Iconos.fecha,
+                  nota: 'Cambiar de año o abrir el siguiente',
+                  cola: Text('${l.anio}', style: textos.titleSmall),
+                  alTocar: () => abrir(context, const PantallaAnios())),
+            ]),
+          ],
+        ),
+      );
+    },
+  );
 }
 
-class FormIglesia extends StatefulWidget {
-  const FormIglesia({super.key});
+class FormCalculos extends StatefulWidget {
+  const FormCalculos({super.key});
   @override
-  State<FormIglesia> createState() => _FormIglesiaState();
+  State<FormCalculos> createState() => _FormCalculosState();
 }
 
-class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSalir {
-  @override
-  List<Object?> get valores =>
-      [for (final c in [iglesia, distrito, asociacion, tesorero, tasa, pendiente]) c.text];
-
-  final iglesia = TextEditingController(text: almacen.datos.iglesia);
-  final distrito = TextEditingController(text: almacen.datos.distrito);
-  final asociacion = TextEditingController(text: almacen.datos.asociacion);
-  final tesorero = TextEditingController(text: almacen.datos.tesorero);
+class _FormCalculosState extends State<FormCalculos> with GuardarUnaVez, AvisaAlSalir {
   final tasa = TextEditingController(text: (almacen.libro.tasaImpuesto * 100).toStringAsFixed(2));
   final pendiente = TextEditingController(text: montoEditable(almacen.libro.pendienteAnterior));
 
   @override
+  List<Object?> get valores => [tasa.text, pendiente.text];
+
+  @override
   void dispose() {
-    for (final c in [iglesia, distrito, asociacion, tesorero, tasa, pendiente]) {
-      c.dispose();
-    }
+    tasa.dispose();
+    pendiente.dispose();
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return protegido(Scaffold(
-      appBar: AppBar(title: const Text('Datos de la iglesia')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Campo('Iglesia', iglesia),
-          Campo('Distrito', distrito),
-          Campo('Asociación / Misión', asociacion),
-          Campo('Tesorero(a)', tesorero),
-          Campo('Impuesto a cheques y transferencias (%)', tasa, numero: true),
-          Campo('Diezmos y ofrendas por remitir del año anterior', pendiente, numero: true),
-          FilledButton(
-            onPressed: () async {
-              final t = double.tryParse(tasa.text.trim().replaceAll(',', '.'));
-              if (t == null || !t.isFinite || t < 0 || t > 10) {
-                aviso(context, 'Revise el porcentaje del impuesto');
-                return;
-              }
-              if (!montoValido(pendiente.text)) {
-                aviso(context, avisoMonto);
-                return;
-              }
-              await guardarYCerrar(() {
-                final d = almacen.datos;
-                d.iglesia = iglesia.text.trim();
-                d.distrito = distrito.text.trim();
-                d.asociacion = asociacion.text.trim();
-                d.tesorero = tesorero.text.trim();
-                d.libro.tasaImpuesto = t / 100;
-                d.libro.pendienteAnterior = leerMonto(pendiente.text) ?? 0;
-              });
-            },
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    ));
+  Future<void> _guardar() async {
+    final t = double.tryParse(tasa.text.trim().replaceAll(',', '.'));
+    if (t == null || !t.isFinite || t < 0 || t > 10) {
+      aviso(context, 'Revise el porcentaje del impuesto');
+      return;
+    }
+    if (!montoValido(pendiente.text)) {
+      aviso(context, avisoMonto);
+      return;
+    }
+    await guardarYCerrar(() {
+      almacen.libro
+        ..tasaImpuesto = t / 100
+        ..pendienteAnterior = leerMonto(pendiente.text) ?? 0;
+    });
   }
+
+  @override
+  Widget build(BuildContext context) => protegido(Scaffold(
+    appBar: AppBar(title: const Text('Cálculos')),
+    body: CuerpoFormulario(
+      campos: [
+        Campo('Impuesto a cheques y transferencias (%)', tasa, numero: true),
+        Campo('Por remitir al campo de ${almacen.libro.anio - 1}', pendiente, numero: true,
+            nota: 'Diezmos y ofrendas que quedaron sin enviar al empezar el año'),
+      ],
+      pie: SizedBox(
+        width: double.infinity,
+        child: FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+      ),
+    ),
+  ));
 }
 
 enum Tipo { cuentas, departamentos, conceptos, categorias }
@@ -149,7 +126,7 @@ const _titulos = {
   Tipo.cuentas: 'Cuentas',
   Tipo.departamentos: 'Departamentos',
   Tipo.conceptos: 'Conceptos de ingreso',
-  Tipo.categorias: 'Categorías de egreso',
+  Tipo.categorias: 'Categorías de gasto',
 };
 
 class ListaConfig extends StatelessWidget {
@@ -164,14 +141,14 @@ class ListaConfig extends StatelessWidget {
         final l = almacen.libro;
         final List<List<String>> filas = switch (tipo) {
           Tipo.cuentas => [
-              for (final c in l.cuentas) [c.id, c.nombre, '${c.tipo}  Inicial ${rd(c.inicial)}']
+              for (final c in l.cuentas) [c.id, c.nombre, '${c.tipo}, inicial ${cifra(c.inicial)}']
             ],
           Tipo.departamentos => [
               for (final s in Calculo(l).departamentos(12))
                 [
                   s.depto.id,
                   s.depto.nombre,
-                  '${s.depto.metodo == 'Partida' ? 'Partida ${rd(s.depto.partida)}' : pct(s.porcentajeEfectivo)}  Inicial ${rd(s.depto.inicial)}',
+                  '${s.depto.metodo == 'Partida' ? 'Partida ${rd(s.depto.partida)}' : pct(s.porcentajeEfectivo)}, inicial ${cifra(s.depto.inicial)}',
                 ]
             ],
           Tipo.conceptos => [
@@ -179,7 +156,10 @@ class ListaConfig extends StatelessWidget {
                 [
                   c.id,
                   c.nombre,
-                  'Asoc. ${pct(c.campo)}  Mundial ${pct(c.mundial)}  Radio ${pct(c.radio)}  Local ${pct(c.local)}',
+                  [
+                    for (final (n, v) in [('Campo', c.campo), ('Mundial', c.mundial), ('Radio', c.radio), ('Iglesia', c.local)])
+                      if (v > 0.0000001) '$n ${pct(v)}',
+                  ].join(', '),
                 ]
             ],
           Tipo.categorias => [
@@ -189,17 +169,17 @@ class ListaConfig extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: Text(_titulos[tipo]!)),
           body: ListView(
-            padding: const EdgeInsets.only(bottom: 80),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [
-              for (final f in filas)
-                ListTile(
-                  title: Text(f[1]),
-                  subtitle: f[2].isEmpty ? null : Text(f[2]),
-                  onTap: () => abrir(context, FormConfig(tipo, id: f[0])),
-                ),
+              Grupo([
+                for (final f in filas)
+                  Renglon(f[1],
+                      nota: f[2], alTocar: () => abrir(context, FormConfig(tipo, id: f[0]))),
+              ]),
             ],
           ),
           floatingActionButton: FloatingActionButton(
+            tooltip: 'Agregar',
             onPressed: () => abrir(context, FormConfig(tipo)),
             child: const Icono(Iconos.agregar),
           ),
@@ -401,9 +381,15 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           if (id != null) IconButton(tooltip: 'Eliminar', icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: CuerpoFormulario(
+        pie: SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: () => guardarYCerrar(_aplicar),
+            child: const Text('Guardar'),
+          ),
+        ),
+        campos: [
           Campo('Nombre', nombre),
           if (t == Tipo.cuentas) ...[
             Selector(
@@ -447,11 +433,6 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           if (t == Tipo.conceptos)
             const Text(
                 'Se aplican a los ingresos nuevos. Los ya registrados conservan su distribución.'),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => guardarYCerrar(_aplicar),
-            child: const Text('Guardar'),
-          ),
         ],
       ),
     ));
@@ -473,14 +454,16 @@ class PantallaAnios extends StatelessWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Años')),
           body: ListView(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
-              for (final a in anios)
-                ListTile(
-                  title: Text('Año $a'),
-                  trailing: a == d.activo ? const Icono(Iconos.listo) : null,
-                  onTap: () => guardarCambio(context, () => d.activo = a),
-                ),
+              Grupo([
+                for (final a in anios)
+                  Renglon('Año $a',
+                      nota: a == d.activo ? 'En uso' : null,
+                      cola: a == d.activo ? const Icono(Iconos.listo) : const SizedBox.shrink(),
+                      alTocar: () => guardarCambio(context, () => d.activo = a)),
+              ]),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed: () async {
                   final si = await confirmar(context, 'Abrir ${ultimo + 1}',
@@ -496,6 +479,7 @@ class PantallaAnios extends StatelessWidget {
                 },
                 child: Text('Abrir el año ${ultimo + 1}'),
               ),
+              if (anterior != null) const SizedBox(height: 8),
               if (anterior != null)
                 OutlinedButton(
                   onPressed: () async {
@@ -514,12 +498,12 @@ class PantallaAnios extends StatelessWidget {
                     }
                     comparar('Remesa pendiente',actual.pendienteAnterior,propuesta.pendienteAnterior);
                     for (final (i,c) in actual.cuentas.indexed) {
-                      comparar('Cuenta · ${c.nombre}', c.inicial, propuesta.cuentas[i].inicial);
+                      comparar('Cuenta ${c.nombre}', c.inicial, propuesta.cuentas[i].inicial);
                     }
                     for (final (i,f) in actual.departamentos.indexed) {
-                      comparar('Departamento · ${f.nombre}', f.inicial, propuesta.departamentos[i].inicial);
+                      comparar('Departamento ${f.nombre}', f.inicial, propuesta.departamentos[i].inicial);
                     }
-                    String detalle(Transito t) => '${t.cuentaId} · ${t.descripcion} · ${rd(t.monto)} · ${fechaCorta(t.fecha)} · ${t.fechaBanco == null ? "pendiente" : fechaCorta(t.fechaBanco!)}';
+                    String detalle(Transito t) => '${t.cuentaId}, ${t.descripcion}, ${rd(t.monto)}, ${fechaCorta(t.fecha)}, ${t.fechaBanco == null ? "pendiente" : fechaCorta(t.fechaBanco!)}';
                     final antes = {for(final t in actual.transito)t.id:detalle(t)};
                     final despues = {for(final t in propuesta.transito)t.id:detalle(t)};
                     for (final id in {...antes.keys,...despues.keys}) {

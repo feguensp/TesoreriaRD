@@ -10,6 +10,8 @@ import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/ui/comunes.dart';
 import 'package:tesoreria_acd/ui/formularios.dart';
 
+import 'ayuda.dart';
+
 void main() {
   const canal = MethodChannel('plugins.flutter.io/path_provider');
 
@@ -31,7 +33,7 @@ void main() {
     );
     await t.tap(find.text('Abrir'));
     await t.pumpAndSettle();
-    await t.enterText(find.widgetWithText(TextField, 'Monto'), '100');
+    await t.enterText(campo('¿Cuánto se pagó?'), '100');
     await t.pump();
   }
 
@@ -43,8 +45,8 @@ void main() {
     await t.runAsync(almacen.cargar);
     expect(almacen.errorCarga, isNull);
     await abrirFormulario(t);
-    await t.tap(find.text('Guardar'));
-    await t.tap(find.text('Guardar'));
+    await t.tap(find.text('Guardar gasto'));
+    await t.tap(find.text('Guardar gasto'));
     for (var i = 0; i < 10; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
       await t.pump();

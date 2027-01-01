@@ -287,6 +287,35 @@ class Calculo {
     return r;
   }
 
+  /// De lo que entró en el mes, qué se queda en la iglesia y qué va al campo.
+  ({int iglesia, int campo}) repartoDelMes(int mes) {
+    var iglesia = 0, total = 0;
+    for (final i in libro.ingresos) {
+      if (i.fecha.year != libro.anio || i.fecha.month != mes) continue;
+      iglesia += reparto(i).local;
+      total += i.monto;
+    }
+    return (iglesia: iglesia, campo: total - iglesia);
+  }
+
+  /// Último mes con movimientos; enero si no hay ninguno.
+  int get ultimoMes {
+    var m = 1;
+    void ver(DateTime f) {
+      if (f.year == libro.anio && f.month > m) m = f.month;
+    }
+
+    for (final i in libro.ingresos) { ver(i.fecha); }
+    for (final e in libro.egresos) { ver(e.fecha); }
+    for (final t in libro.trasladosCuenta) { ver(t.fecha); }
+    for (final t in libro.trasladosDepto) { ver(t.fecha); }
+    return m;
+  }
+
+  /// Dinero al empezar el mes.
+  int dineroAlIniciar(int mes) =>
+      mes == 1 ? libro.cuentas.fold(0, (a, c) => a + c.inicial) : totalDinero(mes - 1);
+
   int ingresosDelMes(int mes) {
     var s = 0;
     for (final i in libro.ingresos) {

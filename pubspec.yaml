@@ -32,10 +32,25 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/fonts/Inter-Regular.ttf
-    - assets/fonts/Inter-Bold.ttf
+    # Los PDF usan siempre Archivo, aunque en la app se elija otra letra.
+    - assets/fonts/Archivo-Regular.ttf
+    - assets/fonts/Archivo-SemiBold.ttf
+    - assets/fonts/Archivo-LICENSE.txt
     - assets/fonts/Inter-LICENSE.txt
+    - assets/fonts/DMSans-LICENSE.txt
+    - assets/fonts/IBMPlexSans-LICENSE.txt
+    - assets/fonts/PublicSans-LICENSE.txt
+    - assets/fonts/Atkinson-LICENSE.txt
   fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo-Regular.ttf
+        - asset: assets/fonts/Archivo-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Archivo-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Archivo-Bold.ttf
+          weight: 700
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf
@@ -45,3 +60,43 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+    - family: DM Sans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
+    - family: IBM Plex Sans
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/IBMPlexSans-Bold.ttf
+          weight: 700
+    - family: Public Sans
+      fonts:
+        - asset: assets/fonts/PublicSans-Regular.ttf
+        - asset: assets/fonts/PublicSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PublicSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PublicSans-Bold.ttf
+          weight: 700
+    - family: Atkinson Hyperlegible
+      fonts:
+        - asset: assets/fonts/Atkinson-Regular.ttf
+        - asset: assets/fonts/Atkinson-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Atkinson-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Atkinson-Bold.ttf
+          weight: 700
+    - family: Archivo Estrecha
+      fonts:
+        - asset: assets/fonts/ArchivoEstrecha-SemiBold.ttf
+          weight: 600

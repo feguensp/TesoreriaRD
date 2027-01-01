@@ -5,37 +5,66 @@ import 'package:path_provider/path_provider.dart';
 
 import 'ui/iconos.dart';
 
+/// Letras que se pueden elegir en Aplicación. La primera es la de fábrica.
+const fuentes = [
+  'Archivo',
+  'Inter',
+  'DM Sans',
+  'IBM Plex Sans',
+  'Public Sans',
+  'Atkinson Hyperlegible',
+];
+
 /// Preferencia del dispositivo, independiente del perfil y del libro contable.
 class PreferenciaTema extends ValueNotifier<ThemeMode> {
   PreferenciaTema({Directory? directorio}) : _directorio = directorio, super(ThemeMode.system);
   final Directory? _directorio;
   Future<void> _cola = Future.value();
 
-  Future<File> _archivo() async {
+  String _fuente = fuentes.first;
+  String get fuente => _fuente;
+
+  Future<File> _archivo(String nombre) async {
     final dir = _directorio ?? await getApplicationSupportDirectory();
-    return File('${dir.path}/tema.txt');
+    return File('${dir.path}/$nombre.txt');
   }
 
-  Future<void> cargar() async {
+  Future<String> _leer(String nombre) async {
     try {
-      final archivo = await _archivo();
-      final nombre = await archivo.exists() ? (await archivo.readAsString()).trim() : '';
-      value = ThemeMode.values.where((modo) => modo.name == nombre).firstOrNull ?? ThemeMode.system;
+      final archivo = await _archivo(nombre);
+      return await archivo.exists() ? (await archivo.readAsString()).trim() : '';
     } catch (_) {
-      value = ThemeMode.system;
+      return '';
     }
   }
 
-  Future<void> elegir(ThemeMode modo) {
-    value = modo;
+  Future<void> _escribir(String nombre, String valor) {
     final guardado = _cola.then((_) async {
-      final archivo = await _archivo();
+      final archivo = await _archivo(nombre);
       final temporal = File('${archivo.path}.tmp');
-      await temporal.writeAsString(modo.name, flush: true);
+      await temporal.writeAsString(valor, flush: true);
       await temporal.rename(archivo.path);
     });
     _cola = guardado.catchError((Object _) {});
     return guardado;
+  }
+
+  Future<void> cargar() async {
+    final fuente = await _leer('fuente');
+    _fuente = fuentes.contains(fuente) ? fuente : fuentes.first;
+    final nombre = await _leer('tema');
+    value = ThemeMode.values.where((modo) => modo.name == nombre).firstOrNull ?? ThemeMode.system;
+  }
+
+  Future<void> elegir(ThemeMode modo) {
+    value = modo;
+    return _escribir('tema', modo.name);
+  }
+
+  Future<void> elegirFuente(String nombre) {
+    _fuente = nombre;
+    notifyListeners();
+    return _escribir('fuente', nombre);
   }
 }
 
@@ -47,57 +76,239 @@ class TemaActual extends InheritedNotifier<PreferenciaTema> {
       context.dependOnInheritedWidgetOfExactType<TemaActual>()!.notifier!;
 }
 
-/// Cifras del mismo ancho, para que los montos se alineen en columna.
-/// Sin el espaciado de Material, pensado para Roboto: Inter ya es más ancha.
-const _cuerpo = TextStyle(letterSpacing: 0, fontFeatures: [FontFeature.tabularFigures()]);
-const _titulo = TextStyle(
-  letterSpacing: -0.2,
-  fontWeight: FontWeight.w600,
-  fontFeatures: [FontFeature.tabularFigures()],
-);
-const _textos = TextTheme(
-  displayLarge: _titulo,
-  displayMedium: _titulo,
-  displaySmall: _titulo,
-  headlineLarge: _titulo,
-  headlineMedium: _titulo,
-  headlineSmall: _titulo,
-  titleLarge: _titulo,
-  titleMedium: _titulo,
-  titleSmall: _titulo,
-  bodyLarge: _cuerpo,
-  bodyMedium: _cuerpo,
-  bodySmall: _cuerpo,
-  labelLarge: _cuerpo,
-  labelMedium: _cuerpo,
-  labelSmall: _cuerpo,
+/// Colores propios de la app. El color dice de quién es el dinero: jade, de la iglesia; oro, del campo.
+class Marca extends ThemeExtension<Marca> {
+  const Marca({
+    required this.azul,
+    required this.jade,
+    required this.oro,
+    required this.suave,
+    required this.linea,
+    required this.borde,
+    required this.iglesia,
+    required this.campo,
+    required this.gasto,
+    required this.cifras,
+  });
+
+  /// Fondo de las cabeceras, oscuro en los dos temas.
+  final Color azul;
+  final Color jade;
+  final Color oro;
+
+  /// Texto de apoyo.
+  final Color suave;
+  final Color linea;
+  final Color borde;
+
+  /// Barras de los gráficos.
+  final Color iglesia;
+  final Color campo;
+  final Color gasto;
+
+  /// Familia de los montos.
+  final String cifras;
+
+  static Marca de(BuildContext context) => Theme.of(context).extension<Marca>() ?? _clara;
+
+  @override
+  Marca copyWith() => this;
+  @override
+  Marca lerp(Marca? otra, double t) => t < 0.5 || otra == null ? this : otra;
+}
+
+const _clara = Marca(
+  azul: Color(0xFF13263F),
+  jade: Color(0xFF2CC7A3),
+  oro: Color(0xFFFFBF47),
+  suave: Color(0xFF536170),
+  linea: Color(0xFFD9E1E6),
+  borde: Color(0xFF8C9AA6),
+  iglesia: Color(0xFF0F9C7C),
+  campo: Color(0xFFE8A317),
+  gasto: Color(0xFF2C68B8),
+  cifras: 'Archivo Estrecha',
 );
 
-ThemeData temaTesoreria(Brightness brillo) {
+/// Solo Archivo tiene una variante estrecha para los montos.
+String _familiaCifras(String fuente) => fuente == 'Archivo' ? 'Archivo Estrecha' : fuente;
+
+const _tabular = [FontFeature.tabularFigures()];
+
+ThemeData temaTesoreria(Brightness brillo, [String fuente = 'Archivo']) {
   final oscuro = brillo == Brightness.dark;
-  final esquema = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF1F4E79),
+  final marca = Marca(
+    azul: oscuro ? const Color(0xFF0E1C2F) : _clara.azul,
+    jade: _clara.jade,
+    oro: _clara.oro,
+    suave: oscuro ? const Color(0xFFA3B1BE) : _clara.suave,
+    linea: oscuro ? const Color(0xFF2C3A48) : _clara.linea,
+    borde: oscuro ? const Color(0xFF6C7C8B) : _clara.borde,
+    iglesia: oscuro ? const Color(0xFF17A886) : _clara.iglesia,
+    campo: oscuro ? const Color(0xFFC98A12) : _clara.campo,
+    gasto: oscuro ? const Color(0xFF4F8AD9) : _clara.gasto,
+    cifras: _familiaCifras(fuente),
+  );
+  final tinta = oscuro ? const Color(0xFFE8EEF3) : const Color(0xFF16222F);
+  final fondo = oscuro ? const Color(0xFF15202C) : const Color(0xFFEDF1F4);
+  final tarjeta = oscuro ? const Color(0xFF1D2A37) : Colors.white;
+  final accion = oscuro ? const Color(0xFFE8EEF3) : _clara.azul;
+  final sobreAccion = oscuro ? _clara.azul : Colors.white;
+  final esquema = ColorScheme(
     brightness: brillo,
-    secondary: oscuro ? const Color(0xFF89DCC0) : const Color(0xFF1F6F5C),
-    secondaryContainer: oscuro ? const Color(0xFF123D34) : const Color(0xFFD4F3E7),
-    onSecondaryContainer: oscuro ? const Color(0xFFB4F5DE) : const Color(0xFF103E33),
-    tertiary: oscuro ? const Color(0xFFFFCF76) : const Color(0xFF8A5A00),
-    tertiaryContainer: oscuro ? const Color(0xFF483510) : const Color(0xFFFFEDC6),
-    onTertiaryContainer: oscuro ? const Color(0xFFFFE3A8) : const Color(0xFF503400),
+    primary: accion,
+    onPrimary: sobreAccion,
+    primaryContainer: marca.linea,
+    onPrimaryContainer: tinta,
+    secondary: oscuro ? const Color(0xFF7BE3C9) : const Color(0xFF0A6652),
+    onSecondary: oscuro ? _clara.azul : Colors.white,
+    secondaryContainer: marca.linea,
+    onSecondaryContainer: tinta,
+    tertiary: oscuro ? const Color(0xFFFFD080) : const Color(0xFF7A4F00),
+    onTertiary: oscuro ? _clara.azul : Colors.white,
+    tertiaryContainer: oscuro ? const Color(0xFF463611) : const Color(0xFFFFEECB),
+    onTertiaryContainer: oscuro ? const Color(0xFFFFE3A8) : const Color(0xFF4A3000),
+    error: oscuro ? const Color(0xFFFF9F96) : const Color(0xFFB3261E),
+    onError: oscuro ? const Color(0xFF4A211E) : Colors.white,
+    errorContainer: oscuro ? const Color(0xFF4A211E) : const Color(0xFFFBE3E0),
+    onErrorContainer: oscuro ? const Color(0xFFFFDAD6) : const Color(0xFF6E1611),
+    surface: fondo,
+    onSurface: tinta,
+    onSurfaceVariant: marca.suave,
+    surfaceContainerLowest: tarjeta,
+    surfaceContainerLow: tarjeta,
+    surfaceContainer: tarjeta,
+    surfaceContainerHigh: tarjeta,
+    surfaceContainerHighest: marca.linea,
+    outline: marca.borde,
+    outlineVariant: marca.linea,
+  );
+  TextStyle e(double tamano, double alto, FontWeight peso, [Color? color]) => TextStyle(
+    fontFamily: fuente,
+    fontSize: tamano,
+    height: alto / tamano,
+    fontWeight: peso,
+    letterSpacing: 0,
+    color: color ?? tinta,
+    fontFeatures: _tabular,
+  );
+  const w5 = FontWeight.w500, w6 = FontWeight.w600;
+  final forma = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  OutlineInputBorder borde(Color color, [double ancho = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(10),
+    borderSide: BorderSide(color: color, width: ancho),
   );
   return ThemeData(
     colorScheme: esquema,
+    extensions: [marca],
     useMaterial3: true,
-    fontFamily: 'Inter',
-    textTheme: _textos,
-    // Montos al final de cada fila: Material los pone a 11 px.
-    listTileTheme: ListTileThemeData(
-      leadingAndTrailingTextStyle: _cuerpo.copyWith(
-        fontFamily: 'Inter',
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        color: esquema.onSurface,
+    fontFamily: fuente,
+    scaffoldBackgroundColor: fondo,
+    textTheme: TextTheme(
+      displayLarge: e(50, 58, w6),
+      displayMedium: e(38, 42, w6),
+      displaySmall: e(29, 32, w6),
+      headlineLarge: e(28, 34, w6),
+      headlineMedium: e(28, 34, w6),
+      headlineSmall: e(24, 30, w6),
+      titleLarge: e(21, 25, w6),
+      titleMedium: e(16, 22, w6),
+      titleSmall: e(14.5, 20, w6),
+      bodyLarge: e(16, 21, w5),
+      bodyMedium: e(14.5, 20, w5),
+      bodySmall: e(13.5, 18, w5, marca.suave),
+      labelLarge: e(15, 20, w6),
+      labelMedium: e(12.5, 16, w5),
+      labelSmall: e(12, 14, w5, marca.suave),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: fondo,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      titleSpacing: 4,
+      titleTextStyle: e(21, 25, w6),
+    ),
+    cardTheme: CardThemeData(
+      color: tarjeta,
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
+    dividerTheme: DividerThemeData(color: marca.linea, thickness: 1, space: 24),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: tarjeta,
+      hintStyle: TextStyle(color: marca.suave),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      border: borde(marca.borde),
+      enabledBorder: borde(marca.borde),
+      focusedBorder: borde(accion, 2),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(64, 50),
+        shape: forma,
+        textStyle: e(16, 21, w6),
       ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(64, 50),
+        shape: forma,
+        foregroundColor: accion,
+        side: BorderSide(color: accion, width: 1.5),
+        textStyle: e(16, 21, w6),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: accion,
+        minimumSize: const Size(48, 48),
+        textStyle: e(15, 20, w6),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: Colors.transparent,
+      selectedColor: accion,
+      showCheckmark: false,
+      labelStyle: e(
+        14.5,
+        20,
+        w6,
+        WidgetStateColor.resolveWith((s) => s.contains(WidgetState.selected) ? sobreAccion : tinta),
+      ),
+      side: BorderSide(color: marca.borde),
+      shape: const StadiumBorder(),
+    ),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStatePropertyAll(tarjeta),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? accion : marca.borde,
+      ),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: marca.jade,
+      linearTrackColor: marca.linea,
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: fondo,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: fondo,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      titleTextStyle: e(21, 26, w6),
+      contentTextStyle: e(15, 21, w5),
+    ),
+    listTileTheme: ListTileThemeData(
+      iconColor: marca.suave,
+      titleTextStyle: e(16, 21, w5),
+      subtitleTextStyle: e(13.5, 18, w5, marca.suave),
+      // Montos al final de cada fila: Material los pone a 11 px.
+      leadingAndTrailingTextStyle: e(16, 21, w6).copyWith(fontFamily: marca.cifras),
     ),
     actionIconTheme: ActionIconThemeData(
       backButtonIconBuilder: (_) => const Icono(Iconos.atras),

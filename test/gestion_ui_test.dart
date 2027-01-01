@@ -4,6 +4,7 @@ import 'package:tesoreria_acd/almacen.dart';
 import 'package:tesoreria_acd/gestion.dart';
 import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/ui/conteo.dart';
+import 'package:tesoreria_acd/ui/cultos.dart';
 import 'package:tesoreria_acd/ui/gestion_local.dart';
 
 void main() {
@@ -43,8 +44,8 @@ void main() {
     final fecha = almacen.libro.conteos.first.fecha;
     expect(totalSobres(fecha, conteo: 'uno'), 10000);
     expect(totalSobres(fecha), 10000);
-    await t.pumpWidget(const MaterialApp(home: GestionLocal(Seccion.lotes)));
-    await t.tap(find.textContaining('Cuadrar '));
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: VistaCultos())));
+    await t.tap(find.text('Cuadrar'));
     await t.pump(const Duration(milliseconds: 400));
     await t.pump(const Duration(milliseconds: 400));
     expect(find.byType(CheckboxListTile), findsOneWidget);
@@ -57,7 +58,7 @@ void main() {
     addTearDown(() => t.binding.setSurfaceSize(null));
     await t.pumpWidget(const MaterialApp(home: FormConteo(auxiliar: true)));
     expect(find.text('Culto'), findsOneWidget);
-    expect(find.text('Sin asignar del día'), findsNothing);
+    expect(find.textContaining('En sobres'), findsNothing);
     expect(find.byTooltip('Informe en PDF'), findsNothing);
     expect(find.textContaining('Privado'), findsNothing);
   });
@@ -70,8 +71,8 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 500));
     expect(find.text('Verifique el destinatario'), findsOneWidget);
-    expect(find.textContaining('Privado · uno'), findsOneWidget);
-    expect(find.textContaining('Privado · dos'), findsNothing);
+    expect(find.textContaining('Privado, código uno'), findsOneWidget);
+    expect(find.textContaining('Privado, código dos'), findsNothing);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
   });

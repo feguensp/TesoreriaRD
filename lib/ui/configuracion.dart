@@ -7,6 +7,9 @@ import 'agenda.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
+/// Igual que en pubspec.yaml; lo comprueba una prueba.
+const versionApp = '1.0.0';
+
 class PantallaConfiguracion extends StatelessWidget {
   const PantallaConfiguracion({super.key});
 
@@ -14,14 +17,12 @@ class PantallaConfiguracion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = TemaActual.de(context);
     final oscuro = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
-    final estilo = Theme.of(context).textTheme.titleMedium;
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajustes')),
+      appBar: AppBar(title: const Text('Aplicación')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Text('Apariencia', style: estilo),
-          const SizedBox(height: 8),
+          const Titulo('Apariencia'),
           Card(
             clipBehavior: Clip.antiAlias,
             child: RadioGroup<ThemeMode>(
@@ -60,9 +61,42 @@ class PantallaConfiguracion extends StatelessWidget {
               ),
             ),
           ),
+          const Titulo('Letra'),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: RadioGroup<String>(
+              groupValue: tema.fuente,
+              onChanged: (nombre) async {
+                if (nombre == null || nombre == tema.fuente) return;
+                try {
+                  await tema.elegirFuente(nombre);
+                } catch (_) {
+                  if (context.mounted) {
+                    aviso(context, 'La letra se aplicó, pero no se pudo guardar en el dispositivo.');
+                  }
+                }
+              },
+              child: Column(
+                children: [
+                  for (final f in fuentes)
+                    RadioListTile<String>(
+                      value: f,
+                      title: Text(f, style: TextStyle(fontFamily: f)),
+                      subtitle: Text(
+                        'Diezmo y ofrenda 12,345.67',
+                        style: TextStyle(fontFamily: f),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text('Los informes en PDF usan siempre Archivo.'),
+          ),
           if (almacen.listo && almacen.autorizado) ...[
-            const SizedBox(height: 20),
-            Text('Seguridad', style: estilo),
+            const Titulo('Seguridad'),
             Card(
               child: ListenableBuilder(
                 listenable: bloqueo,
@@ -85,13 +119,12 @@ class PantallaConfiguracion extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 20),
-            Text('Agenda', style: estilo),
+            const Titulo('Avisos'),
             Card(
               child: ListTile(
                 leading: const Icono(Iconos.avisos),
-                title: const Text('Notificaciones'),
-                subtitle: const Text('Avisos, sonido y horario de silencio'),
+                title: const Text('Avisos de la agenda'),
+                subtitle: const Text('Pagos y tareas próximas, sonido y horario de silencio'),
                 trailing: const Icono(Iconos.siguiente),
                 onTap: () => Navigator.push(
                   context,
@@ -100,6 +133,19 @@ class PantallaConfiguracion extends StatelessWidget {
               ),
             ),
           ],
+          const Titulo('Acerca de'),
+          Grupo([
+            Renglon(
+              'Versión y licencias',
+              icono: Iconos.informacion,
+              nota: versionApp,
+              alTocar: () => showLicensePage(
+                context: context,
+                applicationName: 'Tesorería ACD',
+                applicationVersion: versionApp,
+              ),
+            ),
+          ]),
         ],
       ),
     );

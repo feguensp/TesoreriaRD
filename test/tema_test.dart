@@ -13,6 +13,15 @@ class TemaEnMemoria extends PreferenciaTema {
   Future<void> elegir(ThemeMode modo) async {
     value = modo;
   }
+
+  String _letra = fuentes.first;
+  @override
+  String get fuente => _letra;
+  @override
+  Future<void> elegirFuente(String nombre) async {
+    _letra = nombre;
+    notifyListeners();
+  }
 }
 
 void main() {
@@ -37,7 +46,23 @@ void main() {
     expect(await iniciar(), ThemeMode.system);
   });
 
-  testWidgets('Más > Ajustes cambia el tema en vivo y sigue el sistema solo al elegirlo', (
+  test('La letra elegida se conserva y una desconocida vuelve a Archivo', () async {
+    final dir = await Directory.systemTemp.createTemp('letra-acd');
+    addTearDown(() => dir.delete(recursive: true));
+    await PreferenciaTema(directorio: dir).elegirFuente('Public Sans');
+    final tema = PreferenciaTema(directorio: dir);
+    await tema.cargar();
+    expect(tema.fuente, 'Public Sans');
+    await File('${dir.path}/fuente.txt').writeAsString('otra');
+    await tema.cargar();
+    expect(tema.fuente, 'Archivo');
+  });
+
+  test('La versión que se muestra es la de pubspec.yaml', () {
+    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $versionApp+'));
+  });
+
+  testWidgets('Iglesia > Aplicación cambia el tema en vivo y sigue el sistema solo al elegirlo', (
     t,
   ) async {
     final plataforma = t.binding.platformDispatcher;
@@ -48,15 +73,20 @@ void main() {
     final tema = TemaEnMemoria();
     await t.pumpWidget(TesoreriaApp(tema: tema));
     await t.pumpAndSettle();
-    await t.tap(find.text('Más'));
+    await t.tap(find.text('Iglesia'));
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.text('Ajustes'), 200);
+    await t.scrollUntilVisible(find.text('Aplicación'), 200);
     await t.pumpAndSettle();
-    await t.tap(find.text('Ajustes'));
+    await t.tap(find.text('Aplicación'));
     await t.pumpAndSettle();
     Brightness brillo() => Theme.of(t.element(find.byType(PantallaConfiguracion))).brightness;
     expect(brillo(), Brightness.light);
-    expect(find.text('Notificaciones'), findsOneWidget);
+    await t.tap(find.text('DM Sans'));
+    await t.pumpAndSettle();
+    expect(
+      Theme.of(t.element(find.byType(PantallaConfiguracion))).textTheme.bodyLarge?.fontFamily,
+      'DM Sans',
+    );
     await t.tap(find.text('Oscuro'));
     await t.pumpAndSettle();
     expect(brillo(), Brightness.dark);
@@ -73,7 +103,7 @@ void main() {
     expect(brillo(), Brightness.light);
     await t.tap(find.byType(BackButton));
     await t.pumpAndSettle();
-    expect(find.text('Más'), findsWidgets);
+    expect(find.text('Aplicación'), findsOneWidget);
   });
 
   testWidgets('Un perfil bloqueado puede cambiar la apariencia sin acceder a la agenda', (t) async {
@@ -85,7 +115,8 @@ void main() {
     await t.tap(find.byTooltip('Ajustes'));
     await t.pumpAndSettle();
     expect(find.text('Apariencia'), findsOneWidget);
-    expect(find.text('Notificaciones'), findsNothing);
-    expect(find.text('Agenda'), findsNothing);
+    await t.scrollUntilVisible(find.text('Versión y licencias'), 200);
+    expect(find.text('Seguridad'), findsNothing);
+    expect(find.text('Avisos de la agenda'), findsNothing);
   });
 }

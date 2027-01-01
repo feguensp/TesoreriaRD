@@ -97,7 +97,7 @@ void main() {
 
     l.ingresos.add(linea('3', '1'));
     final alertas = d.pendientesAutomaticos(DateTime(d.activo, 1, 31), 1);
-    expect(alertas.where((a) => a.startsWith('Recibo repetido · 1 en 2')).length, 1);
+    expect(alertas.where((a) => a.startsWith('Recibo repetido: 1 en 2')).length, 1);
     expect(alertas.where((a) => a.startsWith('Ofrenda designada sin departamento')).length, 1);
   });
 }

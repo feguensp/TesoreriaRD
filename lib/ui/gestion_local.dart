@@ -1,18 +1,14 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../almacen.dart';
-import '../agenda.dart';
 import '../aportantes.dart';
-import 'agenda.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
-import 'configuracion.dart';
-import 'conteo.dart';
-import 'movimientos.dart';
+import 'acceso.dart';
 import 'iconos.dart';
 
 typedef Opciones = Map<String, String>;
@@ -60,40 +56,41 @@ Future<Valores?> pedir(
                 for (final e in campos.entries)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
-                    child: e.value == null
-                        ? TextFormField(
-                            initialValue: valores[e.key],
-                            obscureText: claves.contains(e.key),
-                            autocorrect: false,
-                            enableSuggestions: false,
-                            keyboardType: importes.contains(e.key)
-                                ? const TextInputType.numberWithOptions(decimal: true)
-                                : TextInputType.text,
-                            decoration: InputDecoration(labelText: e.key),
-                            onChanged: (v) =>
-                                valores[e.key] = claves.contains(e.key) ? v : v.trim(),
-                            validator: (v) =>
-                                !opcionales.contains(e.key) && (v == null || v.trim().isEmpty)
-                                ? 'Campo obligatorio'
-                                : importes.contains(e.key) && (leerMonto(v ?? '') ?? -1) < 0
-                                ? 'Revise el monto'
-                                : null,
-                          )
-                        : DropdownButtonFormField<String>(
-                            icon: const Icono(Iconos.abajo, tamano: 20),
-                            style: Theme.of(context).textTheme.bodyLarge,
-                            initialValue: valores[e.key],
-                            isExpanded: true,
-                            decoration: InputDecoration(labelText: e.key),
-                            items: [
-                              for (final o in e.value!.entries)
-                                DropdownMenuItem(
-                                  value: o.key,
-                                  child: Text(o.value, overflow: TextOverflow.ellipsis),
-                                ),
-                            ],
-                            onChanged: (v) => valores[e.key] = v!,
-                          ),
+                    child: Etiquetado(
+                      e.key,
+                      e.value == null
+                          ? TextFormField(
+                              initialValue: valores[e.key],
+                              obscureText: claves.contains(e.key),
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              keyboardType: importes.contains(e.key)
+                                  ? const TextInputType.numberWithOptions(decimal: true)
+                                  : TextInputType.text,
+                              onChanged: (v) =>
+                                  valores[e.key] = claves.contains(e.key) ? v : v.trim(),
+                              validator: (v) =>
+                                  !opcionales.contains(e.key) && (v == null || v.trim().isEmpty)
+                                  ? 'Campo obligatorio'
+                                  : importes.contains(e.key) && (leerMonto(v ?? '') ?? -1) < 0
+                                  ? 'Revise el monto'
+                                  : null,
+                            )
+                          : DropdownButtonFormField<String>(
+                              icon: const Icono(Iconos.abajo, tamano: 20),
+                              style: Theme.of(context).textTheme.bodyLarge,
+                              initialValue: valores[e.key],
+                              isExpanded: true,
+                              items: [
+                                for (final o in e.value!.entries)
+                                  DropdownMenuItem(
+                                    value: o.key,
+                                    child: Text(o.value, overflow: TextOverflow.ellipsis),
+                                  ),
+                              ],
+                              onChanged: (v) => valores[e.key] = v!,
+                            ),
+                    ),
                   ),
                 if (seleccion != null)
                   for (final o in seleccion.entries)
@@ -136,115 +133,14 @@ Future<void> intentar(BuildContext context, Future<void> Function() tarea) async
   }
 }
 
-class Acceso extends StatelessWidget {
-  const Acceso({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final d = almacen.datos;
-    final rol = almacen.rol;
-    final r = Calculo(d.libro).resumen(almacen.mes);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(rol == 'Bloqueado' ? 'Tesorería ACD' : '${almacen.usuario} · $rol'),
-        actions: [
-          IconButton(
-            tooltip: 'Ajustes',
-            onPressed: () => abrir(context, const PantallaConfiguracion()),
-            icon: const Icono(Iconos.ajustes),
-          ),
-          if (rol != 'Bloqueado')
-            IconButton(
-              onPressed: almacen.salir,
-              tooltip: 'Cerrar sesión',
-              icon: const Icono(Iconos.salir),
-            ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          if (rol == 'Bloqueado') ...[
-            const Text('Seleccione su perfil'),
-            for (final p in d.tipo('Perfil'))
-              ListTile(
-                leading: const Icono(Iconos.persona),
-                title: Text(p['nombre']),
-                subtitle: Text(p['rol']),
-                onTap: () async {
-                  final v = await pedir(
-                    context,
-                    p['nombre'],
-                    {'Clave': null},
-                    claves: {'Clave'},
-                    boton: 'Entrar',
-                  );
-                  if (v != null && context.mounted)
-                    await intentar(context, () => almacen.entrar(p['nombre'], v['Clave']!));
-                },
-              ),
-          ],
-          if (rol == 'Conteo')
-            ListTile(
-              title: const Text('Mis tareas'),
-              onTap: () => abrir(context, const PantallaAgenda()),
-            ),
-          if (rol == 'Conteo')
-            FilledButton.icon(
-              icon: const Icono(Iconos.conteo),
-              label: const Text('Registrar conteo de culto'),
-              onPressed: () => abrir(context, const FormConteo(auxiliar: true)),
-            ),
-          if (rol == 'Revisión') ...[
-            SelectorMes(),
-            Text('Acumulado a ${periodo(almacen.mes, d.activo)}'),
-            for (final e in {
-              'Ingresos': r.ingresos,
-              'Gastos': r.gastosIglesia,
-              'Por remitir': r.pendiente,
-              'En cuentas': r.dinero,
-            }.entries)
-              ListTile(title: Text(e.key), trailing: Text(rd(e.value))),
-            ExpansionTile(
-              title: const Text('Cambios del libro'),
-              children: [
-                for (final r
-                    in d.tipo('Movimiento').where((r) => r['libro'] == d.activo).toList().reversed)
-                  ListTile(
-                    title: Text('${r['accion']} · ${r['tabla']}'),
-                    subtitle: Text(
-                      '${r['usuario']} · ${r['instante'].substring(0, 10)}\n${r['anterior']?['monto'] == null ? '—' : rd(r['anterior']['monto'])} → ${r['actual']?['monto'] == null ? '—' : rd(r['actual']['monto'])}',
-                    ),
-                  ),
-                for (final r in d.delAnio('Cierre'))
-                  ListTile(
-                    title: Text('${r['periodo']} · ${r['cerrado'] ? 'Cierre' : 'Reapertura'}'),
-                    subtitle: Text(r['usuario']),
-                  ),
-              ],
-            ),
-            for (final s in Calculo(d.libro).departamentos(almacen.mes))
-              ListTile(
-                title: Text(s.depto.nombre),
-                subtitle: const Text('Saldo disponible'),
-                trailing: Text(rd(s.saldo)),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 enum Seccion {
-  lotes('Lotes y depósitos', Iconos.lotes),
-  cotejo('Cotejo semanal', Iconos.cotejo),
-  remesas('Expedientes de remesa', Iconos.remesa),
-  perfiles('Perfiles locales', Iconos.perfiles),
-  historial('Bitácora', Iconos.historial),
-  cierres('Cierres mensuales', Iconos.cierres),
-  presupuesto('Presupuesto de junta', Iconos.presupuesto),
+  cotejo('Cotejo con el campo', Iconos.cotejo),
+  remesas('Pagos y acuses de la remesa', Iconos.remesa),
+  perfiles('Perfiles y claves', Iconos.perfiles),
+  historial('Bitácora de cambios', Iconos.historial),
+  presupuesto('Presupuesto y ejecución', Iconos.presupuesto),
   solicitudes('Solicitudes de gasto', Iconos.recibo),
-  aportes('Estado individual', Iconos.persona);
+  aportes('Estado de aportes', Iconos.persona);
 
   const Seccion(this.titulo, this.icono);
   final String titulo;
@@ -276,7 +172,7 @@ class _GestionLocalState extends State<GestionLocal> {
 
   Widget accion(String nombre, Future<void> Function() fn) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
-    child: FilledButton.tonal(onPressed: ocupado ? null : () => ejecutar(fn), child: Text(nombre)),
+    child: OutlinedButton(onPressed: ocupado ? null : () => ejecutar(fn), child: Text(nombre)),
   );
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -286,17 +182,14 @@ class _GestionLocalState extends State<GestionLocal> {
       return Scaffold(
         appBar: AppBar(title: Text(widget.seccion.titulo)),
         body: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
           children: [
             if (ocupado) const LinearProgressIndicator(),
-            Text('Libro ${d.activo} · ${almacen.usuario}'),
             ...switch (widget.seccion) {
-              Seccion.lotes => lotes(),
               Seccion.cotejo => cotejo(),
               Seccion.remesas => remesas(),
               Seccion.perfiles => perfiles(),
               Seccion.historial => historial(),
-              Seccion.cierres => cierres(),
               Seccion.presupuesto => presupuesto(),
               Seccion.solicitudes => solicitudes(),
               Seccion.aportes => aportes(),
@@ -331,15 +224,20 @@ class _GestionLocalState extends State<GestionLocal> {
       exigir(v['Clave'] == v['Repetir clave'], 'Las claves no coinciden');
       await almacen.crearPerfil(v['Nombre']!, v['Rol']!, v['Clave']!);
     }),
-    for (final p in d.tipo('Perfil')) ListTile(title: Text(p['nombre']), subtitle: Text(p['rol'])),
+    const SizedBox(height: 12),
+    if (almacen.conPerfiles)
+      Grupo([
+        for (final p in d.tipo('Perfil'))
+          Renglon(p['nombre'], inicial: Iniciales(p['nombre']), nota: p['rol']),
+      ]),
   ];
 
   List<Widget> historial() => [
     if (d.registros.isEmpty) const Text('Sin operaciones registradas'),
     for (final r in d.registros.reversed)
       ExpansionTile(
-        title: Text('${r['tipo']} · ${r['accion'] ?? r['periodo'] ?? r['usuario']}'),
-        subtitle: Text('${r['instante'].substring(0, 16)} · ${r['usuario']}'),
+        title: Text('${r['tipo']}, ${r['accion'] ?? r['periodo'] ?? r['usuario']}'),
+        subtitle: Text('${r['usuario']}, ${r['instante'].substring(0, 16).replaceFirst('T', ' ')}'),
         children: [
           SelectableText(
             const JsonEncoder.withIndent('  ').convert(
@@ -352,153 +250,6 @@ class _GestionLocalState extends State<GestionLocal> {
           ),
         ],
       ),
-  ];
-
-  List<Widget> cierres() {
-    final mes = almacen.mes;
-    final p = periodoId(d.activo, mes);
-    final cerrado = d.cerrado(p);
-    final pendientes = d
-        .agenda(DateTime(d.activo, mes + 1, 0))
-        .where((c) => c.vence.year == d.activo)
-        .toList();
-    return [
-      SelectorMes(),
-      Text(
-        cerrado
-            ? 'Cerrado. Para modificar saldos anteriores, reabra primero el último cierre.'
-            : 'El cierre protege los movimientos acumulados y los ajustes del libro.',
-      ),
-      accion(cerrado ? 'Reabrir mes' : 'Cerrar mes', () async {
-        if (cerrado) {
-          final v = await pedir(context, 'Reabrir $p', {'Motivo': null}, boton: 'Reabrir');
-          if (v != null) await almacen.operar((x, u) => x.cierre(u, mes, motivo: v['Motivo']!));
-        } else if (await confirmar(
-          context,
-          'Cerrar $p',
-          'Se conservará una copia del informe mensual. Actividades pendientes: ${pendientes.length}.',
-          boton: 'Cerrar mes',
-        )) {
-          final pdf = await pdfInformeMensual(d, mes);
-          await almacen.operar((x, u) => x.cierre(u, mes, informe: base64Encode(pdf)));
-        }
-      }),
-      for (final r in d.tipo('Cierre').where((r) => r['periodo'] == p).toList().reversed)
-        ListTile(
-          title: Text(r['cerrado'] ? 'Informe archivado' : 'Reapertura · ${r['motivo']}'),
-          subtitle: Text('${r['usuario']} · ${r['instante']}'),
-          trailing: r['cerrado']
-              ? IconButton(
-                  icon: const Icono(Iconos.pdf),
-                  tooltip: 'Ver informe',
-                  onPressed: () => ejecutar(() async {
-                    final bytes = await almacen.adjunto(r['informe']);
-                    if (!mounted) return;
-                    await entregarArchivo(
-                    context,
-                    'Cierre_${p}_${r['id']}.pdf',
-                    bytes,
-                    mimePdf,
-                  );
-                  }),
-                )
-              : null,
-        ),
-    ];
-  }
-
-  List<Widget> lotes() => [
-    const Text(
-      'Registre los sobres y la ofrenda suelta como ingresos. Deje el aportante vacío para la ofrenda anónima. Use un conteo por culto.',
-    ),
-    accion('Nuevo conteo', () async {
-      abrir(context, const FormConteo());
-    }),
-    for (final c in l.conteos.where((c) => !d.delAnio('Lote').any((r) => r['conteo'] == c.id)))
-      accion(
-        'Cuadrar ${fechaCorta(c.fecha)} · ${rd(c.total)} · ${d.tipo('Conteo').where((r) => r['conteoId'] == c.id).firstOrNull?['culto'] ?? c.id}',
-        () async {
-          final ocupadas = d.asignadas;
-          final disponibles = l.ingresos.where(
-            (i) => fechaIso(i.fecha) == fechaIso(c.fecha) && !ocupadas.contains(i.id),
-          );
-          final grupos = <String, List<Ingreso>>{};
-          for (final i in disponibles) {
-            (grupos[i.sobreId.isEmpty ? i.id : i.sobreId] ??= []).add(i);
-          }
-          exigir(grupos.isNotEmpty, 'Registre primero los ingresos del culto');
-          final elegidos = <String>{};
-          final v = await pedir(
-            context,
-            'Cuadrar culto',
-            {'Culto': null, 'Contado por': null, 'Revisado por': null},
-            nota:
-                'Efectivo ${rd(c.efectivo)} · Cheques ${rd(c.cheques)} · Transferencias ${rd(c.transferencia)}. Marque los sobres del culto.',
-            seleccion: {
-              for (final e in grupos.entries)
-                e.key:
-                    '${e.value.first.recibo} · ${e.value.first.aportante.isEmpty ? "Suelta" : e.value.first.aportante} · ${e.value.first.metodo} · ${rd(e.value.fold<int>(0, (a, i) => a + i.monto))}',
-            },
-            marcados: elegidos,
-            boton: 'Confirmar',
-          );
-          if (v == null) return;
-          final ids = elegidos.expand((k) => grupos[k]!.map((i) => i.id)).toSet();
-          await almacen.operar(
-            (x, u) => x.confirmarLote(
-              u,
-              x.libro.conteos.firstWhere((a) => a.id == c.id),
-              v['Culto']!,
-              v['Contado por']!,
-              v['Revisado por']!,
-              ids,
-            ),
-          );
-        },
-      ),
-    for (final r in d.tipo('Lote').toList().reversed) ...[
-      const Divider(),
-      ListTile(
-        title: Text('${r['fecha']} · ${r['culto']}'),
-        subtitle: Text(r['responsables']),
-        trailing: Text(rd(r['total'])),
-      ),
-      for (final t in d.tipo('Depósito').where((t) => t['lote'] == r['id']))
-        Text('Depósito ${t['referencia']} · ${t['fecha']} · ${rd(t['monto'])}'),
-      for (final caja in (r['cajas'] as Map).keys)
-        if (d.porDepositar(r, caja) == 0)
-          const Text('Efectivo depositado')
-        else
-          accion(
-            'Depositar · ${l.nombreCuenta(caja)} · pendiente ${rd(d.porDepositar(r, caja))}',
-            () async {
-              final fecha = await elegirFecha(context, DateTime.parse(r['fecha']));
-              if (fecha == null || !mounted) return;
-              final v = await pedir(
-                context,
-                'Registrar depósito',
-                {
-                  'Banco': {for (final c in l.cuentas.where((c) => c.esBanco)) c.id: c.nombre},
-                  'Monto': null,
-                  'Referencia': null,
-                },
-                importes: {'Monto'},
-              );
-              if (v != null)
-                await almacen.operar(
-                  (x, u) => x.depositar(
-                    u,
-                    x.tipo('Lote').firstWhere((a) => a['id'] == r['id']),
-                    caja,
-                    v['Banco']!,
-                    leerMonto(v['Monto']!)!,
-                    fecha,
-                    v['Referencia']!,
-                  ),
-                );
-            },
-          ),
-    ],
   ];
 
   List<Widget> cotejo() => [
@@ -514,7 +265,7 @@ class _GestionLocalState extends State<GestionLocal> {
         'Semana del ${fechaCorta(fecha)}',
         {
           'Concepto': {
-            for (final c in l.conceptos) c.id: '${c.nombre} · ${rd(locales[c.id] ?? 0)}',
+            for (final c in l.conceptos) c.id: '${c.nombre}, ${rd(locales[c.id] ?? 0)}',
           },
           'Código del campo': null,
           'Reportado': null,
@@ -533,7 +284,7 @@ class _GestionLocalState extends State<GestionLocal> {
         );
     }),
     for (final semana in d.delAnio('Cotejo').map((r) => r['inicio'] as String).toSet()) ...[
-      accion('Exportar cotejo · $semana', () async {
+      accion('Exportar la semana del ${diaDelMes(DateTime.parse(semana))}', () async {
         final filas = ultimos(semana);
         final texto = [
           'Semana,Código,Local DOP,Reportado DOP,Diferencia DOP',
@@ -548,10 +299,10 @@ class _GestionLocalState extends State<GestionLocal> {
         );
       }),
       for (final r in ultimos(semana))
-        ListTile(
-          title: Text('${r['codigo']} · ${l.nombreConcepto(r['concepto'])}'),
-          subtitle: Text('Local ${rd(r['local'])} · Campo ${rd(r['reportado'])}'),
-          trailing: Text(rd(r['diferencia'])),
+        Renglon(
+          '${r['codigo']} ${l.nombreConcepto(r['concepto'])}',
+          nota: 'Libro ${cifra(r['local'])}, campo ${cifra(r['reportado'])}',
+          cola: Cifra(r['diferencia'], alerta: true),
         ),
     ],
   ];
@@ -569,11 +320,11 @@ class _GestionLocalState extends State<GestionLocal> {
       );
       final v = await pedir(context, 'Aplicar pago registrado', {
         'Egreso': {
-          for (final e in pagos) e.id: '${fechaCorta(e.fecha)} · ${e.comprobante} · ${rd(e.monto)}',
+          for (final e in pagos) e.id: '${fechaBreve(e.fecha)} ${e.comprobante}, ${rd(e.monto)}',
         },
         'Período': {
           for (final p in periodosRemesa())
-            if (d.obligado(p) > d.enviado(p)) p: '$p · ${rd(d.obligado(p) - d.enviado(p))}',
+            if (d.obligado(p) > d.enviado(p)) p: '$p, ${rd(d.obligado(p) - d.enviado(p))}',
         },
         'Comprobante': null,
       });
@@ -591,12 +342,12 @@ class _GestionLocalState extends State<GestionLocal> {
       if (d.obligado(p) != 0 || d.enviado(p) != 0) ...[
         const Divider(),
         Text(
-          '$p · Pendiente ${rd(d.obligado(p) - d.enviado(p))}',
+          '$p, pendiente ${rd(d.obligado(p) - d.enviado(p))}',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        Text('Enviado ${rd(d.enviado(p))} · Confirmado ${rd(d.enviado(p, confirmado: true))}'),
+        Text('Enviado ${rd(d.enviado(p))}, confirmado ${rd(d.enviado(p, confirmado: true))}'),
         for (final r in d.tipo('Remesa').where((r) => r['periodo'] == p)) ...[
-          Text('${r['fecha']} · ${r['comprobante']} · ${rd(r['monto'])}'),
+          Text('${r['fecha']}, ${r['comprobante']}, ${rd(r['monto'])}'),
           if (!d.tipo('Acuse').any((a) => a['pago'] == r['id']))
             accion('Registrar acuse', () async {
               final v = await pedir(context, 'Confirmación del campo', {'Acuse': null});
@@ -619,7 +370,7 @@ class _GestionLocalState extends State<GestionLocal> {
   }
 
   List<Widget> presupuesto() => [
-    SelectorMes(),
+    const Align(alignment: Alignment.centerLeft, child: SelectorMes()),
     accion('Registrar presupuesto anual', () async {
       final v = await pedir(
         context,
@@ -632,18 +383,21 @@ class _GestionLocalState extends State<GestionLocal> {
           (x, u) => x.presupuestar(u, v['Departamento']!, leerMonto(v['Monto']!)!, v['Acta']!),
         );
     }),
-    for (final s in Calculo(l).departamentos(almacen.mes))
-      Builder(
-        builder: (_) {
+    const SizedBox(height: 12),
+    Grupo([
+      for (final s in Calculo(l).departamentos(almacen.mes))
+        Builder(
+          builder: (_) {
           final plan = d.delAnio('Presupuesto').where((r) => r['depto'] == s.depto.id).lastOrNull;
-          return ListTile(
-            title: Text(s.depto.nombre),
-            subtitle: Text(
-              '${plan == null ? "Sin presupuesto" : "Aprobado ${rd(plan['monto'])} · Acta ${plan['acta']}"}\nEjecutado ${rd(s.gastos)} · Saldo del fondo ${rd(s.saldo)}',
-            ),
+          return Renglon(
+            s.depto.nombre,
+            nota:
+                '${plan == null ? 'Sin presupuesto' : 'Aprobado ${cifra(plan['monto'])}, acta ${plan['acta']}'}\n'
+                'Gastado ${cifra(s.gastos)}, saldo ${cifra(s.saldo)}',
           );
         },
       ),
+    ]),
   ];
 
   List<Widget> solicitudes() => [
@@ -678,9 +432,12 @@ class _GestionLocalState extends State<GestionLocal> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Divider(),
-              Text('${s['beneficiario']} · ${rd(s['monto'])} · ${deptos[s['depto']]}'),
+              Text(
+                '${s['beneficiario']}, ${rd(s['monto'])}, ${deptos[s['depto']]}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               Text(s['descripcion']),
-              accion('Soporte · ${s['archivo']}', () async {
+              accion('Ver soporte ${s['archivo']}', () async {
                 final bytes = await almacen.adjunto(s['soporte']);
                 if (!mounted) return;
                 await entregarArchivo(
@@ -710,7 +467,7 @@ class _GestionLocalState extends State<GestionLocal> {
                           },
                         },
                       },
-                      nota: '${s['beneficiario']} · ${rd(s['monto'])}',
+                      nota: '${s['beneficiario']}, ${rd(s['monto'])}',
                     );
                     if (v != null)
                       await almacen.operar(
@@ -727,7 +484,7 @@ class _GestionLocalState extends State<GestionLocal> {
                   })
               else
                 Text(
-                  '${decision['aprobada'] ? "Aprobada" : "Rechazada"} · Acta ${decision['acta']} ${decision['egreso'] ?? ""}',
+                  '${decision['aprobada'] ? 'Aprobada' : 'Rechazada'}, acta ${decision['acta']}',
                 ),
             ],
           );
@@ -744,7 +501,7 @@ class _GestionLocalState extends State<GestionLocal> {
         'Aportante': {
           for (final i in l.ingresos)
             if (i.personaId.isNotEmpty && i.aportante.isNotEmpty)
-              i.personaId: '${i.aportante} · ${i.personaId}',
+              i.personaId: '${i.aportante}, ${i.personaId}',
         },
         'Desde': mesesLibro,
         'Hasta': mesesLibro,
@@ -753,13 +510,13 @@ class _GestionLocalState extends State<GestionLocal> {
       final filas = d.estado(v['Aportante']!, int.parse(v['Desde']!), int.parse(v['Hasta']!));
       final quien = d.nombreDeEstado(v['Aportante']!, filas);
       final total = filas.fold<int>(0, (n, i) => n + i.monto);
-      final nombre = '$quien · ${v['Aportante']}';
+      final nombre = '$quien, código ${v['Aportante']}';
       final texto = [
-        '${d.iglesia} · Estado de aportes ${l.anio}',
+        '${d.iglesia}. Estado de aportes ${l.anio}',
         nombre,
-        '${mesesLibro[v['Desde']]} – ${mesesLibro[v['Hasta']]}',
+        'De ${mesesLibro[v['Desde']]} a ${mesesLibro[v['Hasta']]}',
         for (final i in filas)
-          '${fechaCorta(i.fecha)} · Recibo ${i.recibo} · ${l.nombreConcepto(i.conceptoId)} · ${rd(i.monto)}',
+          '${fechaBreve(i.fecha)} Recibo ${i.recibo}, ${l.nombreConcepto(i.conceptoId)}, ${rd(i.monto)}',
         'Total ${rd(total)}',
       ].join('\n');
       if (await confirmar(
@@ -777,6 +534,7 @@ class _GestionLocalState extends State<GestionLocal> {
             v['Aportante']!,
             int.parse(v['Desde']!),
             int.parse(v['Hasta']!),
+            logo: almacen.logo,
           ),
         );
       }
