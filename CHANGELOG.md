@@ -13,6 +13,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Flujo de GitHub Actions para el APK.
 - Documentación de arquitectura, diseño y plan.
 
+- Nombre de la app: Tesorería ACD (paquete `tesoreria_acd`).
+- Icono y mockups en `images/`.
 - Script `dev.ps1` con las tareas de desarrollo.
 
 ### Corregido

@@ -1,4 +1,6 @@
-# Tesorería de iglesia (Android)
+<p align="center"><img src="images/icono.png" alt="Icono: una T cuyo travesaño es la barra de cuadre" width="128"></p>
+
+# Tesorería ACD (Android)
 
 App local (sin internet) con las reglas del libro de Excel: ingresos por sobre, egresos con
 impuesto bancario, departamentos por porcentaje o partida, traslados, conciliación, remesas,
@@ -6,6 +8,18 @@ conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
 
 > **Estado:** este código se escribió sin poder compilarlo. Espere algunos errores en la primera
 > compilación. Copie el mensaje completo del error y pídame la corrección.
+
+## Pantallas
+
+Son **mockups del diseño propuesto** en [docs/DESIGN.md](docs/DESIGN.md), con datos de ejemplo.
+La app actual todavía no se ve así.
+
+| Tablero | Nuevo sobre | Departamentos |
+| :---: | :---: | :---: |
+| <img src="images/pantallas/1-tablero.png" alt="Tablero con la barra de cuadre" width="240"> | <img src="images/pantallas/3-nuevo-sobre.png" alt="Formulario de un sobre con varios conceptos" width="240"> | <img src="images/pantallas/4-departamentos.png" alt="Saldo de cada departamento" width="240"> |
+
+Más pantallas: [Registros](images/pantallas/2-registros.png), [Informes](images/pantallas/5-informes.png)
+y [Conciliación](images/pantallas/6-conciliacion.png).
 
 ## Comandos rápidos
 
@@ -49,7 +63,7 @@ En PowerShell, desde la carpeta del proyecto (`keytool` viene con Android Studio
 Necesita Flutter 3.50 instalado y el plugin de Flutter en Android Studio.
 
 ```powershell
-flutter create --platforms=android --org com.tesoreriaud --project-name tesoreria_ud .
+flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .
 dart run tool/configurar_android.dart
 flutter pub get
 flutter test
@@ -84,7 +98,7 @@ El flujo que genera el APK es `.github\workflows\release.yml`.
    ```
 3. En GitHub: *Settings > Secrets and variables > Actions > New repository secret*. Cree:
    `KEYSTORE_BASE64` (lo copiado), `KEYSTORE_PASSWORD` y `KEY_ALIAS` (`tesoreria`).
-4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-apk`.
+4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-acd-apk`.
 
 Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima del otro.
 

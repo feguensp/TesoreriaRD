@@ -48,8 +48,8 @@ function Install-Dependencies { Execute 'flutter' @('pub', 'get') }
 # android/ no se guarda en Git: se crea la primera vez.
 function Prepare-Android {
     if (-not (Test-Path 'android\app\build.gradle.kts')) {
-        Execute 'flutter' @('create', '--platforms=android', '--org', 'com.tesoreriaud',
-            '--project-name', 'tesoreria_ud', '.')
+        Execute 'flutter' @('create', '--platforms=android', '--org', 'com.tesoreriaacd',
+            '--project-name', 'tesoreria_acd', '.')
     }
     Execute 'dart' @('run', 'tool/configurar_android.dart')
 }

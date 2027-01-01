@@ -103,7 +103,7 @@ class Almacen extends ChangeNotifier {
   }
 
   Map<String, dynamic> _envoltura() => {
-        'app': 'tesoreria_ud',
+        'app': 'tesoreria_acd',
         'version': 1,
         'creado': DateTime.now().toIso8601String(),
         'datos': datos.toJson(),
@@ -116,7 +116,7 @@ class Almacen extends ChangeNotifier {
   /// Valida un archivo de respaldo sin modificar nada.
   static Datos leerRespaldo(List<int> bytes) {
     final j = jsonDecode(utf8.decode(bytes));
-    if (j is! Map || j['app'] != 'tesoreria_ud' || j['datos'] is! Map) {
+    if (j is! Map || j['app'] != 'tesoreria_acd' || j['datos'] is! Map) {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
     if (j['version'] != 1) {

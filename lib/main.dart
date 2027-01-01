@@ -21,7 +21,7 @@ class TesoreriaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Tesorería',
+      title: 'Tesorería ACD',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1F4E79))),
       locale: const Locale('es'),

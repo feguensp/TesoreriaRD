@@ -33,7 +33,7 @@ void main() {
   final gradle = File('android/app/build.gradle.kts');
   if (!gradle.existsSync()) {
     stderr.writeln('No existe ${gradle.path}. Ejecute primero:\n'
-        'flutter create --platforms=android --org com.tesoreriaud --project-name tesoreria_ud .');
+        'flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .');
     exit(1);
   }
   var texto = gradle.readAsStringSync();
@@ -46,6 +46,6 @@ void main() {
   final manifiesto = File('android/app/src/main/AndroidManifest.xml');
   final m = manifiesto.readAsStringSync();
   manifiesto.writeAsStringSync(
-      m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería"'));
+      m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería ACD"'));
   stdout.writeln('Nombre de la app configurado.');
 }
