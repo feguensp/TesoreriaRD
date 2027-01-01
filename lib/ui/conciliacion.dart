@@ -40,6 +40,10 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
       ),
     );
     if (ok != true) return;
+    if (!montoValido(saldo.text) || !montoValido(ajuste.text)) {
+      if (mounted) aviso(context, avisoMonto);
+      return;
+    }
     final mes = almacen.mes;
     final l = almacen.libro;
     await almacen.cambiar(() {

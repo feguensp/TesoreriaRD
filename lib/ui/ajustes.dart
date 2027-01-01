@@ -80,6 +80,10 @@ class _FormIglesiaState extends State<FormIglesia> {
                 aviso(context, 'Revise el porcentaje del impuesto');
                 return;
               }
+              if (!montoValido(pendiente.text)) {
+                aviso(context, avisoMonto);
+                return;
+              }
               await almacen.cambiar(() {
                 final d = almacen.datos;
                 d.iglesia = iglesia.text.trim();
@@ -239,6 +243,7 @@ class _FormConfigState extends State<FormConfig> {
     final id = widget.id ?? nuevoId();
     final n = nombre.text.trim();
     if (n.isEmpty) return 'Escriba el nombre';
+    if (!montoValido(inicial.text) || !montoValido(partida.text)) return avisoMonto;
     switch (widget.tipo) {
       case Tipo.cuentas:
         final x = Cuenta(

@@ -80,6 +80,34 @@ void main() {
     expect(nuevo.transito.length, 1);
   });
 
+  test('una fecha de banco marcada no pasa a otra partida al actualizar saldos', () {
+    final datos = ejemplo();
+    final anterior = datos.libro;
+    Egreso cheque(String id, int dia) => Egreso(
+        id: id, fecha: DateTime(2027, 12, dia), categoriaId: 'cat0',
+        cuentaId: 'reservas', metodo: 'Cheque', monto: 100000);
+    anterior.egresos.add(cheque('x2', 20));
+    final nuevo = Calculo(anterior).libroSiguiente();
+    nuevo.transito.firstWhere((t) => t.id == 'egr-x2').fechaBanco = DateTime(2028, 1, 10);
+
+    // Aparece un cheque anterior, que cambia las posiciones.
+    anterior.egresos.add(cheque('x1', 5));
+    Calculo(anterior).trasladarSaldos(nuevo);
+
+    final porId = {for (final t in nuevo.transito) t.id: t.fechaBanco};
+    expect(porId['egr-x2'], DateTime(2028, 1, 10));
+    expect(porId['egr-x1'], isNull);
+  });
+
+  test('conserva una fecha de banco del año siguiente anotada antes de abrirlo', () {
+    final datos = ejemplo();
+    datos.libro.egresos.add(Egreso(
+        id: 'x3', fecha: DateTime(2027, 12, 30), categoriaId: 'cat0', cuentaId: 'reservas',
+        metodo: 'Cheque', monto: 100000, fechaBanco: DateTime(2028, 1, 4)));
+    final nuevo = Calculo(datos.libro).libroSiguiente();
+    expect(nuevo.transito.firstWhere((t) => t.id == 'egr-x3').fechaBanco, DateTime(2028, 1, 4));
+  });
+
   test('guardar y volver a leer conserva los datos', () {
     final datos = ejemplo();
     final copia = Datos.fromJson(

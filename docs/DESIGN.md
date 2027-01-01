@@ -134,7 +134,7 @@ de pantalla debe confirmarse.
 | D4 | Media | Título y selector de mes compiten; el título puede cortarse | Tablero, Deptos. | Mes en una fila propia |
 | D5 | Media | 9 botones de icono y solo 1 con descripción | `ui/` | `tooltip` en todos |
 | D6 | Media | Listas vacías en blanco | Registros, Conteo | Texto que indique qué hacer |
-| D7 | Media | El monto no se formatea al escribir ni rechaza formatos dudosos | `formato.dart` | Validación bajo el campo |
+| D7 | Media | El monto no se formatea al escribir; el aviso de formato dudoso sale al guardar | `ui/comunes.dart` | Validación bajo el campo |
 | D8 | Media | Colores sueltos (verde, ámbar, rojo) repartidos en pantallas | `ui/` | Un solo `tema.dart` |
 | D9 | Baja | El conteo pide 12 campos en columna | `ui/conteo.dart` | Tabla denominación, cantidad, importe |
 

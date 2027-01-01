@@ -8,7 +8,19 @@ import 'package:path_provider/path_provider.dart';
 
 import 'modelos.dart';
 
+/// Una copia interna que se puede leer.
+class CopiaRecuperable {
+  CopiaRecuperable(this.nombre, this.bytes, this.datos);
+  final String nombre;
+  final List<int> bytes;
+  final Datos datos;
+}
+
 class Almacen extends ChangeNotifier {
+  /// [directorio] solo se indica en las pruebas.
+  Almacen({Directory? directorio}) : _directorio = directorio;
+  final Directory? _directorio;
+
   late Datos datos;
   late Directory _dir;
   bool listo = false;
@@ -24,7 +36,7 @@ class Almacen extends ChangeNotifier {
 
   Future<void> cargar() async {
     try {
-      _dir = await getApplicationDocumentsDirectory();
+      _dir = _directorio ?? await getApplicationDocumentsDirectory();
       if (await _archivo.exists()) {
         datos = leerRespaldo(await _archivo.readAsBytes());
       } else if (await File('${_archivo.path}.bak').exists()) {
@@ -157,6 +169,25 @@ class Almacen extends ChangeNotifier {
     final lista = await _copias.list().where((e) => e is File).cast<File>().toList();
     lista.sort((a, b) => _nombre(b).compareTo(_nombre(a)));
     return lista;
+  }
+
+  /// Copia anterior (.bak) y copias diarias que se pueden leer.
+  Future<List<CopiaRecuperable>> recuperables() async {
+    final archivos = <File>[File('${_archivo.path}.bak'), ...await copias()];
+    final validas = <CopiaRecuperable>[];
+    for (final f in archivos) {
+      try {
+        if (!await f.exists()) continue;
+        final bytes = await f.readAsBytes();
+        final nombre = f.path.endsWith('.bak')
+            ? 'Copia anterior al último cambio'
+            : _nombre(f).replaceAll('.json', '');
+        validas.add(CopiaRecuperable(nombre, bytes, leerRespaldo(bytes)));
+      } catch (_) {
+        // Una copia dañada no se ofrece.
+      }
+    }
+    return validas;
   }
 }
 

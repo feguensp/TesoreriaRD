@@ -52,11 +52,15 @@ class RemesaMes {
 
 class Partida {
   Partida({
+    required this.id,
+    this.fechaBanco,
     required this.fecha,
     required this.monto,
     required this.descripcion,
     required this.marcar,
   });
+  final String id; // identifica el movimiento de origen, no su posición
+  final DateTime? fechaBanco; // posterior al corte, si ya se anotó
   final DateTime fecha;
   final int monto; // > 0 depósito en tránsito, < 0 pago en tránsito
   final String descripcion;
@@ -329,6 +333,7 @@ class Calculo {
     for (final t in libro.transito) {
       if (t.cuentaId == cuentaId && pendienteBanco(t.fechaBanco)) {
         lista.add(Partida(
+            id: t.id, fechaBanco: t.fechaBanco,
             fecha: t.fecha, monto: t.monto, descripcion: t.descripcion,
             marcar: (f) => t.fechaBanco = f));
       }
@@ -336,6 +341,8 @@ class Calculo {
     for (final i in libro.ingresos) {
       if (i.cuentaId == cuentaId && _hasta(i.fecha, mes) && pendienteBanco(i.fechaBanco)) {
         lista.add(Partida(
+            id: 'ing-${i.id}',
+            fechaBanco: i.fechaBanco,
             fecha: i.fecha,
             monto: i.monto,
             descripcion: 'Ingreso ${i.recibo} ${libro.nombreConcepto(i.conceptoId)} ${i.aportante}',
@@ -345,6 +352,8 @@ class Calculo {
     for (final e in libro.egresos) {
       if (e.cuentaId == cuentaId && _hasta(e.fecha, mes) && pendienteBanco(e.fechaBanco)) {
         lista.add(Partida(
+            id: 'egr-${e.id}',
+            fechaBanco: e.fechaBanco,
             fecha: e.fecha,
             monto: -total(e),
             descripcion: 'Egreso ${e.comprobante} ${e.beneficiario}',
@@ -356,6 +365,8 @@ class Calculo {
       if (t.haciaId == cuentaId || t.desdeId == cuentaId) {
         final entra = t.haciaId == cuentaId;
         lista.add(Partida(
+            id: 'tc-${t.id}-$cuentaId',
+            fechaBanco: t.fechaBanco,
             fecha: t.fecha,
             monto: entra ? t.monto : -t.monto,
             descripcion: 'Traslado ${t.referencia} ${t.descripcion}',
@@ -412,20 +423,17 @@ class Calculo {
       if (s != null) d.inicial = s;
     }
     final yaMarcadas = {for (final t in destino.transito) t.id: t.fechaBanco};
-    var n = 0;
     final arrastre = <Transito>[];
     for (final c in libro.cuentas) {
       if (!c.esBanco) continue;
       for (final p in enTransito(c.id, 12)) {
-        n++;
-        final id = 'arr-${libro.anio}-${c.id}-$n';
         arrastre.add(Transito(
-            id: id,
+            id: p.id,
             fecha: p.fecha,
             cuentaId: c.id,
             monto: p.monto,
             descripcion: p.descripcion,
-            fechaBanco: yaMarcadas[id]));
+            fechaBanco: yaMarcadas[p.id] ?? p.fechaBanco));
       }
     }
     destino.transito = arrastre;

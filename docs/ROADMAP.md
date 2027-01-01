@@ -4,23 +4,24 @@ Cada fase termina cuando se cumple su criterio. No se empieza la siguiente antes
 
 ## Errores conocidos
 
-Hallados leyendo el código; ninguno se ha reproducido en un teléfono.
+Hallados leyendo el código. E1 a E3 están corregidos y con pruebas escritas, **pendientes de
+ejecutarse** (`.\dev.ps1 test`).
 
-| # | Gravedad | Problema | Dónde |
+| # | Gravedad | Problema | Estado |
 | --- | --- | --- | --- |
-| E1 | **Crítica** | `250,50` se guarda como 25,050.00: la coma se borra como si fuera de miles | `formato.dart`, `leerMonto` |
-| E2 | Alta | Al actualizar saldos del año siguiente, una fecha de banco ya marcada puede pasar a otra partida (se identifican por posición) | `contabilidad.dart`, `trasladarSaldos` |
-| E3 | Alta | Si el archivo de datos se daña, la pantalla de recuperación no ofrece el `.bak` ni las copias diarias | `almacen.dart`, `ui/respaldo.dart` |
-| E4 | Media | Una partida en tránsito marcada por error no se puede desmarcar si viene del año anterior | `ui/conciliacion.dart` |
-| E5 | Media | Editar una línea de un sobre no cambia las demás y puede separar el recibo | `ui/formularios.dart` |
-| E6 | Media | Se puede eliminar una cuenta sin movimientos pero con saldo inicial, y descuadra | `ui/ajustes.dart`, `_enUso` |
+| E1 | Crítica | `250,50` se guardaba como 25,050.00 | Corregido, `test/formato_test.dart` |
+| E2 | Alta | Al cambiar de año, una fecha de banco podía pasar a otra partida o perderse | Corregido, `test/contabilidad_test.dart` |
+| E3 | Alta | Con datos dañados no se ofrecían las copias internas | Corregido, `test/almacen_test.dart` |
+| E4 | Media | Una partida del año anterior marcada por error no se puede desmarcar (`ui/conciliacion.dart`) | Pendiente |
+| E5 | Media | Editar una línea de un sobre no cambia las demás y puede separar el recibo (`ui/formularios.dart`) | Pendiente |
+| E6 | Media | Se puede eliminar una cuenta con saldo inicial y sin movimientos, y descuadra (`ui/ajustes.dart`) | Pendiente |
 
 ## Fase 0: que funcione
 
 - [ ] Compilar en GitHub o Android Studio y corregir los errores.
 - [ ] Pasar `flutter test`.
 - [ ] Crear la clave de firma y guardarla en dos lugares.
-- [ ] Corregir E1, E2 y E3, cada uno con su prueba.
+- [x] Corregir E1, E2 y E3, cada uno con su prueba.
 - [ ] Guardar `pubspec.lock` en Git.
 - [ ] Probar en el teléfono: registrar, respaldar, desinstalar, instalar y restaurar.
 
@@ -29,7 +30,7 @@ Hallados leyendo el código; ninguno se ha reproducido en un teléfono.
 ## Fase 1: estructura y pruebas
 
 - [ ] Mover el código a la estructura de [ARCHITECTURE.md](ARCHITECTURE.md), sin cambiar conducta.
-- [ ] Pruebas de `leerMonto`, respaldo, archivo dañado, cambio de año y partidas.
+- [ ] Ampliar las pruebas de respaldo y cambio de año.
 - [ ] Pruebas de pantalla para guardar un sobre y un egreso.
 - [ ] Reglas de análisis (`flutter_lints`) y quitar APIs obsoletas (`material_ui`).
 - [ ] Corregir E4, E5 y E6.

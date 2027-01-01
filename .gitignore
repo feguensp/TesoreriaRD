@@ -3,6 +3,7 @@
 .flutter-plugins-dependencies
 .metadata
 build/
+reference/
 android/
 ios/
 *.iml

@@ -118,8 +118,14 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
 }
 
 /// Se muestra si el archivo de datos no se puede leer.
-class PantallaRecuperacion extends StatelessWidget {
+class PantallaRecuperacion extends StatefulWidget {
   const PantallaRecuperacion({super.key});
+  @override
+  State<PantallaRecuperacion> createState() => _PantallaRecuperacionState();
+}
+
+class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
+  late final Future<List<CopiaRecuperable>> _copias = almacen.recuperables();
 
   @override
   Widget build(BuildContext context) {
@@ -128,15 +134,40 @@ class PantallaRecuperacion extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('El archivo de datos no se ha modificado. Puede reintentar o '
-              'restaurar un respaldo.'),
+          const Text('El archivo de datos no se ha modificado. Elija una copia del '
+              'teléfono, restaure un respaldo o vuelva a intentar.'),
           const SizedBox(height: 8),
           Text(almacen.errorCarga ?? ''),
           const SizedBox(height: 16),
-          FilledButton(onPressed: almacen.cargar, child: const Text('Reintentar')),
-          OutlinedButton(
+          FutureBuilder<List<CopiaRecuperable>>(
+            future: _copias,
+            builder: (context, s) {
+              final lista = s.data;
+              if (lista == null) {
+                return s.hasError
+                    ? const Text('No se pudieron revisar las copias.')
+                    : const LinearProgressIndicator();
+              }
+              if (lista.isEmpty) return const Text('No hay copias legibles en el teléfono.');
+              return Column(
+                children: [
+                  for (final c in lista)
+                    ListTile(
+                      leading: const Icon(Icons.history),
+                      title: Text(c.nombre),
+                      subtitle: Text(
+                          'Ingresos: ${c.datos.libro.ingresos.length}   Egresos: ${c.datos.libro.egresos.length}'),
+                      onTap: () => _restaurarDesde(context, c.bytes),
+                    ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
               onPressed: () => restaurarDeArchivo(context),
               child: const Text('Restaurar un respaldo')),
+          OutlinedButton(onPressed: almacen.cargar, child: const Text('Reintentar')),
         ],
       ),
     );

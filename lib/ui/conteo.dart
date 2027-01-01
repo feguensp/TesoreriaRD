@@ -96,6 +96,12 @@ class _FormConteoState extends State<FormConteo> {
         cheques: leerMonto(cheques.text) ?? 0,
       );
 
+  bool _montosValidos() {
+    if (montoValido(transferencia.text) && montoValido(cheques.text)) return true;
+    aviso(context, avisoMonto);
+    return false;
+  }
+
   Future<void> _guardar(Conteo c) => almacen.cambiar(() {
         almacen.libro.conteos.removeWhere((x) => x.id == c.id);
         almacen.libro.conteos.add(c);
@@ -112,8 +118,11 @@ class _FormConteoState extends State<FormConteo> {
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
-            onPressed: () => generarPdf(context, 'Conteo_${fechaIso(fecha)}.pdf',
-                () => pdfConteo(almacen.datos, _leer(), totalSobres(fecha))),
+            onPressed: () {
+              if (!_montosValidos()) return;
+              generarPdf(context, 'Conteo_${fechaIso(fecha)}.pdf',
+                  () => pdfConteo(almacen.datos, _leer(), totalSobres(fecha)));
+            },
           ),
           if (o != null)
             IconButton(
@@ -150,6 +159,7 @@ class _FormConteoState extends State<FormConteo> {
           ]),
           FilledButton(
             onPressed: () async {
+              if (!_montosValidos()) return;
               await _guardar(_leer());
               if (context.mounted) Navigator.pop(context);
             },

@@ -17,7 +17,8 @@ lib/
   pdf.dart            Informes y recibos
   formato.dart        Montos y fechas
   ui/                 Pantallas y formularios
-test/                 Pruebas de reglas, Excel y PDF; datos de ejemplo
+test/                 Pruebas de reglas, montos, guardado, Excel y PDF; datos de ejemplo
+dev.ps1               Tareas de desarrollo en Windows
 tool/                 Ajustes de la carpeta android/ (nombre y firma)
 .github/workflows/    Comprobaciones y APK
 ```

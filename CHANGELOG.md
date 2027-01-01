@@ -13,5 +13,12 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Flujo de GitHub Actions para el APK.
 - Documentación de arquitectura, diseño y plan.
 
+- Script `dev.ps1` con las tareas de desarrollo.
+
+### Corregido
+- Los montos con coma decimal se multiplicaban por 100. Lo dudoso ahora se rechaza con un aviso.
+- Al cambiar de año, las fechas de banco ya no pasan a otra partida ni se pierden.
+- Si los datos se dañan, se pueden recuperar las copias internas.
+
 ### Problemas conocidos
-- Ver la lista en [docs/ROADMAP.md](docs/ROADMAP.md). El más grave: no escriba decimales con coma.
+- Ver la lista en [docs/ROADMAP.md](docs/ROADMAP.md).

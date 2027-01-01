@@ -20,14 +20,30 @@ String pct(double v) {
   return x == x.roundToDouble() ? '${x.round()}%' : '${x.toStringAsFixed(2)}%';
 }
 
-/// Acepta "1,250.50", "1250.5" o "RD$ 1,250". Devuelve centavos.
+/// Acepta "1,250.50", "1250.5", "250,50" (coma decimal) y "RD$ 1,250".
+/// Devuelve centavos, o null si el texto es dudoso (por ejemplo "1.250,50").
 int? leerMonto(String texto) {
-  final limpio = texto.replaceAll('RD', '').replaceAll('\$', '').replaceAll(',', '').replaceAll(' ', '');
-  if (limpio.isEmpty) return null;
-  final v = double.tryParse(limpio);
-  if (v == null || !v.isFinite) return null;
-  return (v * 100).round();
+  var s = texto.replaceAll('RD', '').replaceAll('\$', '').replaceAll(' ', '');
+  final negativo = s.startsWith('-');
+  if (negativo) s = s.substring(1);
+  if (RegExp(r'^\d{1,3}(,\d{3})+(\.\d{0,2})?$').hasMatch(s)) {
+    s = s.replaceAll(',', ''); // comas de miles
+  } else if (RegExp(r'^\d+,\d{1,2}$').hasMatch(s)) {
+    s = s.replaceAll(',', '.'); // coma decimal
+  }
+  if (!RegExp(r'^(\d+(\.\d{0,2})?|\.\d{1,2})$').hasMatch(s)) return null;
+  final partes = s.split('.');
+  final entero = partes[0].isEmpty ? '0' : partes[0];
+  if (entero.length > 12) return null;
+  final decimales = (partes.length > 1 ? partes[1] : '').padRight(2, '0');
+  final centavos = int.parse(entero) * 100 + int.parse(decimales);
+  return negativo ? -centavos : centavos;
 }
+
+/// Un campo opcional es válido si está vacío o si se entiende como monto.
+bool montoValido(String texto) => texto.trim().isEmpty || leerMonto(texto) != null;
+
+const String avisoMonto = 'Monto no válido. Ejemplo: 1,250.50';
 
 String montoEditable(int centavos) => (centavos / 100).toStringAsFixed(2);
 

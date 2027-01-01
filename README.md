@@ -7,7 +7,19 @@ conteo del sábado, informes PDF, exportación a Excel, recibos y respaldo.
 > **Estado:** este código se escribió sin poder compilarlo. Espere algunos errores en la primera
 > compilación. Copie el mensaje completo del error y pídame la corrección.
 
-**No escriba decimales con coma** (`250,50` se guardaría como 25,050.00). Use punto: `250.50`.
+## Comandos rápidos
+
+En PowerShell, desde la carpeta del proyecto, `.\dev.ps1` muestra todas las tareas.
+
+```powershell
+.\dev.ps1 deps      # instalar dependencias
+.\dev.ps1 test      # pruebas
+.\dev.ps1 run       # ejecutar en el teléfono
+.\dev.ps1 apk       # construir el APK
+```
+
+Si Windows bloquea el script, ejecútelo así, que solo afecta esa vez:
+`powershell -ExecutionPolicy Bypass -File .\dev.ps1 test`
 
 ## Documentación
 
