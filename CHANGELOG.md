@@ -7,6 +7,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- El sobre nuevo trae puestos solo Diezmo y Ofrenda. El orden de los demás conceptos se cambia en **Iglesia > Reglas del libro > Conceptos de ingreso**.
 - Guía de bienvenida al instalar: iglesia, firmas, reparto, departamentos y saldos. Se puede saltar o importar un respaldo.
 - En la guía se agregan, cambian o quitan cuentas y departamentos. Banreservas y la Asociación Fiduciaria Dominicana de los Adventistas se agregan con un toque, también en **Iglesia > Reglas del libro > Cuentas**.
 - Un libro nuevo trae un solo banco, Banco Popular, separa Mayordomía de Tesorería y suma Educación y Salud y Temperancia. Los libros existentes no cambian.

@@ -1191,6 +1191,10 @@ const Map<String, String> frances = {
   'Caja': 'Caisse',
   'Hasta': 'Jusqu’à',
   'Conceptos de ingreso': 'Types de recette',
+  'Siempre en el sobre': 'Toujours dans l’enveloppe',
+  'Los demás conceptos': 'Autres types de recette',
+  'Salen en este orden al agregar otro concepto al sobre. Arrastre las rayas para cambiarlo.':
+      'Ils apparaissent dans cet ordre quand vous ajoutez un autre type de recette à l’enveloppe. Faites glisser les traits pour le modifier.',
   'Categorías de gasto': 'Catégories de dépense',
   'Cotejo con el campo': 'Comparaison avec la mission',
   'Pagos y acuses de la remesa': 'Paiements et accusés du versement',

@@ -170,16 +170,12 @@ class ListaConfig extends StatelessWidget {
         };
         return Scaffold(
           appBar: AppBar(title: Text(trDato(_titulos[tipo]))),
-          body: ListView(
-            padding: margen(context, abajo: 96),
-            children: [
-              Grupo([
-                for (final f in filas)
-                  Renglon(f[1],
-                      nota: f[2], alTocar: () => abrir(context, FormConfig(tipo, id: f[0]))),
-              ]),
-            ],
-          ),
+          body: tipo == Tipo.conceptos
+              ? _ListaConceptos(filas)
+              : ListView(
+                  padding: margen(context, abajo: 96),
+                  children: [Grupo([for (final f in filas) _renglon(context, tipo, f)])],
+                ),
           floatingActionButton: FloatingActionButton(
             tooltip: tr('Agregar'),
             onPressed: () => abrir(context, FormConfig(tipo)),
@@ -187,6 +183,105 @@ class ListaConfig extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+Renglon _renglon(BuildContext context, Tipo tipo, List<String> f, {Widget? cola}) => Renglon(
+  f[1],
+  nota: f[2],
+  cola: cola,
+  alTocar: () => abrir(context, FormConfig(tipo, id: f[0])),
+);
+
+/// Los conceptos fijos del sobre y, debajo, los demás en el orden que elija la tesorería.
+class _ListaConceptos extends StatefulWidget {
+  const _ListaConceptos(this.filas);
+  final List<List<String>> filas;
+  @override
+  State<_ListaConceptos> createState() => _ListaConceptosState();
+}
+
+class _ListaConceptosState extends State<_ListaConceptos> {
+  List<String>? _orden; // solo mientras se guarda, para que la fila no vuelva atrás
+  int _cambios = 0;
+
+  Future<void> _mover(List<String> ids, int de, int a) async {
+    if (de == a) return;
+    final orden = [...ids];
+    orden.insert(a, orden.removeAt(de));
+    final cambio = ++_cambios;
+    setState(() => _orden = orden);
+    await guardarCambio(context, () {
+      final l = almacen.libro;
+      final porId = {for (final c in l.conceptos) c.id: c};
+      final movidos = [for (final id in orden) ?porId.remove(id)];
+      l.conceptos = [...porId.values, ...movidos];
+    });
+    if (mounted && cambio == _cambios) setState(() => _orden = null);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final porId = {for (final f in widget.filas) f[0]: f};
+    final ids = (_orden ?? porId.keys)
+        .where((id) => porId.containsKey(id) && !conceptosFijos.contains(id))
+        .toList();
+    const esquina = Radius.circular(14);
+    return ReorderableListView.builder(
+      padding: margen(context, abajo: 96),
+      buildDefaultDragHandles: false,
+      header: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Titulo(tr('Siempre en el sobre')),
+          Grupo([
+            for (final id in conceptosFijos)
+              if (porId[id] case final f?) _renglon(context, Tipo.conceptos, f),
+          ]),
+          Titulo(tr('Los demás conceptos')),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+            child: Text(
+              tr('Salen en este orden al agregar otro concepto al sobre. Arrastre las rayas para cambiarlo.'),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
+      ),
+      itemCount: ids.length,
+      onReorderItem: (de, a) => _mover(ids, de, a),
+      itemBuilder: (context, i) => Material(
+        key: ValueKey(ids[i]),
+        color: Theme.of(context).cardTheme.color,
+        clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.vertical(
+          top: i == 0 ? esquina : Radius.zero,
+          bottom: i == ids.length - 1 ? esquina : Radius.zero,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (i > 0) const Divider(height: 1),
+            _renglon(
+              context,
+              Tipo.conceptos,
+              porId[ids[i]]!,
+              cola: ReorderableDragStartListener(
+                index: i,
+                child: SizedBox.square(
+                  dimension: 44,
+                  child: Icono(
+                    Iconos.ordenar,
+                    tamano: 22,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -19,7 +19,7 @@ En **Iglesia → Reglas del libro**, use los saldos finales del año anterior. T
 1. En **Cuentas**, registre cada caja y banco con su tipo y saldo inicial. Un libro nuevo trae Caja General, Caja Chica y Banco Popular. Al agregar otra, puede tocar **Banreservas** o **Asociación Fiduciaria Dominicana de los Adventistas** para llenar el nombre.
 2. En **Por remitir de…**, anote lo que quedó sin enviar al campo. Revise también **Impuesto bancario**. El valor inicial es 0.20 %.
 3. En **Departamentos**, anote el saldo inicial de cada fondo. Elija **Porcentaje** para distribuir una parte del ingreso local sin designar o **Partida** para una cantidad anual prorrateada. Los porcentajes no pueden sumar más del 100 %. Gastos generales recibe el resto.
-4. Revise **Conceptos de ingreso** y **Categorías de gasto**. En los conceptos, compruebe las partes destinadas al campo, Misión Mundial, Radio y la iglesia.
+4. Revise **Conceptos de ingreso** y **Categorías de gasto**. En los conceptos, compruebe las partes destinadas al campo, Misión Mundial, Radio y la iglesia. Arrastre las rayas de los demás conceptos para elegir el orden en que se ofrecen al registrar un sobre.
 5. Vuelva a **Inicio** y compruebe que diga **Cuadrado**.
 
 **Ejemplo.** Hay RD$ 2,000 en caja y RD$ 8,000 en el banco. Si RD$ 3,000 corresponden al campo, los saldos de los departamentos deben sumar RD$ 7,000. Si aparece una diferencia, compare los tres grupos con el cierre anterior. Evite registrar los saldos iniciales de nuevo como ingresos.

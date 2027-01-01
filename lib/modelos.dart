@@ -23,6 +23,9 @@ const List<String> metodosPago = [
 const String idGastosGenerales = 'gg';
 const String idRemesa = 'remesa';
 const String idDiezmo = 'diezmo';
+
+/// Conceptos que todo sobre trae ya puestos. Los demás se agregan, en el orden del libro.
+const conceptosFijos = [idDiezmo, 'ofrenda'];
 const String idDesignada = 'designada';
 
 int _contador = 0;
@@ -757,8 +760,8 @@ class Datos {
         c(idDiezmo, 'Diezmo', 1),
         c('ofrenda', 'Ofrenda', 0.2, 0.2, 0.03),
         c('gratitud', 'Ofrenda de gratitud', 1),
-        c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
         c('inversion', 'Fondo de Inversión'),
+        c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
         c('protemplo', 'Pro-templo / Construcción', 0, 0, 0, 'construccion'),
         c(idDesignada, 'Ofrenda designada a departamento'),
         c('social', 'Ofrenda de acción social', 0, 0, 0, 'diacono'),

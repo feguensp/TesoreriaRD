@@ -55,9 +55,6 @@ class _Linea {
   int get centavos => leerMonto(monto.text) ?? 0;
 }
 
-/// Conceptos que trae casi todo sobre. Los demás se agregan.
-const _habituales = [idDiezmo, 'ofrenda', 'gratitud', 'protemplo'];
-
 /// Un sobre puede tener varios conceptos; cada línea es un ingreso.
 class FormIngreso extends StatefulWidget {
   const FormIngreso({super.key, this.original});
@@ -107,10 +104,10 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     originales = o == null ? [] : l.lineasSobre(o);
     sobreId = o == null || o.sobreId.isEmpty ? nuevoId() : o.sobreId;
     if (o == null) {
-      final fijos = l.conceptos.where((c) => _habituales.contains(c.id));
-      for (final c in fijos.isEmpty ? l.conceptos.take(4) : fijos) {
-        lineas.add(_Linea(c.id, '', '', fija: true));
+      for (final id in conceptosFijos) {
+        if (l.conceptos.any((c) => c.id == id)) lineas.add(_Linea(id, '', '', fija: true));
       }
+      if (lineas.isEmpty) lineas.add(_Linea(l.conceptos.first.id, '', '', fija: true));
     }
     _verNota = nota.text.isNotEmpty;
     for (final original in originales) {

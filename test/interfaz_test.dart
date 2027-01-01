@@ -173,7 +173,12 @@ void main() {
     await telefono(t, const FormIngreso(), alto: 1600);
     final agregar = find.text('Otro concepto o departamento');
     double y(Finder f) => t.getTopLeft(f).dy;
-    expect(y(agregar), greaterThan(y(campo('Pro-templo / Construcción'))));
+    expect(y(agregar), greaterThan(y(campo('Ofrenda'))));
+    // Solo diezmo y ofrenda vienen puestos.
+    expect(campo('Diezmo'), findsOneWidget);
+    for (final otro in ['Ofrenda de gratitud', 'Pro-templo / Construcción']) {
+      expect(campo(otro), findsNothing);
+    }
     for (var n = 1; n <= 2; n++) {
       await t.tap(agregar);
       await t.pumpAndSettle();
@@ -181,6 +186,8 @@ void main() {
       expect(y(agregar), greaterThan(y(campo('Monto').last)));
       expect(find.text('Departamento'), findsNWidgets(n));
     }
+    expect(find.text('Ofrenda de gratitud'), findsOneWidget);
+    expect(find.text('Fondo de Inversión'), findsOneWidget);
     await t.tap(find.text('Quitar').first);
     await t.pumpAndSettle();
     expect(campo('Monto'), findsOneWidget);

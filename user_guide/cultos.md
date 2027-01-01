@@ -6,7 +6,7 @@
 
 1. Toque **+ → Sobre** y compruebe la fecha del culto.
 2. Escriba el nombre y elija al aportante de la lista para completar su código. Si es nuevo, deje activo **Agregar al directorio**. Si dos personas tienen el mismo nombre, use códigos distintos. Para la ofrenda suelta, registre un sobre aparte sin nombre.
-3. Llene solo los conceptos recibidos. Use **Otro concepto o departamento** para agregar una línea o indicar el destino de una ofrenda designada.
+3. Llene solo los conceptos recibidos. **Diezmo** y **Ofrenda** ya vienen puestos. Use **Otro concepto o departamento** para agregar una línea o indicar el destino de una ofrenda designada.
 4. Toque **Cambiar** junto al resumen de la cuenta para revisar **Cuenta donde entra** y **Método**. El efectivo debe entrar en caja. Si recibió una transferencia directa, indique el banco correspondiente.
 5. Revise **Recibo o sobre No.**, el código y el total. Si aparece un recibo repetido, búsquelo en **Libro → Movimientos** antes de guardar. Si falta el departamento de una ofrenda designada, complete el destino.
 6. Toque **Guardar sobre**. Para entregar el PDF, elija **Compartir recibo** y compruebe el destinatario.

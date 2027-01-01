@@ -356,6 +356,9 @@ String hastaMes(Libro l, int mes) {
     j[k] = (j[k] as List).where((x) => DateTime.parse(x['fecha']).month <= mes).toList();
   }
   j['extractos'] = (j['extractos'] as List).where((e) => e['mes'] <= mes).toList();
+  // El orden de los conceptos es solo de presentación: se puede cambiar con meses cerrados.
+  j['conceptos'] = [...j['conceptos'] as List]
+    ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
   final fin = DateTime(l.anio, mes + 1);
   for (final k in [...movimientos, 'transito']) {
     for (final x in j[k]) {

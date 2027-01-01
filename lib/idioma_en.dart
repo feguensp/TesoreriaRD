@@ -1190,6 +1190,10 @@ const Map<String, String> ingles = {
   'Caja': 'Cash account',
   'Hasta': 'To',
   'Conceptos de ingreso': 'Income types',
+  'Siempre en el sobre': 'Always in the envelope',
+  'Los demás conceptos': 'Other income types',
+  'Salen en este orden al agregar otro concepto al sobre. Arrastre las rayas para cambiarlo.':
+      'They appear in this order when you add another income type to the envelope. Drag the lines to change it.',
   'Categorías de gasto': 'Expense categories',
   'Cotejo con el campo': 'Comparison with the conference',
   'Pagos y acuses de la remesa': 'Remittance payments and acknowledgments',

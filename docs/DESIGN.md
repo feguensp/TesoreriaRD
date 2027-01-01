@@ -117,7 +117,8 @@ Cuatro páginas y un botón central. Cada cosa vive en un solo lugar.
 | Iglesia | ¿Quiénes somos y cómo trabaja la app? | Perfil, responsables, reglas, aplicación, datos, sesión |
 
 - Los formularios llevan la etiqueta encima del campo y un pie fijo con el total y el botón.
-- El sobre muestra los conceptos habituales ya puestos; lo que se deja en blanco no se guarda.
+- El sobre trae puestos Diezmo y Ofrenda; los demás conceptos se agregan, en el orden elegido en Reglas.
+  Lo que se deja en blanco no se guarda.
 - Los avisos salen encima del pie, para no tapar el botón de guardar.
 
 **Informes en PDF.** Membrete de cuatro líneas con el logo de la iglesia local, tablas con filetes y
