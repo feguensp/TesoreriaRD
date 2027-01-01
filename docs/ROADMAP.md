@@ -56,6 +56,7 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 - [x] N07. Proteger el cierre mensual y conservar informes al reabrir.
 - [x] Ofrecer bloqueo con huella o PIN y ocultar el contenido en recientes.
 - [ ] Probar el bloqueo en un teléfono con Android 8 o anterior y en otro con Android 13 o posterior.
+- [ ] Compilar para iOS y probar en un iPhone: bloqueo, avisos, compartir, fotos, respaldo y vista de recientes.
 - [x] Decidir sobre allowBackup: se mantiene la copia automática de Google.
 
 **Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.

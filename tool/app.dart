@@ -48,6 +48,10 @@ class DatosApp {
   String get organizacion => paquete.substring(0, paquete.lastIndexOf('.'));
   String get proyecto => paquete.substring(paquete.lastIndexOf('.') + 1);
 
+  /// Apple no admite guiones bajos: com.tesoreriard.tesoreriaRd, como lo escribe "flutter create".
+  String get paqueteIOS =>
+      '$organizacion.${proyecto.replaceAllMapped(RegExp(r'_([a-z0-9])'), (m) => m[1]!.toUpperCase())}';
+
   /// Nombre del APK, sin la extensión: tesoreria-rd-v1.2.0.
   String get archivo => '${proyecto.replaceAll('_', '-')}-$etiqueta';
 

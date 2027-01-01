@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../almacen.dart';
 import '../animaciones.dart';
-import '../avisos_android.dart';
+import '../avisos.dart';
 import '../datos_app.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -305,7 +305,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
                       } catch (_) {
                         // Se aplica igual; puede elegirlo de nuevo en Aplicación.
                       }
-                      avisosAndroid.actualizar();
+                      avisos.actualizar();
                     },
                   ),
                   Grupo([

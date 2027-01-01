@@ -643,7 +643,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
 
   Future<void> _adjuntar() async {
     try {
-      final f = await elegirSoporte();
+      final f = await elegirSoporte(context);
       if (f == null || !mounted) return;
       setState(() {
         soporte = base64Encode(f.bytes);

@@ -137,6 +137,8 @@ La firma, la compilación en GitHub y la publicación de versiones están en [De
 | **Informes** | PDF y Excel generados en el teléfono |
 | **Publicación** | GitHub Actions |
 
+La versión para iPhone y iPad está preparada, pero todavía no se ha probado ni publicado.
+
 Más detalles en [Arquitectura](docs/ARCHITECTURE.md).
 
 ---

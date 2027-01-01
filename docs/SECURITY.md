@@ -55,7 +55,7 @@ Sin perfiles, quien abra la app tiene acceso completo.
 - **La clave del respaldo no se puede recuperar.** La app no la guarda.
 - **Los respaldos antiguos sin cifrar se siguen aceptando.** Restaure solo archivos de origen conocido.
 - **Android puede copiar los datos a la cuenta de Google del dispositivo.** Se mantiene a propósito como
-  segunda copia. Su protección depende de esa cuenta.
+  segunda copia. Su protección depende de esa cuenta. En un iPhone ocurre lo mismo con iCloud.
 
 ## Recomendaciones para la tesorería
 

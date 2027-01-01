@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../bloqueo.dart';
 import '../idioma.dart';
+import '../plataforma.dart';
 import 'iconos.dart';
 
 /// Va por encima de MaterialApp: recibe antes que él los avisos del sistema.
@@ -99,7 +100,10 @@ class _PantallaBloqueoState extends State<PantallaBloqueo> {
                 Text(tr('Tesorería bloqueada'), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(
-                  error ?? tr('Use la huella o el PIN de este dispositivo.'),
+                  error ??
+                      (esIOS
+                          ? tr('Use Face ID, Touch ID o el código de este dispositivo.')
+                          : tr('Use la huella o el PIN de este dispositivo.')),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),

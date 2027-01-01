@@ -75,6 +75,38 @@ El flujo que genera un APK de prueba es `.github\workflows\build.yml`.
 
 Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima del otro.
 
+## Compilar para iPhone y iPad
+
+El código y la configuración están listos, pero la app todavía no se ha probado en un iPhone. Windows no
+puede compilar para iOS: hace falta una Mac con Xcode, o GitHub.
+
+**Comprobar que compila, sin Mac ni cuenta de Apple.** En GitHub, *Actions > Comprobar iOS > Run workflow*.
+No genera un archivo instalable. En un repositorio privado, cada minuto de macOS descuenta diez de su cuota.
+
+**Instalar o publicar.** Necesita una Mac. Para TestFlight y App Store, además, el Apple Developer Program,
+que es de pago. En la Mac:
+
+```bash
+export EQUIPO_APPLE=ABCDE12345     # su Team ID, en developer.apple.com > Membership
+dart tool/configurar_ios.dart      # crea y configura la carpeta ios/
+flutter pub get
+flutter run                        # en un iPhone conectado o en el simulador
+flutter build ipa                  # para subir con Xcode o Transporter
+```
+
+- `ios/` no se guarda en Git. Si cambia algo ahí, hágalo en `tool/configurar_ios.dart`.
+- El identificador es `com.tesoreriard.tesoreriaRd`: Apple no admite guiones bajos. Después de publicar no se
+  puede cambiar.
+- App Store Connect pregunta por el cifrado. La app usa AES-256-GCM para los respaldos: responda usted, según
+  las reglas de exportación de Apple.
+- `release.yml` publica solo el APK.
+
+Antes de publicar, pruebe en un iPhone real: Face ID o código, los avisos, compartir y guardar un PDF,
+adjuntar una foto, crear y restaurar un respaldo, y que la vista de apps recientes salga tapada.
+
+Diferencias con Android: iOS guarda hasta 64 avisos pendientes, así que la app programa los 60 más próximos.
+Para adjuntar una imagen pregunta si está en Fotos o en Archivos.
+
 ## Publicar una versión
 
 Los datos de la app están en [app.json](../app.json). Si cambia alguno, ejecute `.\dev.ps1 sync` para

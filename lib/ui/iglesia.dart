@@ -183,7 +183,7 @@ class PantallaIglesia extends StatelessWidget {
                 Renglon(
                   tr('Aplicación'),
                   icono: Iconos.ajustes,
-                  nota: tr('Idioma, apariencia, tamaño, letra, huella y avisos'),
+                  nota: tr('Idioma, apariencia, tamaño, letra, bloqueo y avisos'),
                   alTocar: () => abrir(context, const PantallaConfiguracion()),
                 ),
               ]),
@@ -275,7 +275,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
 
   Future<void> _elegirLogo() async {
     try {
-      final f = await elegirArchivo(maximo: 15000000);
+      final f = await elegirArchivo(maximo: 15000000, imagenes: context);
       if (f == null) return;
       final r = await prepararLogo(f.bytes);
       if (!mounted) return;

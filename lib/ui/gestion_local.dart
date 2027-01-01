@@ -412,7 +412,8 @@ class _GestionLocalState extends State<GestionLocal> {
         boton: tr('Adjuntar soporte'),
       );
       if (v == null) return;
-      final soporte = await elegirSoporte();
+      if (!mounted) return;
+      final soporte = await elegirSoporte(context);
       if (soporte == null) return;
       await almacen.operar(
         (x, u) => x.solicitar(

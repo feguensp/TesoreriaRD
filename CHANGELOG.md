@@ -7,6 +7,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Preparación para iPhone y iPad: proyecto, icono, permisos, avisos, Face ID, fotos y teclado. Todavía no se ha probado en un equipo ni se publica.
 - El teléfono se escribe con el teclado de marcar. La zona, el intervalo y el número de cheque, con el de números.
 - El sobre nuevo trae puestos solo Diezmo y Ofrenda. El orden de los demás conceptos se cambia en **Iglesia > Reglas del libro > Conceptos de ingreso**.
 - Guía de bienvenida al instalar: iglesia, firmas, reparto, departamentos y saldos. Se puede saltar o importar un respaldo.

@@ -7,7 +7,7 @@ import 'bloqueo.dart';
 import 'datos_app.dart';
 import 'idioma.dart';
 import 'tema.dart';
-import 'avisos_android.dart';
+import 'avisos.dart';
 import 'ui/acceso.dart';
 import 'ui/adaptable.dart';
 import 'ui/bienvenida.dart';
@@ -29,7 +29,7 @@ Future<void> main() async {
   await tema.cargar();
   await bloqueo.cargar();
   runApp(TesoreriaApp(tema: tema));
-  almacen.addListener(avisosAndroid.actualizar);
+  almacen.addListener(avisos.actualizar);
   almacen.cargar();
   limpiarTemporales();
 }
@@ -65,7 +65,7 @@ class _Aplicacion extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      builder: (context, child) => Escalado(child: conBloqueo(context, child)),
+      builder: (context, child) => CierraTeclado(child: Escalado(child: conBloqueo(context, child))),
       home: const Inicio(),
     );
   }
@@ -91,7 +91,7 @@ class _InicioState extends State<Inicio> {
         }
       },
       onResume: () {
-        avisosAndroid.actualizar();
+        avisos.actualizar();
         if (mounted) setState(() {});
       },
     );

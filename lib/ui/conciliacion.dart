@@ -33,8 +33,8 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Campo(tr('Saldo según el banco'), saldo, numero: true),
-              Campo(tr('Ajustes (+/-)'), ajuste, numero: true),
+              Campo(tr('Saldo según el banco'), saldo, numero: true, negativo: true),
+              Campo(tr('Ajustes (+/-)'), ajuste, numero: true, negativo: true),
             ],
           ),
         ),

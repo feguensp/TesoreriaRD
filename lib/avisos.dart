@@ -9,25 +9,45 @@ import 'agenda.dart';
 import 'almacen.dart';
 import 'datos_app.dart';
 import 'idioma.dart';
+import 'plataforma.dart';
 
-final avisosAndroid = AvisosAndroid();
+/// iOS solo conserva 64 avisos pendientes por app.
+const maximoAvisosIOS = 60;
 
-class AvisosAndroid {
+final avisos = Avisos();
+
+class Avisos {
   final _plugin = FlutterLocalNotificationsPlugin();
   final estado = ValueNotifier<String>(tr('Agenda disponible sin conexión'));
   bool _listo = false;
   Future<void> _cola = Future.value();
   Timer? _pendiente;
+  bool get _admitidos => Platform.isAndroid || Platform.isIOS;
+
+  /// Si el sistema permite avisar. Con [pedir], muestra antes la pregunta del sistema.
+  Future<bool> _permitidos(bool pedir) async {
+    if (esIOS) {
+      final ios = _plugin
+          .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()!;
+      if (pedir) await ios.requestPermissions(alert: true, sound: true);
+      return (await ios.checkPermissions())?.isEnabled == true;
+    }
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()!;
+    if (pedir) await android.requestNotificationsPermission();
+    return await android.areNotificationsEnabled() == true;
+  }
+
   void actualizar() {
-    if (!almacen.listo || !Platform.isAndroid) return;
+    if (!almacen.listo || !_admitidos) return;
     _pendiente?.cancel();
     _pendiente = Timer(const Duration(milliseconds: 400), () => programar());
   }
 
   Future<void> programar({bool pedir = false}) {
     _cola = _cola.then((_) async {
-      if (!Platform.isAndroid) {
-        estado.value = tr('Los avisos del sistema requieren Android');
+      if (!_admitidos) {
+        estado.value = tr('Este dispositivo no admite avisos');
         return;
       }
       try {
@@ -36,23 +56,26 @@ class AvisosAndroid {
           await _plugin.initialize(
             settings: const InitializationSettings(
               android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+              // El permiso se pide al guardar las preferencias, no al abrir la app.
+              iOS: DarwinInitializationSettings(
+                requestAlertPermission: false,
+                requestSoundPermission: false,
+                requestBadgePermission: false,
+              ),
             ),
           );
           _listo = true;
         }
         final d = almacen.datos;
         final p = d.preferencias;
-        final android = _plugin
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()!;
         if (p['activo'] != true) {
           await _plugin.cancelAllPendingNotifications();
           estado.value = tr('Avisos del dispositivo desactivados');
           return;
         }
-        if (pedir) await android.requestNotificationsPermission();
-        if (await android.areNotificationsEnabled() != true) {
+        if (!await _permitidos(pedir)) {
           estado.value =
-              tr('Active el permiso de notificaciones en Android. La agenda sigue disponible.');
+              tr('Active el permiso de notificaciones en los ajustes del dispositivo. La agenda sigue disponible.');
           return;
         }
         final zona = await FlutterTimezone.getLocalTimezone();
@@ -66,8 +89,10 @@ class AvisosAndroid {
             enableVibration: sonar,
             visibility: NotificationVisibility.private,
           ),
+          iOS: DarwinNotificationDetails(presentSound: sonar, presentBadge: false),
         );
-        final fechas = horarios(d, DateTime.now());
+        final todas = horarios(d, DateTime.now());
+        final fechas = esIOS ? todas.take(maximoAvisosIOS).toList() : todas;
         final previas = await _plugin.pendingNotificationRequests();
         final ids = <int>{};
         for (final fecha in fechas) {
@@ -88,10 +113,10 @@ class AvisosAndroid {
         for (final n in previas) {
           if (!ids.contains(n.id)) await _plugin.cancel(id: n.id);
         }
-        estado.value = tr('Avisos programados: {0}. Horas aproximadas según Android.', [fechas.length]);
+        estado.value = tr('Avisos programados: {0}. Las horas son aproximadas.', [fechas.length]);
       } catch (e) {
         estado.value =
-            tr('No se actualizaron los avisos de Android. Revise los permisos y vuelva a intentar.');
+            tr('No se actualizaron los avisos. Revise los permisos y vuelva a intentar.');
         debugPrint('Avisos: $e');
       }
     });

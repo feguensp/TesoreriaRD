@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../agenda.dart';
 import '../almacen.dart';
-import '../avisos_android.dart';
+import '../avisos.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -206,7 +206,7 @@ class _Agenda extends State<PantallaAgenda> {
       if (v == null) return;
       nota = v['Nota']!;
       if (v['Adjuntar soporte'] == 'si') {
-        final soporte = await elegirSoporte();
+        final soporte = await elegirSoporte(context);
         if (soporte == null) return;
         archivo = soporte.nombre;
         evidencia = base64Encode(soporte.bytes);
@@ -514,7 +514,7 @@ class _Preferencias extends State<PreferenciasAgenda> {
     body: ListView(
       padding: margen(context, arriba: 16, abajo: 16),
       children: [
-        opcion('activo', tr('Notificaciones de Android')),
+        opcion('activo', tr('Notificaciones del dispositivo')),
         Text(
           tr('Los avisos solo indican que hay que revisar la agenda. Nunca incluyen nombres ni montos.'),
         ),
@@ -527,7 +527,7 @@ class _Preferencias extends State<PreferenciasAgenda> {
         hora('despertar', tr('Fin de silencio'), 7),
         Text(tr('Use la misma hora para desactivar el silencio.')),
         ValueListenableBuilder<String>(
-          valueListenable: avisosAndroid.estado,
+          valueListenable: avisos.estado,
           builder: (_, v, _) => Text(v),
         ),
         FilledButton(
@@ -537,7 +537,7 @@ class _Preferencias extends State<PreferenciasAgenda> {
                   setState(() => guardando = true);
                   await intentar(context, () async {
                     await almacen.operar((x, u) => x.registrar('Avisos', u, p));
-                    await avisosAndroid.programar(pedir: true);
+                    await avisos.programar(pedir: true);
                     if (context.mounted) aviso(context, tr('Preferencias guardadas'));
                   });
                   if (mounted) setState(() => guardando = false);

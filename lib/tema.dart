@@ -277,6 +277,7 @@ ThemeData temaTesoreria(Brightness brillo, [String fuente = 'Archivo']) {
       labelSmall: e(12, 14, w5, marca.suave),
     ),
     appBarTheme: AppBarTheme(
+      centerTitle: false, // iOS lo centra si no se indica
       backgroundColor: fondo,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,

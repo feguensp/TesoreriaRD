@@ -23,6 +23,8 @@ lib/
   excel.dart          Exportación .xlsx
   pdf.dart            Informes y recibos
   formato.dart        Montos y fechas
+  plataforma.dart     Si la app está en un iPhone o iPad
+  avisos.dart         Avisos de la agenda en el dispositivo
   idioma.dart         Idioma en uso y traducción; idioma_en e idioma_fr son los diccionarios
   ui/                 Pantallas y formularios
     navegacion.dart   Página y vista abiertas
@@ -40,7 +42,8 @@ assets/fonts/         Seis letras para elegir; los PDF usan Archivo
 test/                 Pruebas de reglas, montos, guardado, Excel y PDF; datos de ejemplo
 dev.ps1               Tareas de desarrollo en Windows
 app.json              Datos de la app: nombre, paquete, versión, desarrollador, repositorio
-tool/                 app.dart (versión y notas) y configurar_android.dart (carpeta android/)
+tool/                 app.dart (versión y notas), configurar_android.dart (carpeta android/) y
+                      configurar_ios.dart (carpeta ios/)
 .github/workflows/    checks (comprobaciones), build (APK) y release (publicación)
 ```
 
@@ -99,7 +102,7 @@ cumplan la misma igualdad.
 `app.json` es la única fuente de los datos de la app. `tool/app.dart` los copia a `pubspec.yaml` y a
 `lib/datos_app.dart`; `checks.yml` falla si no coinciden. La etiqueta se deduce de la versión.
 
-`android/` no se guarda en Git: la genera y la ajusta `tool/configurar_android.dart`. La clave de firma y `key.properties` nunca van al repositorio.
+`android/` no se guarda en Git: la genera y la ajusta `tool/configurar_android.dart`. La clave de firma y `key.properties` nunca van al repositorio. Con `ios/` y `tool/configurar_ios.dart` es igual.
 
 ## Seguridad y privacidad
 
@@ -122,7 +125,7 @@ cumplan la misma igualdad.
 - El bloqueo con huella o PIN es opcional y se guarda en el teléfono, no en el libro. Es una capa
   sobre el navegador de la app, no una ruta, para que ningún cierre de pantalla la quite. Por eso
   no se usa el gesto «atrás» predictivo. No cifra los archivos.
-- `MainActivity` oculta el contenido en recientes. La genera `tool/configurar_android.dart`.
+- `MainActivity` oculta el contenido en recientes. La genera `tool/configurar_android.dart`. En iOS lo hace `AppDelegate`, de `tool/configurar_ios.dart`.
 - Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
   defecto). **Decisión:** se mantiene como segunda copia. Incluye nombres y montos, así que la
   cuenta de Google del teléfono debe estar protegida.

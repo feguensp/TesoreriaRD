@@ -2,7 +2,7 @@
 
 Última actualización: 1 de enero de 2027
 
-Tesorería RD es una app de Android para llevar la tesorería de una iglesia local. Esta política explica qué
+Tesorería RD es una app de Android, iPhone y iPad para llevar la tesorería de una iglesia local. Esta política explica qué
 datos guarda, dónde están y quién puede verlos.
 
 ## En resumen
@@ -12,7 +12,7 @@ datos guarda, dónde están y quién puede verlos.
 - El desarrollador no recibe ni puede ver los datos.
 - No hay anuncios, analítica ni rastreo.
 - Los datos salen del dispositivo cuando la tesorería los comparte o guarda en otro lugar, y en la copia de
-  seguridad de Android, si está activada.
+  seguridad de Android o de iCloud, si está activada.
 
 ## Quién es responsable
 
@@ -43,11 +43,11 @@ actividades de la agenda. La app no los usa para nada más.
 
 ## Dónde se guardan y cómo se protegen
 
-Están en el espacio privado de la app, que Android separa de las demás apps. La app no los cifra dentro del
-dispositivo. Por eso conviene que este tenga PIN o huella.
+Están en el espacio privado de la app, que el sistema separa de las demás apps. La app no los cifra dentro del
+dispositivo. Por eso conviene que este tenga bloqueo de pantalla.
 
-La app ofrece bloqueo con huella o PIN y perfiles con clave. Los dos son opcionales. Android comprueba la
-huella o el PIN: la app solo recibe el resultado y nunca guarda la huella.
+La app ofrece bloqueo con huella, rostro o PIN y perfiles con clave. Los dos son opcionales. El sistema
+hace la comprobación: la app solo recibe el resultado y nunca guarda la huella ni el rostro.
 
 Los respaldos que se exportan van cifrados con una clave que elige la tesorería. La app no la guarda y nadie
 puede recuperarla.
@@ -60,6 +60,8 @@ puede recuperarla.
 - En la copia de seguridad de Android. Si está activada, Android puede guardar una copia de los datos de la
   app, con nombres y montos, en la cuenta de Google del dispositivo. La gestiona Google con su propia política
   de privacidad. Se puede desactivar en los ajustes de Android.
+- En la copia de iCloud, en un iPhone o iPad. Si está activada, Apple puede guardar la misma información en la
+  cuenta de iCloud del dispositivo. Se puede desactivar en los ajustes de iOS.
 
 La app no vende datos ni los envía a terceros por su cuenta.
 
@@ -68,9 +70,9 @@ La app no vende datos ni los envía a terceros por su cuenta.
 - Notificaciones: para los avisos de la agenda, si se activan. No muestran nombres ni montos.
 - Inicio del sistema: para volver a programar esos avisos al encender el dispositivo.
 - Vibración: para los avisos con sonido.
-- Huella o biometría: para el bloqueo opcional.
+- Huella, Face ID o Touch ID: para el bloqueo opcional.
 
-Para adjuntar un archivo se usa el selector de Android. La app solo lee los archivos que se eligen.
+Para adjuntar un archivo se usa el selector del sistema. La app solo lee los archivos que se eligen.
 
 ## Cuánto tiempo se conservan
 

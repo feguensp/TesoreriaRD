@@ -3,11 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
-import '../avisos_android.dart';
+import '../avisos.dart';
 import '../bloqueo.dart';
 import '../datos_app.dart';
 import '../formato.dart';
 import '../idioma.dart';
+import '../plataforma.dart';
 import '../tema.dart';
 import 'adaptable.dart';
 import 'agenda.dart';
@@ -44,7 +45,7 @@ class PantallaConfiguracion extends StatelessWidget {
                   }
                 }
                 // Los avisos ya programados llevan el texto del idioma anterior.
-                if (almacen.listo) avisosAndroid.actualizar();
+                if (almacen.listo) avisos.actualizar();
               },
               child: Column(
                 children: [
@@ -174,7 +175,9 @@ class PantallaConfiguracion extends StatelessWidget {
                 listenable: bloqueo,
                 builder: (context, _) => SwitchListTile(
                   secondary: const Icono(Iconos.huella),
-                  title: Text(tr('Huella o PIN al abrir')),
+                  title: Text(
+                    esIOS ? tr('Face ID, Touch ID o código al abrir') : tr('Huella o PIN al abrir'),
+                  ),
                   subtitle: Text(
                     tr(
                       'Usa el bloqueo de este dispositivo. También se pide tras cinco minutos fuera de la app.',

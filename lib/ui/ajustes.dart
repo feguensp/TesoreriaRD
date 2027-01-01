@@ -111,7 +111,7 @@ class _FormCalculosState extends State<FormCalculos> with GuardarUnaVez, AvisaAl
     body: CuerpoFormulario(
       campos: [
         Campo(tr('Impuesto a cheques y transferencias (%)'), tasa, numero: true),
-        Campo(tr('Por remitir al campo de {0}', [almacen.libro.anio - 1]), pendiente, numero: true,
+        Campo(tr('Por remitir al campo de {0}', [almacen.libro.anio - 1]), pendiente, numero: true, negativo: true,
             nota: tr('Diezmos y ofrendas que quedaron sin enviar al empezar el año')),
       ],
       pie: SizedBox(
@@ -515,7 +515,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
                 valor: tipoCuenta,
                 opciones: {'Efectivo': tr('Efectivo'), 'Banco': tr('Banco')},
                 alCambiar: (v) => setState(() => tipoCuenta = v)),
-            Campo(tr('Saldo inicial al 1 de enero'), inicial, numero: true),
+            Campo(tr('Saldo inicial al 1 de enero'), inicial, numero: true, negativo: true),
           ],
           if (t == Tipo.departamentos) ...[
             Campo(tr('Director(a)'), director),
@@ -534,7 +534,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(tr('Gastos generales recibe el porcentaje que sobra.')),
               ),
-            Campo(tr('Saldo inicial'), inicial, numero: true),
+            Campo(tr('Saldo inicial'), inicial, numero: true, negativo: true),
           ],
           if (t == Tipo.conceptos) ...[
             Campo(tr('% Asociación / Misión'), campo, numero: true),

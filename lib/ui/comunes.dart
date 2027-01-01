@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -12,6 +13,7 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../plataforma.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'adaptable.dart';
@@ -152,7 +154,7 @@ String nombreSeguro(String nombre) {
 /// Borra informes y copias que quedaron en la caché de la app: contienen nombres y montos.
 Future<void> limpiarTemporales() async {
   // En otros sistemas la carpeta temporal se comparte con otros programas.
-  if (!Platform.isAndroid) return;
+  if (!Platform.isAndroid && !Platform.isIOS) return;
   try {
     final dir = await getTemporaryDirectory();
     for (final nombre in [_carpetaEntregas, 'share_plus']) {
@@ -171,9 +173,41 @@ Future<void> limpiarTemporales() async {
   }
 }
 
+/// En iOS las fotos no están entre los archivos: hay que elegir de dónde sacar la imagen.
+Future<FileType?> origenDeImagen(BuildContext context) async {
+  if (!esIOS) return FileType.any;
+  return showModalBottomSheet<FileType>(
+    context: context,
+    builder: (hoja) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(tr('Elegir de Fotos')),
+              onTap: () => Navigator.pop(hoja, FileType.image),
+            ),
+            ListTile(
+              title: Text(tr('Elegir de Archivos')),
+              onTap: () => Navigator.pop(hoja, FileType.any),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 /// Lee un archivo elegido por el usuario y borra la copia temporal del selector.
-Future<({String nombre, Uint8List bytes})?> elegirArchivo({required int maximo}) async {
-  final f = await FilePicker.pickFile();
+/// Con [imagenes], en iOS también se puede elegir de Fotos.
+Future<({String nombre, Uint8List bytes})?> elegirArchivo({
+  required int maximo,
+  BuildContext? imagenes,
+}) async {
+  final tipo = imagenes == null ? FileType.any : await origenDeImagen(imagenes);
+  if (tipo == null) return null;
+  final f = await FilePicker.pickFile(type: tipo);
   if (f == null) return null;
   try {
     final tamano = f.lengthSync() ?? await f.length();
@@ -187,8 +221,8 @@ Future<({String nombre, Uint8List bytes})?> elegirArchivo({required int maximo})
 }
 
 /// PDF o imagen de hasta 3 MB.
-Future<({String nombre, Uint8List bytes})?> elegirSoporte() async {
-  final f = await elegirArchivo(maximo: 3000000);
+Future<({String nombre, Uint8List bytes})?> elegirSoporte(BuildContext context) async {
+  final f = await elegirArchivo(maximo: 3000000, imagenes: context);
   if (f == null) return null;
   exigir(f.bytes.isNotEmpty, tr('El archivo está vacío'));
   exigir(
@@ -375,14 +409,55 @@ class Selector extends StatelessWidget {
   }
 }
 
-const _tecladoNumerico = TextInputType.numberWithOptions(decimal: true, signed: true);
+/// En iOS, pedir el signo cambia el teclado de números por uno de símbolos: solo donde hace falta.
+TextInputType _tecladoNumerico({bool negativo = false}) =>
+    TextInputType.numberWithOptions(decimal: true, signed: negativo || !esIOS);
+
+/// El teclado de números del iPhone no trae tecla para cerrarlo: se cierra al tocar fuera.
+/// Al arrastrar para desplazarse, sigue abierto.
+class CierraTeclado extends StatefulWidget {
+  const CierraTeclado({super.key, required this.child});
+  final Widget child;
+  @override
+  State<CierraTeclado> createState() => _CierraTecladoState();
+}
+
+class _CierraTecladoState extends State<CierraTeclado> {
+  Offset? _inicio;
+
+  @override
+  Widget build(BuildContext context) => !esIOS
+      ? widget.child
+      : Actions(
+          actions: {
+            EditableTextTapOutsideIntent: CallbackAction<EditableTextTapOutsideIntent>(
+              onInvoke: (i) => _inicio = i.pointerDownEvent.position,
+            ),
+            EditableTextTapUpOutsideIntent: CallbackAction<EditableTextTapUpOutsideIntent>(
+              onInvoke: (i) {
+                final inicio = _inicio;
+                _inicio = null;
+                if (inicio != null && (i.pointerUpEvent.position - inicio).distance < kTouchSlop) {
+                  i.focusNode.unfocus();
+                }
+                return null;
+              },
+            ),
+          },
+          child: widget.child,
+        );
+}
 
 class Campo extends StatelessWidget {
   const Campo(this.etiqueta, this.control,
-      {super.key, this.numero = false, this.teclado, this.alCambiar, this.nota, this.enfocar = false});
+      {super.key, this.numero = false, this.negativo = false, this.teclado, this.alCambiar, this.nota, this.enfocar = false});
   final String etiqueta;
   final TextEditingController control;
   final bool numero;
+
+  /// Admite un signo menos.
+  final bool negativo;
+
   /// Otro teclado, como el de teléfono o el de solo dígitos.
   final TextInputType? teclado;
   final ValueChanged<String>? alCambiar;
@@ -396,7 +471,7 @@ class Campo extends StatelessWidget {
       controller: control,
       autofocus: enfocar,
       style: Theme.of(context).textTheme.bodyLarge,
-      keyboardType: teclado ?? (numero ? _tecladoNumerico : TextInputType.text),
+      keyboardType: teclado ?? (numero ? _tecladoNumerico(negativo: negativo) : TextInputType.text),
       textCapitalization: TextCapitalization.sentences,
       onChanged: alCambiar,
     ),
@@ -422,7 +497,7 @@ class CampoMonto extends StatelessWidget {
       child: TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), 
         controller: control,
         textAlign: entero ? TextAlign.center : TextAlign.end,
-        keyboardType: entero ? TextInputType.number : _tecladoNumerico,
+        keyboardType: entero ? TextInputType.number : _tecladoNumerico(),
         textInputAction: TextInputAction.next,
         style: TextStyle(
           fontFamily: Marca.de(context).cifras,
