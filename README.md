@@ -49,6 +49,8 @@ Si Windows bloquea el script, ejecútelo así, que solo afecta esa vez:
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Estructura, datos, reglas y decisiones |
 | [docs/DESIGN.md](docs/DESIGN.md) | Pautas de diseño y auditoría de la interfaz |
 | [docs/TRANSLATING.md](docs/TRANSLATING.md) | Idiomas: agregar o corregir traducciones |
+| [docs/SECURITY.md](docs/SECURITY.md) | Seguridad: avisar de un fallo, protecciones y límites |
+| [docs/POLICY_PRIVACY.md](docs/POLICY_PRIVACY.md) | Política de privacidad |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Errores conocidos y plan por fases |
 | [app.json](app.json) | Nombre, paquete, versión, desarrollador y repositorio |
 | [CHANGELOG.md](CHANGELOG.md) | Cambios por versión |
