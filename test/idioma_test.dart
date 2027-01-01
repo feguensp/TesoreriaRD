@@ -24,12 +24,12 @@ import 'ayuda.dart';
 
 /// Textos pasados a tr() en el código, con las piezas contiguas unidas.
 /// Con [todos], cualquier texto entre comillas.
-Set<String> clavesDelCodigo({bool todos = false}) {
+Set<String> clavesDelCodigo({bool todos = false, String carpeta = 'lib'}) {
   const pieza = r"'(?:[^'\\]|\\.)*'";
   final llamada = RegExp('${todos ? '' : r'\btr\(\s*'}($pieza(?:\\s*$pieza)*)');
   const escapes = {r'\n': '\n', r'\$': r'$', r"\'": "'"};
   return {
-    for (final f in Directory('lib').listSync(recursive: true).whereType<File>())
+    for (final f in Directory(carpeta).listSync(recursive: true).whereType<File>())
       if (f.path.endsWith('.dart') && !f.path.contains('idioma'))
         for (final m in llamada.allMatches(f.readAsStringSync()))
           RegExp(pieza)
@@ -68,10 +68,13 @@ final _espanol = {
     caseSensitive: false,
   ),
   Idioma.fr: RegExp(
-    r'[áíóúñ¿¡]|\b(del|el|los|las|para|con|sin|por|una|y|al|está)\b',
+    r'[áíóúñ¿¡]|(?<![\wà-ÿ])(del|el|los|las|para|con|sin|por|una|al|está)(?![\wà-ÿ])',
     caseSensitive: false,
   ),
 };
+
+/// Nombres propios: los bancos, la emisora, el idioma y la app.
+final _propios = RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería( ACD)?');
 
 void main() {
   setUp(() => idioma = Idioma.es);
@@ -103,8 +106,47 @@ void main() {
           expect(e.value.trim(), isNotEmpty, reason: e.key);
         }
       });
+
+      test('Ninguna traducción quedó en español ni sin terminar', () {
+        final pendiente = RegExp(r'\b(TODO|FIXME|XXX)\b');
+        expect({
+          for (final e in textos.entries)
+            if (_espanol[i]!.hasMatch(e.value.replaceAll(_propios, '')) ||
+                pendiente.hasMatch(e.value))
+              e.key: e.value,
+        }, isEmpty);
+      });
+
+      test('Cada traducción conserva los saltos de línea y los espacios de los extremos', () {
+        (int, bool, bool) forma(String t) =>
+            ('\n'.allMatches(t).length, t.startsWith(' '), t.endsWith(' '));
+        expect({
+          for (final e in textos.entries)
+            if (forma(e.key) != forma(e.value)) e.key: e.value,
+        }, isEmpty);
+      });
     });
   }
+
+  test('En francés hay un espacio que no se parte antes de : ; ? ! y dentro de « »', () {
+    final mal = RegExp('[^\u00a0\u202f][:;?!»](?!\\d)|«(?![\u00a0\u202f])');
+    expect({for (final t in frances.values) if (mal.hasMatch(t)) t}, isEmpty);
+  });
+
+  test('Ninguna pantalla tiene un texto en español fuera de tr()', () {
+    final espanol = RegExp(
+      r'[áéíóúñ¿¡«]|\b(de|del|el|la|los|las|para|con|sin|por|que|en|un|una|su|al)\b',
+      caseSensitive: false,
+    );
+    // No son español: una forma francesa de segun() y el filtro de nombres de archivo.
+    const permitidos = {'Début', '[^A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ_.-]'};
+    expect(
+      clavesDelCodigo(todos: true, carpeta: 'lib/ui').where(
+        (c) => espanol.hasMatch(c) && !ingles.containsKey(c) && !permitidos.contains(c),
+      ),
+      isEmpty,
+    );
+  });
 
   test('El español es el idioma de fábrica y la elección se conserva', () async {
     final dir = await Directory.systemTemp.createTemp('idioma-acd');
@@ -189,8 +231,7 @@ void main() {
       for (final w in t.allWidgets.whereType<Tooltip>()) w.message ?? '',
       for (final w in t.allWidgets.whereType<Semantics>()) w.properties.label ?? '',
     }.where((s) {
-      // Nombres propios: los bancos, la emisora y el idioma.
-      final resto = s.replaceAll(RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería ACD'), '');
+      final resto = s.replaceAll(_propios, '');
       // También las partes de un texto compuesto: «Today, Pendiente».
       return _espanol[idioma]!.hasMatch(resto) ||
           [s, ...s.split(RegExp(r'[,.:\n] ?'))]

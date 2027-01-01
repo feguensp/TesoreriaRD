@@ -1,15 +1,16 @@
 ﻿<#
   Tareas de desarrollo de la app de Tesorería (Windows PowerShell 5.1 o superior).
 
-  Uso:   .\dev.ps1 <task> [-Device <id>]
+  Uso:   .\dev.ps1 <task> [-Device <id>] [-Number <x.y.z>]
   Ayuda: .\dev.ps1
 #>
 param(
     [ValidateSet('help', 'check', 'deps', 'prepare', 'format', 'analyze', 'test',
         'devices', 'run', 'apk', 'apk-debug', 'install', 'key', 'sign',
-        'secret', 'clean', 'all')]
+        'secret', 'sync', 'version', 'clean', 'all')]
     [string]$Task = 'help',
-    [string]$Device = ''
+    [string]$Device = '',
+    [string]$Number = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -47,11 +48,8 @@ function Install-Dependencies { Execute 'flutter' @('pub', 'get') }
 
 # android/ no se guarda en Git: se crea la primera vez.
 function Prepare-Android {
-    if (-not (Test-Path 'android\app\build.gradle.kts')) {
-        Execute 'flutter' @('create', '--platforms=android', '--org', 'com.tesoreriaacd',
-            '--project-name', 'tesoreria_acd', '.')
-    }
-    Execute 'dart' @('run', 'tool/configurar_android.dart')
+    Execute 'dart' @('tool/app.dart', 'sincronizar')
+    Execute 'dart' @('tool/configurar_android.dart')
 }
 
 function Analyze { Execute 'flutter' @('analyze', '--no-fatal-infos', '--no-fatal-warnings') }
@@ -84,6 +82,8 @@ Tareas disponibles:
   key           Crear la clave de firma (una sola vez)
   sign          Conectar la clave con el proyecto
   secret        Copiar la clave en Base64 para GitHub
+  sync          Copiar los datos de app.json al resto del proyecto
+  version       Preparar una versión para publicar (use -Number 1.1.0)
   clean         Borrar archivos compilados
   all           deps, analyze, test y apk
 
@@ -149,6 +149,11 @@ Primera vez:  check, deps, test, key, sign, apk, install
         if (-not $source) { throw 'No hay clave. Ejecute primero ".\dev.ps1 key".' }
         [Convert]::ToBase64String([IO.File]::ReadAllBytes($source)) | Set-Clipboard
         Write-Host 'Copiado. Péguelo en GitHub como KEYSTORE_BASE64 y después copie otra cosa.'
+    }
+    'sync' { Execute 'dart' @('tool/app.dart', 'sincronizar') }
+    'version' {
+        if (-not $Number) { throw 'Indique el número: .\dev.ps1 version -Number 1.1.0' }
+        Execute 'dart' @('tool/app.dart', 'version', $Number)
     }
     'clean' { Execute 'flutter' @('clean') }
     'all' {

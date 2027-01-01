@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
-import 'package:path_provider/path_provider.dart';import 'idioma.dart';
+import 'package:path_provider/path_provider.dart';
+
+import 'datos_app.dart';
+import 'idioma.dart';
 
 
 final Bloqueo bloqueo = Bloqueo();
@@ -13,7 +16,7 @@ Future<bool> _autenticarEnTelefono() => LocalAuthentication().authenticate(
   localizedReason: tr('Confirme su identidad para abrir la tesorería'),
   persistAcrossBackgrounding: true,
   authMessages: [
-    AndroidAuthMessages(signInTitle: 'Tesorería ACD', cancelButton: tr('Cancelar'), signInHint: ''),
+    AndroidAuthMessages(signInTitle: nombreApp, cancelButton: tr('Cancelar'), signInHint: ''),
   ],
 );
 

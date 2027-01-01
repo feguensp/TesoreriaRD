@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
 import 'bloqueo.dart';
+import 'datos_app.dart';
 import 'idioma.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
@@ -50,7 +51,7 @@ class _Aplicacion extends StatelessWidget {
   Widget build(BuildContext context) {
     final tema = TemaActual.de(context);
     return MaterialApp(
-      title: 'Tesorería ACD',
+      title: nombreApp,
       debugShowCheckedModeBanner: false,
       themeMode: tema.value,
       theme: temaTesoreria(Brightness.light, tema.fuente),

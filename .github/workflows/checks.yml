@@ -20,6 +20,25 @@ jobs:
           flutter-version: '3.50.x'
           cache: true
 
+      - name: Comprobar que todo coincide con app.json
+        run: dart tool/app.dart comprobar
+
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test
+
+  # Aparte, para ver de un vistazo si lo que falla es una traducción.
+  traducciones:
+    name: Traducciones
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.50.x'
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter test --reporter github test/idioma_test.dart

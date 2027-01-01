@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../avisos_android.dart';
 import '../bloqueo.dart';
+import '../datos_app.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../tema.dart';
@@ -12,9 +13,6 @@ import 'adaptable.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'iconos.dart';
-
-/// Igual que en pubspec.yaml; lo comprueba una prueba.
-const versionApp = '1.0.0';
 
 class PantallaConfiguracion extends StatelessWidget {
   const PantallaConfiguracion({super.key});
@@ -196,7 +194,7 @@ class PantallaConfiguracion extends StatelessWidget {
               nota: versionApp,
               alTocar: () => showLicensePage(
                 context: context,
-                applicationName: 'Tesorería ACD',
+                applicationName: nombreApp,
                 applicationVersion: versionApp,
               ),
             ),

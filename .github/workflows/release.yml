@@ -1,35 +1,34 @@
-name: Compilar APK
+name: Publicar versión
 
+# Publica la versión de app.json cuando llega a main con su sección en CHANGELOG.md.
+# La etiqueta (v1.2.0) se crea sola. Si ya existe, o falta la sección, no publica nada.
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [app.json, CHANGELOG.md]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-jobs:
-  apk:
-    runs-on: ubuntu-latest
-    env:
-      # Solo indica si hay firma. Los secretos se entregan únicamente al paso que los usa.
-      CON_FIRMA: ${{ secrets.KEYSTORE_BASE64 != '' }}
-    steps:
-      - name: Exigir firma en una versión publicada
-        if: github.ref_type == 'tag' && env.CON_FIRMA != 'true'
-        run: |
-          echo "::error::Falta la firma. Configure los secretos antes de publicar una versión."
-          exit 1
+concurrency:
+  group: publicar
+  cancel-in-progress: false
 
-      # Acciones fijadas por commit: una etiqueta puede cambiar de contenido.
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    outputs:
+      nombre: ${{ steps.app.outputs.nombre }}
+      version: ${{ steps.app.outputs.version }}
+      etiqueta: ${{ steps.app.outputs.etiqueta }}
+      archivo: ${{ steps.app.outputs.archivo }}
+      publicar: ${{ steps.decidir.outputs.publicar }}
+      notas: ${{ steps.notas.outputs.notas }}
+    steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-
-      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
-        with:
-          distribution: temurin
-          java-version: '17'
 
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
@@ -37,42 +36,88 @@ jobs:
           flutter-version: '3.50.x'
           cache: true
 
-      - name: Crear la carpeta android
-        run: |
-          flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .
-          dart run tool/configurar_android.dart
+      - name: Comprobar que todo coincide con app.json
+        run: dart tool/app.dart comprobar
 
-      - run: flutter pub get --enforce-lockfile
-      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
-      - run: flutter test
+      - name: Leer los datos de la versión
+        id: app
+        run: dart tool/app.dart publicacion >> "$GITHUB_OUTPUT"
 
-      - name: Avisar si no hay firma propia
-        if: env.CON_FIRMA != 'true'
-        run: echo "::warning::Sin firma propia. Este APK es solo para probar; no podrá actualizarlo sin desinstalar (y perder los datos)."
-
-      - name: Preparar la firma
-        if: env.CON_FIRMA == 'true'
+      - name: Decidir si se publica
+        id: decidir
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETA: ${{ steps.app.outputs.etiqueta }}
+          EN_CHANGELOG: ${{ steps.app.outputs.en_changelog }}
         run: |
-          umask 077
-          echo "$KEYSTORE_BASE64" | base64 --decode > android/tesoreria.jks
+          motivo=''
+          # Se asigna aparte: si la consulta falla, el paso se detiene.
+          referencias=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$ETIQUETA" --jq '.[].ref')
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            motivo='Solo se publica desde main.'
+          elif grep -qxF "refs/tags/$ETIQUETA" <<< "$referencias"; then
+            motivo="La etiqueta $ETIQUETA ya existe. Suba la versión para publicar otra."
+          elif [ "$EN_CHANGELOG" != 'true' ]; then
+            motivo="CHANGELOG.md no tiene la sección de $ETIQUETA."
+          fi
+
+          if [ -z "$motivo" ]; then
+            echo 'publicar=true' >> "$GITHUB_OUTPUT"
+          elif [ "$GITHUB_EVENT_NAME" = 'workflow_dispatch' ]; then
+            echo "::error::$motivo"
+            exit 1
+          else
+            echo "::notice::No se publica. $motivo"
+            echo 'publicar=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sacar las notas de CHANGELOG.md
+        id: notas
+        if: steps.decidir.outputs.publicar == 'true'
+        run: |
+          notas=$(dart tool/app.dart notas)
+          fin="FIN_$(openssl rand -hex 16)"
           {
-            echo "storeFile=tesoreria.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyPassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-          } > android/key.properties
+            echo "notas<<$fin"
+            echo "$notas"
+            echo "$fin"
+          } >> "$GITHUB_OUTPUT"
+          echo "$notas" >> "$GITHUB_STEP_SUMMARY"
 
-      - run: flutter build apk --release
+  compilar:
+    needs: preparar
+    if: needs.preparar.outputs.publicar == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      publicar: true
+    secrets:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
 
-      - name: Borrar la firma
-        if: always()
-        run: rm -f android/tesoreria.jks android/key.properties
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+  publicar:
+    needs: [preparar, compilar]
+    runs-on: ubuntu-latest
+    # Único trabajo que puede escribir en el repositorio. No ejecuta código del proyecto.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: tesoreria-acd-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: ${{ needs.preparar.outputs.archivo }}
+
+      - name: Crear la etiqueta y publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOMBRE: ${{ needs.preparar.outputs.nombre }}
+          VERSION: ${{ needs.preparar.outputs.version }}
+          ETIQUETA: ${{ needs.preparar.outputs.etiqueta }}
+          ARCHIVO: ${{ needs.preparar.outputs.archivo }}
+          NOTAS: ${{ needs.preparar.outputs.notas }}
+        run: |
+          printf '%s\n' "$NOTAS" > notas.md
+          gh release create "$ETIQUETA" "$ARCHIVO.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$NOMBRE $VERSION" \
+            --notes-file notas.md

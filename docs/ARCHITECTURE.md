@@ -37,8 +37,9 @@ lib/
 assets/fonts/         Seis letras para elegir; los PDF usan Archivo
 test/                 Pruebas de reglas, montos, guardado, Excel y PDF; datos de ejemplo
 dev.ps1               Tareas de desarrollo en Windows
-tool/                 Ajustes de la carpeta android/ (nombre y firma)
-.github/workflows/    Comprobaciones y APK
+app.json              Datos de la app: nombre, paquete, versión, desarrollador, repositorio
+tool/                 app.dart (versión y notas) y configurar_android.dart (carpeta android/)
+.github/workflows/    checks (comprobaciones), build (APK) y release (publicación)
 ```
 
 ## Estructura objetivo
@@ -93,8 +94,10 @@ cumplan la misma igualdad.
 
 ## Compilación
 
-`android/` no se guarda en Git: se genera con `flutter create` y se ajusta con
-`tool/configurar_android.dart`. La clave de firma y `key.properties` nunca van al repositorio.
+`app.json` es la única fuente de los datos de la app. `tool/app.dart` los copia a `pubspec.yaml` y a
+`lib/datos_app.dart`; `checks.yml` falla si no coinciden. La etiqueta se deduce de la versión.
+
+`android/` no se guarda en Git: la genera y la ajusta `tool/configurar_android.dart`. La clave de firma y `key.properties` nunca van al repositorio.
 
 ## Seguridad y privacidad
 

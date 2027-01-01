@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 
 import '../almacen.dart';
 import '../contabilidad.dart';
+import '../datos_app.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
@@ -78,7 +79,7 @@ class _Entrada extends StatelessWidget {
                     const LogoIglesia(tamano: 72),
                     if (almacen.logo != null) const SizedBox(height: 14),
                     Text(
-                      d.iglesia.trim().isEmpty ? 'Tesorería ACD' : d.iglesia,
+                      d.iglesia.trim().isEmpty ? nombreApp : d.iglesia,
                       style: t.displayMedium?.copyWith(
                         color: Colors.white,
                         fontFamily: Marca.de(context).cifras,

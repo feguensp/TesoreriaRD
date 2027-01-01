@@ -7,6 +7,7 @@ import 'package:timezone/data/latest.dart' as zonas;
 import 'package:timezone/timezone.dart' as tz;
 import 'agenda.dart';
 import 'almacen.dart';
+import 'datos_app.dart';
 import 'idioma.dart';
 
 final avisosAndroid = AvisosAndroid();
@@ -77,7 +78,7 @@ class AvisosAndroid {
           await _plugin.zonedSchedule(
             id: id,
             scheduledDate: tz.TZDateTime.from(fecha, tz.local),
-            title: 'Tesorería ACD',
+            title: nombreApp,
             body: tr('Revise las actividades de su agenda.'),
             notificationDetails: detalles,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,

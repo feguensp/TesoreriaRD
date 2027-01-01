@@ -78,7 +78,7 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 
 - [ ] Trabajar dos meses en paralelo con Excel y cotejar con el reporte que acepte la Asociación.
 - [ ] Comparar caja, bancos, partidas en tránsito, remesas y fondos por departamento. Investigar cada diferencia antes de cerrar.
-- [ ] Publicar la guía con capturas en images/, etiquetar v1.0.0 y generar el APK con release.yml.
+- [ ] Publicar la guía con capturas en images/, preparar la versión 1.0.0 con `dev.ps1 version` y subirla a main (release.yml la etiqueta y la publica).
 
 **Criterio de salida** — Dos cierres consecutivos coinciden al centavo y tesorería comprueba la recuperación en otro teléfono.
 

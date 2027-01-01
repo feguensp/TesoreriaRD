@@ -1,0 +1,97 @@
+name: Compilar APK
+
+# A mano, para probar un APK. Para publicar una versión lo llama release.yml.
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      publicar:
+        description: Exige la firma propia
+        type: boolean
+        default: false
+    secrets:
+      KEYSTORE_BASE64:
+        required: false
+      KEYSTORE_PASSWORD:
+        required: false
+      KEY_ALIAS:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      # Solo indica si hay firma. Los secretos se entregan únicamente al paso que los usa.
+      CON_FIRMA: ${{ secrets.KEYSTORE_BASE64 != '' }}
+    steps:
+      - name: Exigir firma en una versión publicada
+        if: inputs.publicar && env.CON_FIRMA != 'true'
+        run: |
+          echo "::error::Falta la firma. Configure los secretos antes de publicar una versión."
+          exit 1
+
+      # Acciones fijadas por commit: una etiqueta puede cambiar de contenido.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.50.x'
+          cache: true
+
+      - name: Crear la carpeta android
+        run: dart tool/configurar_android.dart
+
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+      - name: Avisar si no hay firma propia
+        if: env.CON_FIRMA != 'true'
+        run: echo "::warning::Sin firma propia. Este APK es solo para probar; no podrá actualizarlo sin desinstalar (y perder los datos)."
+
+      - name: Preparar la firma
+        if: env.CON_FIRMA == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          umask 077
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/tesoreria.jks
+          {
+            echo "storeFile=tesoreria.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+          } > android/key.properties
+
+      - run: flutter build apk --release
+
+      - name: Borrar la firma
+        if: always()
+        run: rm -f android/tesoreria.jks android/key.properties
+
+      - name: Nombrar el APK con la versión
+        id: app
+        run: |
+          dart tool/app.dart publicacion > datos.txt
+          grep '^archivo=' datos.txt >> "$GITHUB_OUTPUT"
+          archivo=$(sed -n 's/^archivo=//p' datos.txt)
+          mv build/app/outputs/flutter-apk/app-release.apk "$archivo.apk"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.app.outputs.archivo }}
+          path: ${{ steps.app.outputs.archivo }}.apk
+          if-no-files-found: error

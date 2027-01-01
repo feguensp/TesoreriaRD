@@ -1,0 +1,10 @@
+{
+  "nombre": "Tesorería ACD",
+  "descripcion": "Tesorería ACD (ingresos, egresos, departamentos, conciliación e informes).",
+  "paquete": "com.tesoreriaacd.tesoreria_acd",
+  "version": "1.0.0",
+  "compilacion": 1,
+  "desarrollador": "Feguens Poitevien",
+  "repositorio": "https://github.com/feguensp/tesoreriaACD",
+  "licencia": "MIT"
+}

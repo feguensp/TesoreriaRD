@@ -163,8 +163,13 @@ La prueba falla si:
 - falta la traducción de un texto con `tr` o de un dato de fábrica;
 - sobra una traducción que ya no está en el código;
 - no coinciden los huecos `{0}`, `{1}`…;
+- una traducción quedó en español, o cambia los saltos de línea o los espacios de los extremos;
+- en francés falta el espacio duro antes de `:` `;` `?` `!` o dentro de « »;
+- un archivo de `lib/ui` tiene un texto en español fuera de `tr`;
 - cambiar de idioma modifica el libro;
 - queda español o un texto no cabe en las pantallas que recorre en cada idioma.
 
-El recorrido no abre todas las pantallas ni los diálogos. Un texto nuevo escrito sin `tr` en una de
-ellas no se detecta: revíselo a mano en cada idioma.
+En GitHub se ejecuta aparte, en el trabajo **Traducciones** de `checks.yml`.
+
+El español se reconoce por sus tildes y por palabras como «de» o «para»: un texto sin ellas, como
+«Guardar», puede pasar. El recorrido tampoco abre todas las pantallas ni los diálogos.

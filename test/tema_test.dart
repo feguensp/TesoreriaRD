@@ -58,10 +58,6 @@ void main() {
     expect(tema.fuente, 'Archivo');
   });
 
-  test('La versión que se muestra es la de pubspec.yaml', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: $versionApp+'));
-  });
-
   testWidgets('Iglesia > Aplicación cambia el tema en vivo y sigue el sistema solo al elegirlo', (
     t,
   ) async {

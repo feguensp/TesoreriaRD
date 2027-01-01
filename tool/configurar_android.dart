@@ -1,6 +1,9 @@
-// Ajusta la carpeta android/ generada por "flutter create": nombre, icono y firma.
-// Uso (desde la raíz del proyecto):  dart run tool/configurar_android.dart
+// Crea la carpeta android/ si falta y la ajusta con los datos de app.json: nombre, icono y firma.
+// Uso (desde la raíz del proyecto):  dart tool/configurar_android.dart
+import 'dart:convert';
 import 'dart:io';
+
+import 'app.dart';
 
 const marca = '// TESORERIA_FIRMA';
 
@@ -30,16 +33,18 @@ if (tesoreriaArchivo.exists()) {
 }
 ''';
 
-void main() {
+Future<void> main() async {
+  final app = DatosApp.leer();
   final gradle = File('android/app/build.gradle.kts');
-  if (!gradle.existsSync()) {
+  if (!gradle.existsSync()) await crearAndroid(app);
+  var texto = gradle.readAsStringSync();
+  if (!texto.contains('applicationId = "${app.paquete}"')) {
     stderr.writeln(
-      'No existe ${gradle.path}. Ejecute primero:\n'
-      'flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .',
+      'La carpeta android/ no usa el paquete ${app.paquete} de app.json. '
+      'Guarde su clave de firma, borre android/ y repita.',
     );
     exit(1);
   }
-  var texto = gradle.readAsStringSync();
   if (!texto.contains(marca)) {
     texto = 'import java.util.Properties\n$texto$bloqueKotlin';
     gradle.writeAsStringSync(texto);
@@ -49,12 +54,34 @@ void main() {
   final manifiesto = File('android/app/src/main/AndroidManifest.xml');
   final m = manifiesto.readAsStringSync();
   manifiesto.writeAsStringSync(
-    m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería ACD"'),
+    m.replaceFirst(
+      RegExp(r'android:label="[^"]*"'),
+      'android:label="${const HtmlEscape().convert(app.nombre)}"',
+    ),
   );
   stdout.writeln('Nombre de la app configurado.');
   instalarIcono();
   configurarAvisos(gradle, manifiesto);
   configurarBloqueo();
+}
+
+Future<void> crearAndroid(DatosApp app) async {
+  final proceso = await Process.start(
+    'flutter',
+    [
+      'create',
+      '--platforms=android',
+      '--org',
+      app.organizacion,
+      '--project-name',
+      app.proyecto,
+      '.',
+    ],
+    runInShell: Platform.isWindows, // flutter.bat
+    mode: ProcessStartMode.inheritStdio,
+  );
+  final codigo = await proceso.exitCode;
+  if (codigo != 0) exit(codigo);
 }
 
 void instalarIcono() {
