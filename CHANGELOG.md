@@ -12,6 +12,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Animaciones suaves al cambiar de página, vista, mes o tema. Se desactivan en **Iglesia > Aplicación > Animaciones**.
 - `app.json` reúne el nombre, el paquete, la versión y los demás datos de la app.
 - Comprobaciones de traducciones en GitHub: textos en español, saltos de línea, espacios y textos sin traducir.
+- Barra de dos colores más baja en Inicio y con las esquinas del corte redondeadas.
 - Diseño para tablets de hasta 12 pulgadas: barra lateral, dos columnas y listas centradas.
 - Tamaño de la interfaz ajustable entre 80% y 160% en **Iglesia > Aplicación > Tamaño**. El máximo depende de la pantalla.
 - App en español, inglés y francés, con los PDF, el Excel y los avisos. El español es el idioma inicial; se cambia en **Iglesia > Aplicación > Idioma**.
@@ -98,4 +99,5 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Si los datos se dañan, se pueden recuperar las copias internas.
 
 ### Problemas conocidos
+
 - Ver la lista en [docs/ROADMAP.md](docs/ROADMAP.md).

@@ -319,7 +319,7 @@ class BarraCuadre extends StatelessWidget {
           if (hay)
             BarraDosColores(fondos / (fondos + pendiente))
           else
-            Container(height: 60, color: const Color(0xFF1E3655)),
+            Container(height: BarraDosColores.altoNormal, color: const Color(0xFF1E3655)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 20) + lados,
             child: Row(

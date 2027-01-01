@@ -103,9 +103,11 @@ El flujo que genera un APK de prueba es `.github\workflows\build.yml`.
 1. Suba esta carpeta a un repositorio **privado** (con GitHub Desktop: *Add existing repository*,
    *Publish*, marcando *Keep this code private*).
 2. Convierta la clave a texto y cópiela al portapapeles:
+
    ```powershell
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\tesoreria.jks")) | Set-Clipboard
    ```
+
 3. En GitHub: *Settings > Secrets and variables > Actions > New repository secret*. Cree:
    `KEYSTORE_BASE64` (lo copiado), `KEYSTORE_PASSWORD` y `KEY_ALIAS` (`tesoreria`).
 4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-acd-v1.0.0`
@@ -120,9 +122,11 @@ copiarlo a `pubspec.yaml` y a la app. No cambie `paquete`: Android lo tomaría c
 
 1. Anote los cambios en `CHANGELOG.md`, bajo **[Sin publicar]**.
 2. Prepare la versión:
+
    ```powershell
    .\dev.ps1 version -Number 1.1.0
    ```
+
    Cambia `app.json`, suma uno a `compilacion` y pasa lo que estaba sin publicar a `[1.1.0]`, con la fecha.
 3. Revise, guarde en un commit y suba a `main`.
 

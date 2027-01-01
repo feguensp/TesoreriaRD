@@ -227,7 +227,8 @@ class Iniciales extends StatelessWidget {
 
 /// Jade, de la iglesia; oro, del campo. El corte va a 45° y [parte] es lo de la iglesia (0 a 1).
 class BarraDosColores extends StatelessWidget {
-  const BarraDosColores(this.parte, {super.key, this.alto = 60, this.radio = 0});
+  const BarraDosColores(this.parte, {super.key, this.alto = altoNormal, this.radio = 0});
+  static const altoNormal = 44.0;
   final double parte;
   final double alto;
   final double radio;
@@ -265,28 +266,54 @@ class _PintorBarra extends CustomPainter {
     }
     // El centro del corte marca la proporción, sin salirse de los bordes.
     final medio = s.height / 2;
-    final x = (s.width * parte).clamp(medio + 2, s.width - medio - 2).toDouble();
     final hueco = s.height < 20 ? 1.0 : 3.0;
-    Path lado(List<Offset> p) => Path()..addPolygon(p, true);
+    final x = (s.width * parte).clamp(medio + hueco, s.width - medio - hueco).toDouble();
+    final radio = min(6.0, s.height * 0.14);
     canvas
       ..drawPath(
-        lado([
+        _lado(
           Offset.zero,
           Offset(x + medio - hueco, 0),
           Offset(x - medio - hueco, s.height),
           Offset(0, s.height),
-        ]),
+          radio,
+        ),
         pintura..color = jade,
       )
       ..drawPath(
-        lado([
-          Offset(x + medio + hueco, 0),
-          Offset(s.width, 0),
+        _lado(
           Offset(s.width, s.height),
           Offset(x - medio + hueco, s.height),
-        ]),
+          Offset(x + medio + hueco, 0),
+          Offset(s.width, 0),
+          radio,
+        ),
         pintura..color = oro,
       );
+  }
+
+  /// Cuadrilátero con [b] y [c], las esquinas del corte, redondeadas. [a] y [d] quedan rectas.
+  static Path _lado(Offset a, Offset b, Offset c, Offset d, double radio) {
+    final camino = Path()..moveTo(a.dx, a.dy);
+    void esquina(Offset antes, Offset v, Offset despues) {
+      final u = antes - v, w = despues - v;
+      final corto = min(u.distance, w.distance);
+      if (corto < 0.01) return camino.lineTo(v.dx, v.dy);
+      final coseno = (u.dx * w.dx + u.dy * w.dy) / (u.distance * w.distance);
+      final tangente = tan(acos(coseno.clamp(-1.0, 1.0)) / 2);
+      // Si un lado es muy corto, el redondeo se reduce para caber en él.
+      final tramo = min(radio / tangente, corto / 2);
+      final inicio = v + u * (tramo / u.distance), fin = v + w * (tramo / w.distance);
+      camino
+        ..lineTo(inicio.dx, inicio.dy)
+        ..arcToPoint(fin, radius: Radius.circular(tramo * tangente));
+    }
+
+    esquina(a, b, c);
+    esquina(b, c, d);
+    return camino
+      ..lineTo(d.dx, d.dy)
+      ..close();
   }
 
   @override

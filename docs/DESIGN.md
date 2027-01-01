@@ -91,7 +91,7 @@ de Flutter. La pantalla de bloqueo no se anima, para no dejar ver los datos al t
 
 ## 6. Elemento distintivo: la barra de cuadre
 
-Una barra con corte diagonal dividida en proporción, al inicio de Inicio. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.
+Una barra con corte diagonal dividida en proporción, al inicio de Inicio. Mide 44 de alto, y las esquinas del corte llevan un redondeo de 6, menor en las barras finas. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.
 
 ```
 Dinero en caja y bancos
