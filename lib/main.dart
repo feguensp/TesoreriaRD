@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
+import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/ajustes.dart';
 import 'ui/gestion_local.dart';
@@ -11,22 +12,35 @@ import 'ui/movimientos.dart';
 import 'ui/respaldo.dart';
 import 'ui/tablero.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const TesoreriaApp());
+  final tema = PreferenciaTema();
+  await tema.cargar();
+  runApp(TesoreriaApp(tema: tema));
   almacen.addListener(avisosAndroid.actualizar);
   almacen.cargar();
 }
 
 class TesoreriaApp extends StatelessWidget {
-  const TesoreriaApp({super.key});
+  const TesoreriaApp({super.key, required this.tema});
+  final PreferenciaTema tema;
 
+  @override
+  Widget build(BuildContext context) {
+    return TemaActual(preferencia: tema, child: const _Aplicacion());
+  }
+}
+
+class _Aplicacion extends StatelessWidget {
+  const _Aplicacion();
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Tesorería ACD',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1F4E79))),
+      themeMode: TemaActual.de(context).value,
+      theme: temaTesoreria(Brightness.light),
+      darkTheme: temaTesoreria(Brightness.dark),
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: const [
@@ -93,9 +107,12 @@ class _InicioState extends State<Inicio> {
                   bottom: false,
                   child: Container(
                     width: double.infinity,
-                    color: Colors.red.shade100,
+                    color: Theme.of(context).colorScheme.errorContainer,
                     padding: const EdgeInsets.all(8),
-                    child: Text(error),
+                    child: Text(
+                      error,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                    ),
                   ),
                 ),
               Expanded(child: paginas[_pagina]),

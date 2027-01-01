@@ -202,7 +202,7 @@ class _FormConteoState extends State<FormConteo> {
               Dato(
                 'Diferencia',
                 rd(c.total - sobres),
-                color: c.total == sobres ? Colors.green.shade700 : Colors.red,
+                color: c.total == sobres ? Theme.of(context).colorScheme.secondary : Theme.of(context).colorScheme.error,
               ),
           ]),
           FilledButton(

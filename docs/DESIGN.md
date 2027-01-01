@@ -1,7 +1,6 @@
 # Pautas de diseño
 
-Estado: **propuesta**. La app actual usa el tema por defecto de Material con un color semilla;
-todavía no aplica estas pautas.
+La apariencia se elige en **Más → Ajustes**. Los temas claro y oscuro usan Material 3 y los colores de estado de `lib/tema.dart`. Las demás pautas siguen como propuesta.
 
 ## 1. Para quién y para qué
 
@@ -33,7 +32,7 @@ todavía no aplica estas pautas.
 
 Todos los colores de texto superan 5:1 sobre `Fondo` y `Superficie` (WCAG AA pide 4.5:1).
 Un estado nunca se comunica solo con color: lleva palabra o icono.
-El tema oscuro queda para una versión posterior y necesita su propia tabla.
+En modo oscuro, los ingresos usan `#89DCC0` y los avisos usan `#FFCF76`. Sus fondos de estado son `#123D34` y `#483510`. Los errores usan los colores de error de Material. El modo Sistema sigue la apariencia de la plataforma en tiempo real.
 
 ## 4. Tipografía
 

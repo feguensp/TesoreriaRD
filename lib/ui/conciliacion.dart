@@ -108,8 +108,8 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                 Dato('Diferencia', o(c.diferencia)),
                 Dato('Estado', c.estado,
                     color: c.estado == 'CONCILIADO'
-                        ? Colors.green.shade700
-                        : (c.estado == 'REVISAR' ? Colors.red : Colors.orange.shade800)),
+                        ? Theme.of(context).colorScheme.secondary
+                        : (c.estado == 'REVISAR' ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.tertiary)),
               ]),
               const ListTile(
                   title: Text('Partidas en tránsito'),

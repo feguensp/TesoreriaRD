@@ -10,6 +10,7 @@ import '../gestion.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
+import 'configuracion.dart';
 import 'conteo.dart';
 import 'movimientos.dart';
 
@@ -143,6 +144,11 @@ class Acceso extends StatelessWidget {
       appBar: AppBar(
         title: Text(rol == 'Bloqueado' ? 'Tesorería ACD' : '${almacen.usuario} · $rol'),
         actions: [
+          IconButton(
+            tooltip: 'Ajustes',
+            onPressed: () => abrir(context, const PantallaConfiguracion()),
+            icon: const Icon(Icons.settings_outlined),
+          ),
           if (rol != 'Bloqueado')
             IconButton(
               onPressed: almacen.salir,

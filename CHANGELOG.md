@@ -7,6 +7,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Ajustes de apariencia con modo del sistema, claro u oscuro. La selección se conserva en el dispositivo.
 - N11–N14. Agenda con fechas únicas o recurrentes, plantillas, alertas contables y avisos locales opcionales de Android.
 - N15–N18. Programación de ingresos y egresos, confirmación o vínculo manual, calendario y proyección de caja.
 - N19–N20. Responsables, notas, soportes, historial, resumen en el tablero y preferencias de notificaciones.

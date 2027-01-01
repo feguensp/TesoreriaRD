@@ -44,14 +44,14 @@ class PantallaDepartamentos extends StatelessWidget {
                     const SizedBox(height: 4),
                     LinearProgressIndicator(
                       value: s.usado.clamp(0.0, 1.0).toDouble(),
-                      color: s.saldo < 0 ? Colors.red : (s.usado >= 0.85 ? Colors.orange : null),
+                      color: s.saldo < 0 ? Theme.of(context).colorScheme.error : (s.usado >= 0.85 ? Theme.of(context).colorScheme.tertiary : null),
                     ),
                     Text('Gastado ${rd(s.gastos)} de ${rd(s.disponible)}'),
                   ],
                 ),
                 trailing: Text(rd(s.saldo),
                     style: TextStyle(
-                        fontWeight: FontWeight.bold, color: s.saldo < 0 ? Colors.red : null)),
+                        fontWeight: FontWeight.bold, color: s.saldo < 0 ? Theme.of(context).colorScheme.error : null)),
                 onTap: () => abrir(context, DetalleDepto(s.depto.id)),
               ),
             ),

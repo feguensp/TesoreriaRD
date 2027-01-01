@@ -13,6 +13,7 @@ class PantallaTablero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colores = Theme.of(context).colorScheme;
     final l = almacen.libro;
     final mes = almacen.mes;
     final calc = Calculo(l);
@@ -59,38 +60,38 @@ class PantallaTablero extends StatelessWidget {
           const ResumenAgenda(),
           if (respaldoViejo)
             Card(
-              color: Colors.amber.shade100,
+              color: colores.tertiaryContainer,
               child: ListTile(
-                leading: const Icon(Icons.backup, color: Colors.black87),
+                leading: Icon(Icons.backup, color: colores.onTertiaryContainer),
                 title: Text(
                   respaldo == null
                       ? 'Todavía no ha hecho un respaldo'
                       : 'Último respaldo: ${fechaCorta(respaldo)}',
-                  style: const TextStyle(color: Colors.black87),
+                  style: TextStyle(color: colores.onTertiaryContainer),
                 ),
                 onTap: () => Navigator.push(
                     context, MaterialPageRoute<void>(builder: (_) => const PantallaRespaldo())),
               ),
             ),
           Card(
-            color: r.cuadrado ? Colors.green.shade100 : Colors.red.shade100,
+            color: r.cuadrado ? colores.secondaryContainer : colores.errorContainer,
             child: Padding(
               padding: const EdgeInsets.all(12),
               child: Text(
                 r.cuadrado
                     ? 'Balance CUADRADO'
                     : 'DESCUADRADO por ${rd(r.dinero - r.pendiente - r.fondos)}: revise los saldos iniciales',
-                style: const TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
+                style: TextStyle(color: r.cuadrado ? colores.onSecondaryContainer : colores.onErrorContainer, fontWeight: FontWeight.bold),
               ),
             ),
           ),
           Rejilla([
             Dato('Dinero en caja y bancos', rd(r.dinero)),
             Dato('Fondos de la iglesia', rd(r.fondos)),
-            Dato('Por remitir al campo', rd(r.pendiente), color: Colors.orange.shade800),
+            Dato('Por remitir al campo', rd(r.pendiente), color: colores.tertiary),
             Dato('Remesado', rd(r.remesado)),
-            Dato('Ingresos ene. a la fecha', rd(r.ingresos), color: Colors.green.shade700),
-            Dato('Gastos de la iglesia', rd(r.gastosIglesia), color: Colors.red.shade700),
+            Dato('Ingresos ene. a la fecha', rd(r.ingresos), color: colores.secondary),
+            Dato('Gastos de la iglesia', rd(r.gastosIglesia), color: colores.error),
             Dato('Diezmos', rd(r.diezmos)),
             Dato('Ofrendas y otros', rd(r.ofrendasYOtros)),
             Dato('Ingresos del mes', rd(ingMes),
@@ -109,7 +110,7 @@ class PantallaTablero extends StatelessWidget {
                 children: [
                   for (final a in alertas)
                     ListTile(
-                        leading: const Icon(Icons.warning, color: Colors.orange), title: Text(a)),
+                        leading: Icon(Icons.warning, color: colores.tertiary), title: Text(a)),
                 ],
               ),
             ),

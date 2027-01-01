@@ -111,6 +111,13 @@ Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima d
 
 La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
 
+## Apariencia
+
+En **Más → Ajustes → Apariencia**, elija **Sistema**, **Claro** u **Oscuro**.
+Sistema sigue el modo del teléfono y es la opción inicial. El cambio se aplica al instante
+y se guarda en el dispositivo para todos los perfiles. Restaurar un libro no cambia el tema.
+También puede abrir Ajustes desde la pantalla de acceso.
+
 ## Agenda de tesorería
 
 Abra **Agenda** desde el tablero o desde **Más**. El botón **+** permite elegir una plantilla,

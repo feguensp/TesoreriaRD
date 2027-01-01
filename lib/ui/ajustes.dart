@@ -6,6 +6,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
+import 'configuracion.dart';
 import 'agenda.dart';
 import 'conciliacion.dart';
 import 'conteo.dart';
@@ -24,6 +25,7 @@ class PantallaAjustes extends StatelessWidget {
       appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icon(Icons.logout),onPressed:almacen.salir)]),
       body: ListView(
         children: [
+          opcion(Icons.settings_outlined, 'Ajustes', () => const PantallaConfiguracion()),
           opcion(Icons.event_note,'Agenda',()=>const PantallaAgenda()),
           opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
           opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),

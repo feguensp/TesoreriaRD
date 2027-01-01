@@ -320,7 +320,7 @@ class Barras extends StatelessWidget {
               LinearProgressIndicator(
                 value: v.value.abs() / mayor,
                 minHeight: 8,
-                color: v.value < 0 ? Colors.red : null,
+                color: v.value < 0 ? Theme.of(context).colorScheme.error : null,
               ),
               const SizedBox(height: 8),
             ],
