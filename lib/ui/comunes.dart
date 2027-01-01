@@ -12,6 +12,7 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../modelos.dart';
+import 'iconos.dart';
 
 const mimePdf = 'application/pdf';
 const mimeExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -207,12 +208,12 @@ Future<bool> entregarArchivo(
         children: [
           ListTile(title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.bold))),
           ListTile(
-            leading: const Icon(Icons.share),
+            leading: const Icono(Iconos.compartir),
             title: const Text('Compartir (WhatsApp, correo, Drive...)'),
             onTap: () => Navigator.pop(c, 'compartir'),
           ),
           ListTile(
-            leading: const Icon(Icons.save_alt),
+            leading: const Icono(Iconos.guardar),
             title: const Text('Guardar en el teléfono'),
             onTap: () => Navigator.pop(c, 'guardar'),
           ),
@@ -261,6 +262,8 @@ class SelectorMes extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DropdownButton<int>(
+      icon: const Icono(Iconos.abajo, tamano: 20),
+      style: Theme.of(context).textTheme.bodyLarge,
       value: almacen.mes,
       underline: const SizedBox.shrink(),
       items: [
@@ -293,6 +296,8 @@ class Selector extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: DropdownButtonFormField<String>(
+        icon: const Icono(Iconos.abajo, tamano: 20),
+      style: Theme.of(context).textTheme.bodyLarge,
         key: ValueKey('$etiqueta:$valor'),
         initialValue: opciones.containsKey(valor) ? valor : null,
         isExpanded: true,
@@ -364,8 +369,8 @@ class CampoFecha extends StatelessWidget {
             labelText: etiqueta,
             border: const OutlineInputBorder(),
             suffixIcon: opcional && v != null
-                ? IconButton(icon: const Icon(Icons.clear), onPressed: () => alCambiar(null))
-                : const Icon(Icons.calendar_today),
+                ? IconButton(tooltip: 'Quitar fecha', icon: const Icono(Iconos.quitar), onPressed: () => alCambiar(null))
+                : const Icono(Iconos.fecha),
           ),
           child: Text(v == null ? 'Sin fecha' : fechaCorta(v)),
         ),

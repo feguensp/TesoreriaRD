@@ -7,6 +7,7 @@ import '../gestion.dart';
 import '../pdf.dart';
 import 'comunes.dart';
 import 'movimientos.dart';
+import 'iconos.dart';
 
 /// Total de sobres registrados ese día (efectivo, cheque y transferencia).
 Ficha? loteConfirmado(String? id) =>
@@ -61,7 +62,7 @@ class PantallaConteos extends StatelessWidget {
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () => abrir(context, const FormConteo()),
-            child: const Icon(Icons.add),
+            child: const Icono(Iconos.agregar),
           ),
         );
       },
@@ -156,7 +157,8 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
         actions: [
           if (!widget.auxiliar)
             IconButton(
-              icon: const Icon(Icons.picture_as_pdf),
+              tooltip: 'Informe en PDF',
+              icon: const Icono(Iconos.pdf),
               onPressed: () {
                 if (!_montosValidos()) return;
                 generarPdf(
@@ -168,7 +170,8 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
             ),
           if (o != null)
             IconButton(
-              icon: const Icon(Icons.delete),
+              tooltip: 'Eliminar',
+              icon: const Icono(Iconos.eliminar),
               onPressed: () async {
                 final si = await confirmar(context, 'Eliminar conteo', '¿Eliminar este conteo?');
                 if (!si || !context.mounted) return;

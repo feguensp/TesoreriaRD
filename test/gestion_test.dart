@@ -8,6 +8,7 @@ import 'package:tesoreria_acd/modelos.dart';
 import 'package:tesoreria_acd/pdf.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late Almacen a;
   late Datos d;
@@ -202,7 +203,7 @@ void main() {
     expect(d.estado('p', 1, 1).length, 2);
     expect((await pdfEstadoIndividual(d, 'p', 1, 1)).take(4), ascii.encode('%PDF'));
     l.ingresos.first.aportante = 'Nombre distinto';
-    expect(() => pdfEstadoIndividual(d, 'p', 1, 1), throwsStateError);
+    await expectLater(pdfEstadoIndividual(d, 'p', 1, 1), throwsStateError);
     l.ingresos.first.aportante = 'Alex';
     await a.operar((x, u) => x.libro.ingresos.removeWhere((i) => i.id == 'b'), motivo: 'Error');
     expect(a.datos.estado('p', 1, 1).single.id, 'a');

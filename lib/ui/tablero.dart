@@ -12,6 +12,7 @@ import 'conciliacion.dart';
 import 'formularios.dart';
 import 'movimientos.dart';
 import 'respaldo.dart';
+import 'iconos.dart';
 
 String? _variacion(int mes, int actual, int Function(int mes) deMes) {
   final anterior = mes == 1 ? 0 : deMes(mes - 1);
@@ -42,11 +43,11 @@ class PantallaTablero extends StatelessWidget {
         .pendientesAutomaticos(DateTime.now(), mes)
         .where((a) => a != alertaRespaldo);
 
-    Widget pendiente(String texto, Widget pantalla, {String? nota, IconData? icono}) => ListTile(
-      leading: Icon(icono ?? Icons.warning_amber, color: colores.tertiary),
+    Widget pendiente(String texto, Widget pantalla, {String? nota, Dibujo? icono}) => ListTile(
+      leading: Icono(icono ?? Iconos.advertencia, color: colores.tertiary),
       title: Text(texto),
       subtitle: nota == null ? null : Text(nota, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icono(Iconos.siguiente),
       onTap: () => abrir(context, pantalla),
     );
     Widget titulo(String texto) => Padding(
@@ -60,7 +61,7 @@ class PantallaTablero extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: Text(almacen.datos.iglesia), actions: [SelectorMes()]),
+      appBar: AppBar(title: Text(almacen.datos.iglesia, style: textos.titleMedium, maxLines: 2), actions: [SelectorMes()]),
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
@@ -93,7 +94,7 @@ class PantallaTablero extends StatelessWidget {
             pendiente(
               'Hacer un respaldo',
               const PantallaRespaldo(),
-              icono: Icons.backup,
+              icono: Iconos.respaldo,
               nota: respaldo == null
                   ? 'Todavía no ha hecho ninguno'
                   : 'El último fue el ${fechaCorta(respaldo)}',
@@ -102,7 +103,7 @@ class PantallaTablero extends StatelessWidget {
             pendiente(
               'Alertas del mes',
               const PantallaAgenda(vista: 'Alertas'),
-              icono: Icons.checklist,
+              icono: Iconos.pendientes,
               nota: alertas.join(', '),
             ),
           const ResumenAgenda(),
@@ -111,10 +112,10 @@ class PantallaTablero extends StatelessWidget {
           delMes('Egresos', egresos, _variacion(mes, egresos, calc.egresosDelMes)),
           const Divider(),
           ListTile(
-            leading: const Icon(Icons.bar_chart),
+            leading: const Icono(Iconos.analisis),
             title: const Text('Ver análisis'),
             subtitle: const Text('Totales del año, promedios y gráficos'),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icono(Iconos.siguiente),
             onTap: () => abrir(context, const PantallaAnalisis()),
           ),
         ],
@@ -145,7 +146,11 @@ class BarraCuadre extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.square_rounded, size: 12, color: color),
+              Container(
+                width: 12,
+                height: 12,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+              ),
               const SizedBox(width: 4),
               Expanded(child: Text(nombre, style: textos.bodySmall)),
             ],
@@ -209,9 +214,9 @@ class BarraCuadre extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(
-                  r.cuadrado ? Icons.check_circle : Icons.error,
-                  size: 20,
+                Icono(
+                  r.cuadrado ? Iconos.completada : Iconos.error,
+                  tamano: 20,
                   color: r.cuadrado ? colores.secondary : colores.error,
                 ),
                 const SizedBox(width: 8),

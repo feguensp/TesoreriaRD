@@ -14,9 +14,11 @@ import 'ui/informes.dart';
 import 'ui/movimientos.dart';
 import 'ui/respaldo.dart';
 import 'ui/tablero.dart';
+import 'ui/iconos.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registrarLicencias();
   final tema = PreferenciaTema();
   await tema.cargar();
   await bloqueo.cargar();
@@ -133,7 +135,7 @@ class _InicioState extends State<Inicio> {
                         IconButton(
                           tooltip: 'Descartar aviso',
                           color: Theme.of(context).colorScheme.onErrorContainer,
-                          icon: const Icon(Icons.close),
+                          icon: const Icono(Iconos.quitar),
                           onPressed: almacen.descartarError,
                         ),
                       ],
@@ -147,11 +149,11 @@ class _InicioState extends State<Inicio> {
             selectedIndex: _pagina,
             onDestinationSelected: (i) => setState(() => _pagina = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.dashboard), label: 'Tablero'),
-              NavigationDestination(icon: Icon(Icons.swap_vert), label: 'Registros'),
-              NavigationDestination(icon: Icon(Icons.groups), label: 'Deptos.'),
-              NavigationDestination(icon: Icon(Icons.description), label: 'Informes'),
-              NavigationDestination(icon: Icon(Icons.menu), label: 'Más'),
+              NavigationDestination(icon: Icono(Iconos.tablero), label: 'Tablero'),
+              NavigationDestination(icon: Icono(Iconos.movimientos), label: 'Registros'),
+              NavigationDestination(icon: Icono(Iconos.departamentos), label: 'Deptos.'),
+              NavigationDestination(icon: Icono(Iconos.informes), label: 'Informes'),
+              NavigationDestination(icon: Icono(Iconos.mas), label: 'Más'),
             ],
           ),
         );

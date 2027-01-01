@@ -33,6 +33,7 @@ Datos ejemplo() {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   test('los totales coinciden con el libro de Excel', () {
     final r = Calculo(ejemplo().libro).resumen(3);
     expect(r.ingresos, 40000000);

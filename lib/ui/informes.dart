@@ -6,6 +6,7 @@ import '../excel.dart';
 import '../formato.dart';
 import '../pdf.dart';
 import 'comunes.dart';
+import 'iconos.dart';
 
 class PantallaInformes extends StatelessWidget {
   const PantallaInformes({super.key});
@@ -18,8 +19,8 @@ class PantallaInformes extends StatelessWidget {
     final r = Calculo(datos.libro).remesa(mes);
     final sufijo = '${anio}_${mes.toString().padLeft(2, '0')}';
 
-    Widget boton(IconData icono, String titulo, VoidCallback accion) => Card(
-          child: ListTile(leading: Icon(icono), title: Text(titulo), onTap: accion),
+    Widget boton(Dibujo icono, String titulo, VoidCallback accion) => Card(
+          child: ListTile(leading: Icono(icono), title: Text(titulo), onTap: accion),
         );
 
     return Scaffold(
@@ -49,20 +50,20 @@ class PantallaInformes extends StatelessWidget {
               ),
             ),
           ),
-          boton(Icons.picture_as_pdf, 'Informe mensual de tesorería (PDF)',
+          boton(Iconos.pdf, 'Informe mensual de tesorería (PDF)',
               () => generarPdf(context, 'Informe_$sufijo.pdf', () => pdfInformeMensual(datos, mes))),
-          boton(Icons.picture_as_pdf, 'Remesa a la Asociación/Misión (PDF)',
+          boton(Iconos.pdf, 'Remesa a la Asociación/Misión (PDF)',
               () => generarPdf(context, 'Remesa_$sufijo.pdf', () => pdfRemesa(datos, mes))),
-          boton(Icons.picture_as_pdf, 'Movimientos del mes (PDF)',
+          boton(Iconos.pdf, 'Movimientos del mes (PDF)',
               () => generarPdf(context, 'Movimientos_$sufijo.pdf', () => pdfMovimientos(datos, mes))),
           boton(
-              Icons.picture_as_pdf,
+              Iconos.pdf,
               'Balance por departamento (PDF)',
               () => generarPdf(
                   context, 'Departamentos_$sufijo.pdf', () => pdfDepartamentos(datos, mes))),
-          boton(Icons.picture_as_pdf, 'Resumen anual (PDF)',
+          boton(Iconos.pdf, 'Resumen anual (PDF)',
               () => generarPdf(context, 'Anual_$anio.pdf', () => pdfResumenAnual(datos))),
-          boton(Icons.table_chart, 'Exportar el año completo a Excel', () async {
+          boton(Iconos.excel, 'Exportar el año completo a Excel', () async {
             try {
               final bytes = exportarExcel(datos);
               await entregarArchivo(context, 'Tesoreria_$anio.xlsx', bytes, mimeExcel);

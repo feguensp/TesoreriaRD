@@ -36,9 +36,12 @@ En modo oscuro, los ingresos usan `#89DCC0` y los avisos usan `#FFCF76`. Sus fon
 
 ## 4. Tipografía
 
-Una sola familia: **IBM Plex Sans** (licencia OFL), incluida en `assets/fonts/`.
-Se usa en la app y en los PDF, lo que además evita que el PDF cambie por `?` los caracteres fuera
-de Latin-1. Antes de adoptarla, comprobar en el teléfono que las columnas de montos alinean.
+Una sola familia: **Inter 4.1** (licencia OFL), incluida en `assets/fonts/`. Se usa en la app
+(`lib/tema.dart`) y en los PDF (`lib/pdf.dart`). Se eligió frente a DM Sans porque tiene cifras
+tabulares, necesarias para alinear montos.
+
+Los iconos son **Hugeicons 4.5 Stroke Rounded** (licencia MIT). Están en `lib/ui/iconos.dart`;
+no use `Icons` de Material.
 
 | Estilo | Tamaño / peso | Uso |
 | --- | --- | --- |

@@ -28,6 +28,29 @@ extension Directorio on Datos {
     return mapa.values.toList()..sort((a, b) => normal(a.nombre).compareTo(normal(b.nombre)));
   }
 
+  /// Todos los nombres ya escritos en los sobres, con código o sin él.
+  List<Aportante> get nombresAportantes {
+    final directorio = aportantes;
+    // Quien se marcó para no sugerir tampoco aparece por sus sobres sin código.
+    final conocidos = {for (final a in directorio) normal(a.nombre)};
+    return [
+      ...directorio.where((a) => a.activo),
+      ..._unicos([
+        for (final l in _librosEnOrden)
+          for (final i in l.ingresos)
+            if (i.personaId.isEmpty) i.aportante,
+      ]).where((a) => !conocidos.contains(normal(a.nombre)) && sinAcentos(a.nombre) != 'anonimo'),
+    ]..sort((a, b) => normal(a.nombre).compareTo(normal(b.nombre)));
+  }
+
+  List<Aportante> get nombresBeneficiarios => _unicos([
+    for (final l in _librosEnOrden)
+      for (final e in l.egresos) e.beneficiario,
+    for (final s in tipo('Solicitud')) '${s['beneficiario'] ?? ''}',
+  ]);
+
+  List<Libro> get _librosEnOrden => [for (final a in libros.keys.toList()..sort()) libros[a]!];
+
   Aportante? aportante(String codigo) =>
       aportantes.where((a) => _clave(a.codigo) == _clave(codigo)).firstOrNull;
 
@@ -71,6 +94,15 @@ extension Directorio on Datos {
     );
     return usados.every(conocidos.contains) ? aportante(codigo)!.nombre : filas.first.aportante;
   }
+}
+
+/// Un nombre por persona. Si cambia la escritura, queda la más reciente.
+List<Aportante> _unicos(Iterable<String> nombres) {
+  final mapa = <String, Aportante>{
+    for (final n in nombres)
+      if (n.trim().isNotEmpty) normal(n): Aportante('', n.trim()),
+  };
+  return mapa.values.toList()..sort((a, b) => normal(a.nombre).compareTo(normal(b.nombre)));
 }
 
 /// Coincidencias por nombre o código, sin distinguir mayúsculas ni acentos.

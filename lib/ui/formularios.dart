@@ -10,17 +10,19 @@ import '../modelos.dart';
 import '../pdf.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
+import 'iconos.dart';
 
 Widget _botonGuardar(VoidCallback alPulsar) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: FilledButton.icon(
-          onPressed: alPulsar, icon: const Icon(Icons.check), label: const Text('Guardar')),
+          onPressed: alPulsar, icon: const Icono(Iconos.listo), label: const Text('Guardar')),
     );
 
 List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Function(String) borrar, {String titulo = 'Anular registro'}) => [
       if (visible)
         IconButton(
-          icon: const Icon(Icons.delete),
+          tooltip: titulo,
+          icon: const Icono(Iconos.eliminar),
           onPressed: () async {
             final si = await confirmar(
                 context, titulo, 'Se conservará el original en la bitácora.',boton:'Continuar');
@@ -114,7 +116,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
           final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
           lineas.add(_Linea(segundo, '', ''));
         }),
-        icon: const Icon(Icons.add),
+        icon: const Icono(Iconos.agregar),
         label: const Text('Agregar otro concepto'),
       );
 
@@ -214,7 +216,8 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
         actions: [
           if (o != null)
             IconButton(
-                icon: const Icon(Icons.receipt_long), onPressed: () => compartirRecibo(context, o)),
+                tooltip: 'Compartir recibo',
+                icon: const Icono(Iconos.recibo), onPressed: () => compartirRecibo(context, o)),
           ..._accionBorrar(context, o != null,
               (m) => almacen.operar((d,u) => d.libro.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id)), motivo:m), titulo: 'Anular sobre completo (${originales.length} líneas)'),
         ],
@@ -283,7 +286,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                     TextButton.icon(
                       style: _aLaIzquierda,
                       onPressed: () => setState(() => lineas[i].designar = true),
-                      icon: const Icon(Icons.groups_outlined),
+                      icon: const Icono(Iconos.departamentos),
                       label: const Text('Designar a un departamento'),
                     ),
                   ],
@@ -470,7 +473,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
               valor: fecha,
               alCambiar: (v) => setState(() => fecha = v ?? fecha)),
           Campo('Comprobante / Cheque No.', comprobante),
-          Campo('Beneficiario', beneficiario),
+          CampoBeneficiario(beneficiario),
           Campo('Descripción', descripcion),
           Selector(
               etiqueta: 'Categoría',

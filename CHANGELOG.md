@@ -7,6 +7,9 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Tipografía Inter en la app y en los PDF, con cifras del mismo ancho. Los PDF ya no cambian por `?` los caracteres fuera de Latin-1.
+- Iconos Hugeicons Stroke Rounded en todas las pantallas.
+- Sugerencias con todos los nombres de aportantes ya escritos, tengan código o no, y también en Beneficiario.
 - Los formularios piden confirmación antes de salir con cambios sin guardar.
 - Tablero con la barra de cuadre y los pendientes al inicio. Las tarjetas y los gráficos pasan a **Ver análisis**.
 - Registros con los filtros en un panel. Cada pestaña ofrece solo los que tienen efecto en ella.

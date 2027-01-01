@@ -171,6 +171,27 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Nombres sin código y beneficiarios se autocompletan', (t) async {
+    l.ingresos.first.aportante = 'María Gómez';
+    l.egresos.first.beneficiario = 'Ferretería Central';
+    await telefono(t, const FormIngreso());
+    Finder campo(String e) =>
+        find.ancestor(of: find.text(e), matching: find.byType(TextField));
+    await t.enterText(campo('Aportante'), 'gom');
+    await t.pumpAndSettle();
+    expect(find.text('Sin código'), findsOneWidget);
+    await t.tap(find.text('María Gómez'));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(campo('Aportante')).controller!.text, 'María Gómez');
+    await telefono(t, const FormEgreso());
+    await t.enterText(campo('Beneficiario'), 'ferr');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Ferretería Central'));
+    await t.pumpAndSettle();
+    expect(t.widget<TextField>(campo('Beneficiario')).controller!.text, 'Ferretería Central');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Salir con cambios pide confirmación en todos los formularios', (t) async {
     final formularios = <Widget>[
       const FormIngreso(),

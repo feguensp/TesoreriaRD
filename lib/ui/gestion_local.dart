@@ -13,6 +13,7 @@ import 'comunes.dart';
 import 'configuracion.dart';
 import 'conteo.dart';
 import 'movimientos.dart';
+import 'iconos.dart';
 
 typedef Opciones = Map<String, String>;
 typedef Valores = Map<String, String>;
@@ -79,6 +80,8 @@ Future<Valores?> pedir(
                                 : null,
                           )
                         : DropdownButtonFormField<String>(
+                            icon: const Icono(Iconos.abajo, tamano: 20),
+                            style: Theme.of(context).textTheme.bodyLarge,
                             initialValue: valores[e.key],
                             isExpanded: true,
                             decoration: InputDecoration(labelText: e.key),
@@ -147,13 +150,13 @@ class Acceso extends StatelessWidget {
           IconButton(
             tooltip: 'Ajustes',
             onPressed: () => abrir(context, const PantallaConfiguracion()),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icono(Iconos.ajustes),
           ),
           if (rol != 'Bloqueado')
             IconButton(
               onPressed: almacen.salir,
               tooltip: 'Cerrar sesión',
-              icon: const Icon(Icons.logout),
+              icon: const Icono(Iconos.salir),
             ),
         ],
       ),
@@ -164,7 +167,7 @@ class Acceso extends StatelessWidget {
             const Text('Seleccione su perfil'),
             for (final p in d.tipo('Perfil'))
               ListTile(
-                leading: const Icon(Icons.person_outline),
+                leading: const Icono(Iconos.persona),
                 title: Text(p['nombre']),
                 subtitle: Text(p['rol']),
                 onTap: () async {
@@ -187,7 +190,7 @@ class Acceso extends StatelessWidget {
             ),
           if (rol == 'Conteo')
             FilledButton.icon(
-              icon: const Icon(Icons.calculate),
+              icon: const Icono(Iconos.conteo),
               label: const Text('Registrar conteo de culto'),
               onPressed: () => abrir(context, const FormConteo(auxiliar: true)),
             ),
@@ -233,19 +236,19 @@ class Acceso extends StatelessWidget {
 }
 
 enum Seccion {
-  lotes('Lotes y depósitos', Icons.inventory_2_outlined),
-  cotejo('Cotejo semanal', Icons.compare_arrows),
-  remesas('Expedientes de remesa', Icons.send_outlined),
-  perfiles('Perfiles locales', Icons.manage_accounts),
-  historial('Bitácora', Icons.history),
-  cierres('Cierres mensuales', Icons.lock_clock_outlined),
-  presupuesto('Presupuesto de junta', Icons.account_balance_wallet_outlined),
-  solicitudes('Solicitudes de gasto', Icons.receipt_long),
-  aportes('Estado individual', Icons.person_outline);
+  lotes('Lotes y depósitos', Iconos.lotes),
+  cotejo('Cotejo semanal', Iconos.cotejo),
+  remesas('Expedientes de remesa', Iconos.remesa),
+  perfiles('Perfiles locales', Iconos.perfiles),
+  historial('Bitácora', Iconos.historial),
+  cierres('Cierres mensuales', Iconos.cierres),
+  presupuesto('Presupuesto de junta', Iconos.presupuesto),
+  solicitudes('Solicitudes de gasto', Iconos.recibo),
+  aportes('Estado individual', Iconos.persona);
 
   const Seccion(this.titulo, this.icono);
   final String titulo;
-  final IconData icono;
+  final Dibujo icono;
 }
 
 class GestionLocal extends StatefulWidget {
@@ -386,7 +389,7 @@ class _GestionLocalState extends State<GestionLocal> {
           subtitle: Text('${r['usuario']} · ${r['instante']}'),
           trailing: r['cerrado']
               ? IconButton(
-                  icon: const Icon(Icons.picture_as_pdf),
+                  icon: const Icono(Iconos.pdf),
                   tooltip: 'Ver informe',
                   onPressed: () => ejecutar(() async {
                     final bytes = await almacen.adjunto(r['informe']);

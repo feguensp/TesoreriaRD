@@ -5,6 +5,7 @@ import '../bloqueo.dart';
 import '../tema.dart';
 import 'agenda.dart';
 import 'comunes.dart';
+import 'iconos.dart';
 
 class PantallaConfiguracion extends StatelessWidget {
   const PantallaConfiguracion({super.key});
@@ -43,17 +44,17 @@ class PantallaConfiguracion extends StatelessWidget {
                     subtitle: Text(
                       'Sigue el modo del dispositivo (ahora ${oscuro ? "oscuro" : "claro"})',
                     ),
-                    secondary: const Icon(Icons.brightness_auto_outlined),
+                    secondary: const Icono(Iconos.sistema),
                   ),
                   const RadioListTile<ThemeMode>(
                     value: ThemeMode.light,
                     title: Text('Claro'),
-                    secondary: Icon(Icons.light_mode_outlined),
+                    secondary: Icono(Iconos.claro),
                   ),
                   const RadioListTile<ThemeMode>(
                     value: ThemeMode.dark,
                     title: Text('Oscuro'),
-                    secondary: Icon(Icons.dark_mode_outlined),
+                    secondary: Icono(Iconos.oscuro),
                   ),
                 ],
               ),
@@ -66,7 +67,7 @@ class PantallaConfiguracion extends StatelessWidget {
               child: ListenableBuilder(
                 listenable: bloqueo,
                 builder: (context, _) => SwitchListTile(
-                  secondary: const Icon(Icons.fingerprint),
+                  secondary: const Icono(Iconos.huella),
                   title: const Text('Huella o PIN al abrir'),
                   subtitle: const Text(
                     'Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.',
@@ -88,10 +89,10 @@ class PantallaConfiguracion extends StatelessWidget {
             Text('Agenda', style: estilo),
             Card(
               child: ListTile(
-                leading: const Icon(Icons.notifications_outlined),
+                leading: const Icono(Iconos.avisos),
                 title: const Text('Notificaciones'),
                 subtitle: const Text('Avisos, sonido y horario de silencio'),
-                trailing: const Icon(Icons.chevron_right),
+                trailing: const Icono(Iconos.siguiente),
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute<void>(builder: (_) => const PreferenciasAgenda()),

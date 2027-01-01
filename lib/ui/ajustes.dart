@@ -15,14 +15,15 @@ import 'conteo.dart';
 import 'movimientos.dart';
 import 'gestion_local.dart';
 import 'respaldo.dart';
+import 'iconos.dart';
 
 class PantallaAjustes extends StatelessWidget {
   const PantallaAjustes({super.key});
 
   @override
   Widget build(BuildContext context) {
-    Widget opcion(IconData i, String t, Widget Function() p, [String? nota]) => ListTile(
-        leading: Icon(i), title: Text(t), subtitle: nota == null ? null : Text(nota), onTap: () => abrir(context, p()));
+    Widget opcion(Dibujo i, String t, Widget Function() p, [String? nota]) => ListTile(
+        leading: Icono(i), title: Text(t), subtitle: nota == null ? null : Text(nota), onTap: () => abrir(context, p()));
     Widget seccion(Seccion s) => opcion(s.icono, s.titulo, () => GestionLocal(s));
     Widget grupo(String titulo) => Padding(
           padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
@@ -36,37 +37,37 @@ class PantallaAjustes extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icon(Icons.logout),onPressed:almacen.salir)]),
+      appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icono(Iconos.salir),onPressed:almacen.salir)]),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 16),
         children: [
           grupo('Operación'),
-          opcion(Icons.event_note, 'Agenda', () => const PantallaAgenda()),
-          opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
+          opcion(Iconos.agenda, 'Agenda', () => const PantallaAgenda()),
+          opcion(Iconos.conteo, 'Conteo del sábado', () => const PantallaConteos()),
           seccion(Seccion.lotes),
           seccion(Seccion.remesas),
           seccion(Seccion.solicitudes),
-          opcion(Icons.contacts_outlined, 'Directorio de aportantes', () => const PantallaAportantes()),
+          opcion(Iconos.directorio, 'Directorio de aportantes', () => const PantallaAportantes()),
           seccion(Seccion.aportes),
           const Divider(),
           grupo('Control'),
-          opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
+          opcion(Iconos.banco, 'Conciliación bancaria', () => const PantallaConciliacion()),
           seccion(Seccion.cotejo),
           seccion(Seccion.presupuesto),
           seccion(Seccion.cierres),
           seccion(Seccion.historial),
-          opcion(Icons.backup, 'Respaldo y restauración', () => const PantallaRespaldo()),
+          opcion(Iconos.respaldo, 'Respaldo y restauración', () => const PantallaRespaldo()),
           const Divider(),
           grupo('Configuración'),
-          opcion(Icons.settings_outlined, 'Ajustes', () => const PantallaConfiguracion(),
+          opcion(Iconos.ajustes, 'Ajustes', () => const PantallaConfiguracion(),
               'Apariencia, huella o PIN y notificaciones'),
-          opcion(Icons.church, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
-          opcion(Icons.wallet, 'Cuentas y saldos iniciales', () => const ListaConfig(Tipo.cuentas)),
-          opcion(Icons.pie_chart, 'Departamentos y porcentajes',
+          opcion(Iconos.iglesia, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
+          opcion(Iconos.cuentas, 'Cuentas y saldos iniciales', () => const ListaConfig(Tipo.cuentas)),
+          opcion(Iconos.porcentajes, 'Departamentos y porcentajes',
               () => const ListaConfig(Tipo.departamentos)),
-          opcion(Icons.savings, 'Conceptos de ingreso', () => const ListaConfig(Tipo.conceptos)),
-          opcion(Icons.label, 'Categorías de egreso', () => const ListaConfig(Tipo.categorias)),
-          opcion(Icons.event, 'Años', () => const PantallaAnios()),
+          opcion(Iconos.concepto, 'Conceptos de ingreso', () => const ListaConfig(Tipo.conceptos)),
+          opcion(Iconos.categoria, 'Categorías de egreso', () => const ListaConfig(Tipo.categorias)),
+          opcion(Iconos.fecha, 'Años', () => const PantallaAnios()),
           seccion(Seccion.perfiles),
         ],
       ),
@@ -200,7 +201,7 @@ class ListaConfig extends StatelessWidget {
           ),
           floatingActionButton: FloatingActionButton(
             onPressed: () => abrir(context, FormConfig(tipo)),
-            child: const Icon(Icons.add),
+            child: const Icono(Iconos.agregar),
           ),
         );
       },
@@ -397,7 +398,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       appBar: AppBar(
         title: Text(_titulos[t]!),
         actions: [
-          if (id != null) IconButton(icon: const Icon(Icons.delete), onPressed: () => _borrar(id)),
+          if (id != null) IconButton(tooltip: 'Eliminar', icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
         ],
       ),
       body: ListView(
@@ -477,7 +478,7 @@ class PantallaAnios extends StatelessWidget {
               for (final a in anios)
                 ListTile(
                   title: Text('Año $a'),
-                  trailing: a == d.activo ? const Icon(Icons.check) : null,
+                  trailing: a == d.activo ? const Icono(Iconos.listo) : null,
                   onTap: () => guardarCambio(context, () => d.activo = a),
                 ),
               FilledButton(

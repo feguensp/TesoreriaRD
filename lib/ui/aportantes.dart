@@ -5,32 +5,37 @@ import '../aportantes.dart';
 import '../gestion.dart';
 import 'comunes.dart';
 import 'gestion_local.dart' show intentar, pedir;
+import 'iconos.dart';
 
-/// Nombre con sugerencias del directorio. Al elegir una persona se completa su código.
-class CampoAportante extends StatefulWidget {
-  const CampoAportante({super.key, required this.nombre, required this.codigo, this.alCambiar});
+/// Nombre con sugerencias de los ya usados. Se puede escribir uno nuevo.
+class CampoNombre extends StatefulWidget {
+  const CampoNombre({
+    super.key,
+    required this.etiqueta,
+    required this.nombre,
+    required this.sugerencias,
+    this.nota,
+    this.alElegir,
+    this.alEscribir,
+  });
+  final String etiqueta;
   final TextEditingController nombre;
-  final TextEditingController codigo;
-  final VoidCallback? alCambiar;
+  final List<Aportante> Function() sugerencias;
+  final String Function(Aportante)? nota;
+  final ValueChanged<Aportante>? alElegir;
+  final ValueChanged<String>? alEscribir;
   @override
-  State<CampoAportante> createState() => _CampoAportanteState();
+  State<CampoNombre> createState() => _CampoNombreState();
 }
 
-class _CampoAportanteState extends State<CampoAportante> {
+class _CampoNombreState extends State<CampoNombre> {
   final _foco = FocusNode();
-  final _activos = almacen.datos.aportantes.where((a) => a.activo).toList();
+  late final _todos = widget.sugerencias();
 
   @override
   void dispose() {
     _foco.dispose();
     super.dispose();
-  }
-
-  void _escrito(String texto) {
-    // Si el nombre deja de ser el de ese código, el código ya no vale.
-    final dueno = almacen.datos.aportante(widget.codigo.text);
-    if (dueno != null && normal(dueno.nombre) != normal(texto)) widget.codigo.clear();
-    widget.alCambiar?.call();
   }
 
   @override
@@ -41,11 +46,8 @@ class _CampoAportanteState extends State<CampoAportante> {
       displayStringForOption: (a) => a.nombre,
       optionsBuilder: (v) => v.text.trim().isEmpty
           ? const <Aportante>[]
-          : buscarAportantes(_activos, v.text).take(6),
-      onSelected: (a) {
-        widget.codigo.text = a.codigo;
-        widget.alCambiar?.call();
-      },
+          : buscarAportantes(_todos, v.text).take(6),
+      onSelected: widget.alElegir,
       fieldViewBuilder: (context, control, foco, _) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextField(
@@ -53,8 +55,11 @@ class _CampoAportanteState extends State<CampoAportante> {
           focusNode: foco,
           autocorrect: false,
           textCapitalization: TextCapitalization.words,
-          onChanged: _escrito,
-          decoration: const InputDecoration(labelText: 'Aportante', border: OutlineInputBorder()),
+          onChanged: widget.alEscribir,
+          decoration: InputDecoration(
+            labelText: widget.etiqueta,
+            border: const OutlineInputBorder(),
+          ),
         ),
       ),
       optionsViewBuilder: (context, elegir, opciones) => Align(
@@ -72,7 +77,7 @@ class _CampoAportanteState extends State<CampoAportante> {
                 for (final a in opciones)
                   ListTile(
                     title: Text(a.nombre),
-                    subtitle: Text(a.codigo),
+                    subtitle: widget.nota == null ? null : Text(widget.nota!(a)),
                     onTap: () => elegir(a),
                   ),
               ],
@@ -81,6 +86,44 @@ class _CampoAportanteState extends State<CampoAportante> {
         ),
       ),
     ),
+  );
+}
+
+/// Al elegir una persona se completa también su código, si lo tiene.
+class CampoAportante extends StatelessWidget {
+  const CampoAportante({super.key, required this.nombre, required this.codigo, this.alCambiar});
+  final TextEditingController nombre;
+  final TextEditingController codigo;
+  final VoidCallback? alCambiar;
+
+  @override
+  Widget build(BuildContext context) => CampoNombre(
+    etiqueta: 'Aportante',
+    nombre: nombre,
+    sugerencias: () => almacen.datos.nombresAportantes,
+    nota: (a) => a.codigo.isEmpty ? 'Sin código' : a.codigo,
+    alElegir: (a) {
+      codigo.text = a.codigo;
+      alCambiar?.call();
+    },
+    alEscribir: (texto) {
+      // Si el nombre deja de ser el de ese código, el código ya no vale.
+      final dueno = almacen.datos.aportante(codigo.text);
+      if (dueno != null && normal(dueno.nombre) != normal(texto)) codigo.clear();
+      alCambiar?.call();
+    },
+  );
+}
+
+class CampoBeneficiario extends StatelessWidget {
+  const CampoBeneficiario(this.nombre, {super.key});
+  final TextEditingController nombre;
+
+  @override
+  Widget build(BuildContext context) => CampoNombre(
+    etiqueta: 'Beneficiario',
+    nombre: nombre,
+    sugerencias: () => almacen.datos.nombresBeneficiarios,
   );
 }
 
@@ -148,7 +191,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
               padding: const EdgeInsets.all(12),
               child: TextField(
                 decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: Icono(Iconos.buscar),
                   hintText: 'Buscar por nombre o código',
                   isDense: true,
                 ),
@@ -175,6 +218,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                           subtitle: Text(a.activo ? a.codigo : '${a.codigo} · Inactivo'),
                           onTap: () => _renombrar(a),
                           trailing: PopupMenuButton<bool>(
+                            icon: const Icono(Iconos.opciones),
                             tooltip: 'Opciones',
                             onSelected: (activo) => intentar(
                               context,
@@ -201,7 +245,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
         floatingActionButton: FloatingActionButton(
           tooltip: 'Agregar aportante',
           onPressed: _agregar,
-          child: const Icon(Icons.add),
+          child: const Icono(Iconos.agregar),
         ),
       );
     },

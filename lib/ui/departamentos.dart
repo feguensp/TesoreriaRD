@@ -7,6 +7,7 @@ import '../pdf.dart';
 import 'comunes.dart';
 import 'formularios.dart';
 import 'movimientos.dart';
+import 'iconos.dart';
 
 class PantallaDepartamentos extends StatelessWidget {
   const PantallaDepartamentos({super.key});
@@ -22,7 +23,8 @@ class PantallaDepartamentos extends StatelessWidget {
         actions: [
           SelectorMes(),
           IconButton(
-            icon: const Icon(Icons.picture_as_pdf),
+            tooltip: 'Informe en PDF',
+            icon: const Icono(Iconos.pdf),
             onPressed: () => generarPdf(context, 'Departamentos_${almacen.datos.activo}_$mes.pdf',
                 () => pdfDepartamentos(almacen.datos, mes)),
           ),

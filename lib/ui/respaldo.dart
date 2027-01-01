@@ -9,6 +9,7 @@ import '../gestion.dart';
 import '../modelos.dart';
 import '../respaldo_seguro.dart';
 import 'comunes.dart';
+import 'iconos.dart';
 
 Future<String?> _clave(BuildContext context, {required bool crear}) {
   var clave = '';
@@ -109,7 +110,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
           Text('Último respaldo: ${ultimo == null ? 'nunca' : fechaCorta(ultimo)}'),
           const SizedBox(height: 12),
           FilledButton.icon(
-            icon: const Icon(Icons.backup),
+            icon: const Icono(Iconos.respaldo),
             label: Text(_cifrando ? 'Cifrando…' : 'Crear respaldo'),
             onPressed: _cifrando ? null : () async {
               final clave = await _clave(context, crear:true);
@@ -148,7 +149,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
             },
           ),
           OutlinedButton.icon(
-            icon: const Icon(Icons.restore),
+            icon: const Icono(Iconos.restaurar),
             label: const Text('Restaurar desde un archivo'),
             onPressed: () async {
               await restaurarDeArchivo(context);
@@ -168,7 +169,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
               children: [
                 for (final f in s.data ?? const <File>[])
                   ListTile(
-                    leading: const Icon(Icons.history),
+                    leading: const Icono(Iconos.historial),
                     title: Text(f.uri.pathSegments.last.replaceAll('.json', '')),
                     onTap: () async {
                       final bytes = await f.readAsBytes();
@@ -220,7 +221,7 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
                 children: [
                   for (final c in lista)
                     ListTile(
-                      leading: const Icon(Icons.history),
+                      leading: const Icono(Iconos.historial),
                       title: Text(c.nombre),
                       subtitle: Text(
                           'Ingresos: ${c.datos.libro.ingresos.length}   Egresos: ${c.datos.libro.egresos.length}'),

@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: FormIngreso(original: l.ingresos.last)));
     expect(find.text('Monto'), findsNWidgets(2));
     expect(find.textContaining('Total del sobre'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.delete));
+    await tester.tap(find.byTooltip('Anular sobre completo (2 líneas)'));
     await tester.pumpAndSettle();
     expect(find.text('Anular sobre completo (2 líneas)'), findsOneWidget);
     await tester.tap(find.text('Cancelar'));

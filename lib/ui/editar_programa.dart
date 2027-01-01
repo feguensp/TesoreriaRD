@@ -8,6 +8,7 @@ import '../gestion.dart';
 import '../modelos.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
+import 'iconos.dart';
 
 Future<DateTime?> fechaAgenda(BuildContext context, DateTime valor) => showDatePicker(
   context: context,
@@ -112,12 +113,12 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
       contentPadding: EdgeInsets.zero,
       title: Text(nombre),
       subtitle: Text(actual == null ? 'Sin fecha final' : fechaCorta(actual)),
-      leading: const Icon(Icons.event),
+      leading: const Icono(Iconos.fecha),
       trailing: clave == 'fin' && actual != null
           ? IconButton(
               tooltip: 'Quitar fecha final',
               onPressed: () => setState(() => p[clave] = ''),
-              icon: const Icon(Icons.clear),
+              icon: const Icono(Iconos.quitar),
             )
           : null,
       onTap: () async {
@@ -212,7 +213,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
             if (ingreso)
               CampoAportante(nombre: controles['persona']!, codigo: controles['personaId']!)
             else
-              Campo('Beneficiario', controles['persona']!),
+              CampoBeneficiario(controles['persona']!),
             if (ingreso)
               Campo('Código del aportante (opcional)', controles['personaId']!)
             else
@@ -264,7 +265,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
           if (frecuencia != 'Una vez') fecha('fin', 'Finaliza'),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.schedule),
+            leading: const Icono(Iconos.hora),
             title: const Text('Hora del aviso'),
             trailing: Text(horaAgenda(p['minutos'])),
             onTap: () async {

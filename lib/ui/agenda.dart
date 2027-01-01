@@ -11,6 +11,7 @@ import 'comunes.dart';
 import 'editar_programa.dart';
 import 'gestion_local.dart' show pedir, intentar;
 import 'movimientos.dart';
+import 'iconos.dart';
 
 class ResumenAgenda extends StatelessWidget {
   const ResumenAgenda({super.key});
@@ -25,7 +26,7 @@ class ResumenAgenda extends StatelessWidget {
       leading: Badge.count(
         count: vencidas + hoyTotal,
         isLabelVisible: vencidas + hoyTotal > 0,
-        child: const Icon(Icons.notifications_outlined),
+        child: const Icono(Iconos.avisos),
       ),
       title: Text('Agenda · $hoyTotal hoy · $vencidas vencidas'),
       subtitle: Text(
@@ -35,7 +36,7 @@ class ResumenAgenda extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: const Icon(Icons.chevron_right),
+      trailing: const Icono(Iconos.siguiente),
       onTap: () => abrir(context, const PantallaAgenda()),
     );
   }
@@ -203,7 +204,7 @@ class _Agenda extends State<PantallaAgenda> {
               ])
                 ListTile(
                   title: Text(s),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icono(Iconos.siguiente),
                   onTap: () => Navigator.pop(ctx, s),
                 ),
             ],
@@ -328,7 +329,7 @@ class _Agenda extends State<PantallaAgenda> {
       return [
         SelectorMes(),
         if (avisos.isEmpty) const Text('Sin alertas para el mes seleccionado.'),
-        for (final a in avisos) ListTile(leading: const Icon(Icons.info_outline), title: Text(a)),
+        for (final a in avisos) ListTile(leading: const Icono(Iconos.informacion), title: Text(a)),
       ];
     }
     if (vista == 'Series')
@@ -343,6 +344,7 @@ class _Agenda extends State<PantallaAgenda> {
               '${p['frecuencia']} · ${p['inicio']} · ${d.pausado(p['id']) ? 'Pausada' : 'Activa'}',
             ),
             trailing: PopupMenuButton<String>(
+              icon: const Icono(Iconos.opciones),
               onSelected: (v) {
                 if (v == 'Editar desde hoy') {
                   abrir(context, EditarPrograma(base: p));
@@ -376,7 +378,7 @@ class _Agenda extends State<PantallaAgenda> {
                 ? null
                 : IconButton(
                     tooltip: 'Recuperar soporte',
-                    icon: const Icon(Icons.attach_file),
+                    icon: const Icono(Iconos.adjunto),
                     onPressed: () => ejecutar(() async {
                       final bytes = await almacen.adjunto(r['evidencia']);
                       if (!mounted) return;
@@ -429,12 +431,12 @@ class _Agenda extends State<PantallaAgenda> {
       for (final c in lista)
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          leading: Icon(
+          leading: Icono(
             c.clase == 'Tarea'
-                ? Icons.task_alt
+                ? Iconos.completada
                 : c.clase == 'Ingreso'
-                ? Icons.south_west
-                : Icons.north_east,
+                ? Iconos.ingreso
+                : Iconos.egreso,
             color: c.vence.isBefore(hoy) ? Theme.of(context).colorScheme.error : null,
           ),
           title: Text(c.titulo),
@@ -462,12 +464,12 @@ class _Agenda extends State<PantallaAgenda> {
               IconButton(
                 tooltip: 'Preferencias',
                 onPressed: () => abrir(context, const PreferenciasAgenda()),
-                icon: const Icon(Icons.notifications_outlined),
+                icon: const Icono(Iconos.avisos),
               ),
             if (admin)
               PopupMenuButton<String>(
                 tooltip: 'Nueva actividad',
-                icon: const Icon(Icons.add),
+                icon: const Icono(Iconos.agregar),
                 onSelected: crear,
                 itemBuilder: (_) => [
                   for (final k in ['Tarea', 'Ingreso', 'Egreso', 'Plantilla'])

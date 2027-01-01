@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import 'comunes.dart';
 import 'formularios.dart';
+import 'iconos.dart';
 
 void abrir(BuildContext context, Widget pantalla) {
   Navigator.push(context, MaterialPageRoute<void>(builder: (_) => pantalla));
@@ -232,14 +233,14 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
                       Expanded(
                         child: TextField(
                           decoration: const InputDecoration(
-                              prefixIcon: Icon(Icons.search), hintText: 'Buscar', isDense: true),
+                              prefixIcon: Icono(Iconos.buscar), hintText: 'Buscar', isDense: true),
                           onChanged: (v) => setState(() => texto = v),
                         ),
                       ),
                       const SizedBox(width: 8),
                       TextButton.icon(
                         onPressed: () => _filtrar(control.index),
-                        icon: const Icon(Icons.filter_list),
+                        icon: const Icono(Iconos.filtrar),
                         label: const Text('Filtrar'),
                       ),
                     ],
@@ -259,6 +260,7 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
                           children: [
                             for (final (nombre, quitar) in activos)
                               InputChip(
+                                deleteIcon: const Icono(Iconos.quitar, tamano: 18),
                                 label: Text(nombre),
                                 deleteButtonTooltipMessage: 'Quitar filtro',
                                 onDeleted: () => setState(quitar),
@@ -291,7 +293,7 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
                 ];
                 abrir(context, formularios[control.index]);
               },
-              child: const Icon(Icons.add),
+              child: const Icono(Iconos.agregar),
             ),
           );
         },

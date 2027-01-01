@@ -1,6 +1,5 @@
 // Informes y recibos en PDF.
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
@@ -10,16 +9,41 @@ import 'formato.dart';
 import 'gestion.dart';
 import 'modelos.dart';
 
-/// La fuente incluida solo cubre Latin-1: se reemplaza lo demás.
-String _t(String s) {
-  final limpio = s
-      .replaceAll('—', '-')
-      .replaceAll('–', '-')
-      .replaceAll('’', "'")
-      .replaceAll('“', '"')
-      .replaceAll('”', '"');
-  return String.fromCharCodes(limpio.runes.map((c) => c > 255 ? 63 : c));
+const ceroTabularInter = 1359;
+
+/// Inter con cifras del mismo ancho: el paquete pdf no aplica la función «tnum» de la fuente,
+/// así que se apunta cada cifra a su glifo tabular. Son consecutivos en Inter 4.1.
+class _Inter extends pw.TtfFont {
+  _Inter(super.data);
+
+  @override
+  PdfFont buildFont(PdfDocument pdfDocument) {
+    final fuente = super.buildFont(pdfDocument) as PdfTtfFont;
+    for (var i = 0; i < 10; i++) {
+      fuente.font.charToGlyphIndexMap[0x30 + i] = ceroTabularInter + i;
+    }
+    return fuente;
+  }
 }
+
+ByteData? _regular, _negrita;
+Set<int> _disponibles = const {};
+
+Future<void> _cargarFuentes() async {
+  if (_disponibles.isNotEmpty) return;
+  _regular = await rootBundle.load('assets/fonts/Inter-Regular.ttf');
+  _negrita = await rootBundle.load('assets/fonts/Inter-Bold.ttf');
+  _disponibles = TtfParser(_regular!).charToGlyphIndexMap.keys.toSet();
+}
+
+pw.Document _nuevo() => pw.Document(
+  theme: pw.ThemeData.withFont(base: _Inter(_regular!), bold: _Inter(_negrita!)),
+);
+
+/// Lo que la fuente no tiene, como un emoji, se marca con «?».
+String _t(String s) => String.fromCharCodes(
+  s.runes.map((c) => c == 10 || _disponibles.contains(c) ? c : 63),
+);
 
 pw.Widget _encabezado(Datos d, String titulo, String sub) => pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -73,7 +97,7 @@ pw.Widget _firmas(List<String> nombres) => pw.Padding(
     );
 
 Future<Uint8List> _documento(List<pw.Widget> contenido, {bool horizontal = false}) {
-  final doc = pw.Document();
+  final doc = _nuevo();
   doc.addPage(pw.MultiPage(
     pageFormat: horizontal ? PdfPageFormat.letter.landscape : PdfPageFormat.letter,
     margin: const pw.EdgeInsets.all(32),
@@ -90,7 +114,8 @@ Future<Uint8List> _documento(List<pw.Widget> contenido, {bool horizontal = false
 
 const _firmasInforme = ['Tesorero(a)', 'Anciano', 'Pastor'];
 
-Future<Uint8List> pdfInformeMensual(Datos d, int mes) {
+Future<Uint8List> pdfInformeMensual(Datos d, int mes) async {
+  await _cargarFuentes();
   final l = d.libro;
   final calc = Calculo(l);
   final r = calc.resumen(mes);
@@ -131,7 +156,8 @@ Future<Uint8List> pdfInformeMensual(Datos d, int mes) {
   ]);
 }
 
-Future<Uint8List> pdfRemesa(Datos d, int mes) {
+Future<Uint8List> pdfRemesa(Datos d, int mes) async {
+  await _cargarFuentes();
   final l = d.libro;
   final calc = Calculo(l);
   final r = calc.remesa(mes);
@@ -166,7 +192,8 @@ Future<Uint8List> pdfRemesa(Datos d, int mes) {
   ]);
 }
 
-Future<Uint8List> pdfMovimientos(Datos d, int mes) {
+Future<Uint8List> pdfMovimientos(Datos d, int mes) async {
+  await _cargarFuentes();
   final l = d.libro;
   final calc = Calculo(l);
   bool delMes(DateTime f) => f.year == l.anio && f.month == mes;
@@ -206,7 +233,8 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes) {
   ], horizontal: true);
 }
 
-Future<Uint8List> pdfDepartamentos(Datos d, int mes) {
+Future<Uint8List> pdfDepartamentos(Datos d, int mes) async {
+  await _cargarFuentes();
   final calc = Calculo(d.libro);
   return _documento([
     _encabezado(d, 'Balance por departamento', 'Acumulado a ${periodo(mes, d.libro.anio)}'),
@@ -224,7 +252,8 @@ Future<Uint8List> pdfDepartamentos(Datos d, int mes) {
   ], horizontal: true);
 }
 
-Future<Uint8List> pdfResumenAnual(Datos d) {
+Future<Uint8List> pdfResumenAnual(Datos d) async {
+  await _cargarFuentes();
   final l = d.libro;
   final calc = Calculo(l);
   return _documento([
@@ -255,7 +284,8 @@ Future<Uint8List> pdfResumenAnual(Datos d) {
   ]);
 }
 
-Future<Uint8List> pdfConciliacion(Datos d, String cuentaId, int mes) {
+Future<Uint8List> pdfConciliacion(Datos d, String cuentaId, int mes) async {
+  await _cargarFuentes();
   final l = d.libro;
   final c = Calculo(l).conciliacion(cuentaId, mes);
   String o(int? v) => v == null ? '-' : rd(v);
@@ -279,7 +309,8 @@ Future<Uint8List> pdfConciliacion(Datos d, String cuentaId, int mes) {
   ]);
 }
 
-Future<Uint8List> pdfConteo(Datos d, Conteo c, int sobres) {
+Future<Uint8List> pdfConteo(Datos d, Conteo c, int sobres) async {
+  await _cargarFuentes();
   return _documento([
     _encabezado(d, 'Conteo de diezmos y ofrendas del sábado', fechaCorta(c.fecha)),
     _tabla(['Denominación', 'Cantidad', 'Importe'], [
@@ -300,11 +331,12 @@ Future<Uint8List> pdfConteo(Datos d, Conteo c, int sobres) {
 }
 
 /// Comprobante de aporte (una o varias líneas del mismo sobre).
-Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas) {
+Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas) async {
+  await _cargarFuentes();
   final l = d.libro;
   final primero = lineas.first;
   final total = lineas.fold<int>(0, (a, i) => a + i.monto);
-  final doc = pw.Document();
+  final doc = _nuevo();
   doc.addPage(pw.Page(
     pageFormat: PdfPageFormat.a5,
     margin: const pw.EdgeInsets.all(24),
@@ -332,7 +364,8 @@ Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas) {
   return doc.save();
 }
 
-Future<Uint8List> pdfEstadoIndividual(Datos d, String codigo, int desde, int hasta) {
+Future<Uint8List> pdfEstadoIndividual(Datos d, String codigo, int desde, int hasta) async {
+  await _cargarFuentes();
   final filas = d.estado(codigo, desde, hasta);
   final nombre = d.nombreDeEstado(codigo, filas);
   final total = filas.fold<int>(0, (n, i) => n + i.monto);

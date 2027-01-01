@@ -58,7 +58,7 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: FormConteo(auxiliar: true)));
     expect(find.text('Culto'), findsOneWidget);
     expect(find.text('Sin asignar del día'), findsNothing);
-    expect(find.byIcon(Icons.picture_as_pdf), findsNothing);
+    expect(find.byTooltip('Informe en PDF'), findsNothing);
     expect(find.textContaining('Privado'), findsNothing);
   });
   testWidgets('Revisar destinatario y cancelar sin exportar', (t) async {

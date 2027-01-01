@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../bloqueo.dart';
+import 'iconos.dart';
 
 /// Va por encima de MaterialApp: recibe antes que él los avisos del sistema.
 class GuardiaBloqueo extends StatefulWidget {
@@ -92,7 +93,7 @@ class _PantallaBloqueoState extends State<PantallaBloqueo> {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Icon(Icons.lock_outline, size: 48, color: Theme.of(context).colorScheme.primary),
+                Icono(Iconos.candado, tamano: 48, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
                 Text('Tesorería bloqueada', style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
@@ -103,7 +104,7 @@ class _PantallaBloqueoState extends State<PantallaBloqueo> {
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: bloqueo.abrir,
-                  icon: const Icon(Icons.fingerprint),
+                  icon: const Icono(Iconos.huella),
                   label: const Text('Desbloquear'),
                 ),
               ],

@@ -7,6 +7,7 @@ import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
 import 'importar_banco.dart';
+import 'iconos.dart';
 
 class PantallaConciliacion extends StatefulWidget {
   const PantallaConciliacion({super.key, this.cuentaId = ''});
@@ -84,7 +85,8 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
             actions: [
               SelectorMes(),
               IconButton(
-                icon: const Icon(Icons.picture_as_pdf),
+                tooltip: 'Informe en PDF',
+                icon: const Icono(Iconos.pdf),
                 onPressed: () => generarPdf(context, 'Conciliacion_${l.anio}_$mes.pdf',
                     () => pdfConciliacion(almacen.datos, cuentaId, mes)),
               ),
@@ -103,7 +105,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                   child: const Text('Anotar saldo del estado de cuenta')),
               OutlinedButton.icon(
                   onPressed: () => importarEstadoDeCuenta(context, cuentaId),
-                  icon: const Icon(Icons.upload_file),
+                  icon: const Icono(Iconos.subir),
                   label: const Text('Importar estado de cuenta (CSV)')),
               Rejilla([
                 Dato('Estado de cuenta', o(c.estadoCuenta)),
@@ -140,7 +142,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                       subtitle: Text('Banco: ${fechaCorta(p.fechaBanco!)} · ${rd(p.monto)}'),
                       trailing: IconButton(
                         tooltip: 'Quitar fecha bancaria',
-                        icon: const Icon(Icons.undo),
+                        icon: const Icono(Iconos.deshacer),
                         onPressed: () async {
                           if (await confirmar(context, 'Quitar fecha bancaria', p.descripcion, boton: 'Desmarcar') &&
                               context.mounted) {
