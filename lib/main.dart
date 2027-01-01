@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
+import 'avisos_android.dart';
 import 'ui/ajustes.dart';
 import 'ui/gestion_local.dart';
 import 'ui/departamentos.dart';
@@ -13,6 +14,7 @@ import 'ui/tablero.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const TesoreriaApp());
+  almacen.addListener(avisosAndroid.actualizar);
   almacen.cargar();
 }
 
@@ -44,6 +46,24 @@ class Inicio extends StatefulWidget {
 }
 
 class _InicioState extends State<Inicio> {
+  late final AppLifecycleListener _ciclo;
+  @override
+  void initState() {
+    super.initState();
+    _ciclo = AppLifecycleListener(
+      onResume: () {
+        avisosAndroid.actualizar();
+        if (mounted) setState(() {});
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _ciclo.dispose();
+    super.dispose();
+  }
+
   int _pagina = 0;
 
   @override

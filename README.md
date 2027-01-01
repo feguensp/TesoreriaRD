@@ -111,6 +111,55 @@ Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima d
 
 La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
 
+## Agenda de tesorería
+
+Abra **Agenda** desde el tablero o desde **Más**. El botón **+** permite elegir una plantilla,
+crear una tarea o programar un ingreso o egreso. Las plantillas son sugerencias editables.
+Confirme los plazos con su Asociación y su junta.
+
+### Dos ejemplos
+
+- **Estado de cuenta mensual**. Elija **+ → Plantilla → Descargar estado de cuenta bancario**.
+  Seleccione el banco y la primera fecha límite. Si el estado de enero se descarga el 5 de
+  febrero, use el 5 de febrero. Elija frecuencia mensual, avisos de tres días, un día y el mismo
+  día, y guarde. Al completar la tarea puede adjuntar el PDF. Cree otra serie para cada banco.
+- **Informe trimestral**. Elija **Presentar informe trimestral a la iglesia**. La plantilla propone
+  el último día del trimestre. Para el último sábado del trimestre, seleccione un sábado del mes
+  en que presentará el primer informe, elija **Trimestral** y **Último día de semana elegido**.
+  Confirme la tarea cuando haya presentado el informe.
+
+Toque una fecha pendiente para completarla, posponerla, iniciar el trabajo, editar esa vez
+u omitirla con motivo. Los cambios quedan en **Historial**. **Series** permite pausar, reanudar
+o sustituir la programación desde hoy. Las fechas anteriores conservan su estado.
+Una tarea marcada como obligatoria impide cerrar el mes mientras esté pendiente.
+Los auxiliares de conteo pueden consultar sus tareas asignadas y actualizar su estado.
+Los soportes admiten PDF, JPG o PNG de hasta 3 MB. Evite incluir datos sensibles en títulos y notas.
+
+### Ingresos y egresos programados
+
+Seleccione cuenta, concepto o categoría, departamento, método y frecuencia. El monto puede
+ser fijo, variable, estimado o el promedio de importes confirmados de la serie. Para registrar
+el movimiento toque **Confirmar movimiento**, indique la fecha real en el libro abierto y
+revise el importe. Si ya existe un movimiento del mismo mes, cuenta, concepto e importe,
+puede vincularlo. Para uno nuevo indique el recibo o comprobante. Registre las remesas
+mediante el flujo de remesas habitual.
+
+**Proyección** estima el saldo hasta 7, 30 o 90 días, o al cierre del año del libro. Parte
+del saldo registrado, descuenta lo pendiente por remitir e incorpora los movimientos previstos
+con monto, incluido el impuesto estimado. No incluye atrasos ni importes desconocidos.
+El saldo incluye fondos designados que solo pueden usarse para sus fines.
+**Alertas** recalcula las obligaciones contables del libro. Una alerta se retira al resolverse
+su causa. Las tareas manuales conservan su propio estado.
+
+### Avisos del teléfono
+
+En **Agenda → Preferencias**, active las notificaciones y acepte el permiso de Android.
+Se puede ajustar el sonido, el horario de silencio y los tipos de actividad. Los mensajes
+son genéricos y las horas aproximadas. Los avisos que coinciden se agrupan. La app programa
+hasta 180 horarios en los próximos 370 días y hasta 30 días de insistencia por vencimiento.
+Abra la app con regularidad para renovar esos horarios. Al abrirla, reanudarla o modificar
+los datos se actualiza la programación. Sin permisos, la agenda sigue funcionando en la app.
+
 ## Operación por culto y por mes
 
 Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
@@ -142,7 +191,7 @@ Las funciones se abren en **Más**. Trabajan en el teléfono sin conexión.
    Al cerrar, se conserva el PDF y se protegen los saldos y registros acumulados hasta ese mes.
    Reabra los cierres posteriores primero y documente el motivo de cada reapertura.
 
-Antes de actualizar, guarde un respaldo. El formato local v3 incluye perfiles, historial,
+Antes de actualizar, guarde un respaldo. El formato local v4 incluye agenda, perfiles, historial,
 actas, soportes e informes. Las copias anteriores no incluyen estos datos. Una restauración
 reemplaza el libro completo y recupera también los perfiles que tenía al exportarse.
 

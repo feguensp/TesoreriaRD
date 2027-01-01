@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'contabilidad.dart';
 import 'modelos.dart';
 import 'gestion.dart';
+import 'agenda.dart';
 import 'respaldo_seguro.dart';
 
 /// Una copia interna que se puede leer.
@@ -150,6 +151,41 @@ class Almacen extends ChangeNotifier {
     await _confirmar(datos, copia, usuario, '');
   });
 
+  Future<void> atender(
+    Cita cita,
+    String estado, {
+    String nota = '',
+    DateTime? vence,
+    String? titulo,
+    int? monto,
+    String? archivo,
+    String? evidencia,
+  }) => _encolar(() async {
+    final plan = datos.programas.firstWhere((p) => p['id'] == cita.plan['id']);
+    exigir(
+      autorizado ||
+          rol == 'Conteo' &&
+              plan['clase'] == 'Tarea' &&
+              plan['responsable'] == usuario &&
+              titulo == null &&
+              monto == null,
+      'Actividad no autorizada',
+    );
+    final copia = Datos.fromJson(datos.toJson());
+    copia.avanzar(
+      usuario,
+      cita,
+      estado,
+      nota: nota,
+      vence: vence,
+      titulo: titulo,
+      monto: monto,
+      archivo: archivo,
+      evidencia: evidencia,
+    );
+    await _confirmar(datos, copia, usuario, '');
+  });
+
   Future<void> operar(void Function(Datos, String) accion, {String motivo = ''}) =>
       _encolar(() async {
         exigir(autorizado, 'Solo tesorería puede realizar esta operación');
@@ -160,6 +196,16 @@ class Almacen extends ChangeNotifier {
       });
 
   Future<void> _confirmar(Datos antes, Datos propuesta, String autor, String motivo) async {
+    for (final cierre
+        in propuesta.registros
+            .skip(antes.registros.length)
+            .where((r) => r['tipo'] == 'Cierre' && r['cerrado'] == true)) {
+      final fecha = DateTime.parse("${cierre['periodo']}-01");
+      final pendientes = propuesta
+          .agenda(DateTime(fecha.year, fecha.month + 1, 0))
+          .where((c) => c.vence.year == fecha.year && c.plan['bloquea'] == true);
+      exigir(pendientes.isEmpty, 'Complete las tareas obligatorias antes de cerrar el mes');
+    }
     verificarCambios(antes, propuesta, autor, motivo);
     propuesta.libro.validarReferencias();
     await _escribir(jsonEncode(_envoltura(propuesta)));
@@ -223,7 +269,7 @@ class Almacen extends ChangeNotifier {
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
     'app': 'tesoreria_acd',
-    'version': 3,
+    'version': 4,
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),
   };
@@ -243,14 +289,17 @@ class Almacen extends ChangeNotifier {
     if (j is! Map || j['app'] != 'tesoreria_acd' || j['datos'] is! Map) {
       throw const FormatException('Este archivo no es un respaldo de Tesorería.');
     }
-    if (j['version'] != 1 && j['version'] != 2 && j['version'] != 3) {
+    if (j['version'] != 1 && j['version'] != 2 && j['version'] != 3 && j['version'] != 4) {
       throw const FormatException('El respaldo es de una versión más nueva de la app.');
     }
     final cuerpo = Map<String, dynamic>.from(j['datos'] as Map);
-    if (j['version'] == 3 && cuerpo['registros'] is! List)
+    if ((j['version'] == 3 || j['version'] == 4) && cuerpo['registros'] is! List)
       throw const FormatException('Faltan los expedientes');
     final datos = Datos.fromJson(cuerpo);
     validarGestion(datos);
+    for (final p in datos.programas) {
+      validarPlan(p);
+    }
     for (final libro in datos.libros.values) {
       libro.validarReferencias();
       Calculo(libro).fijarReglas();

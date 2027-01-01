@@ -153,7 +153,7 @@ void main() {
     expect(migrado.monto, 10000);
     expect(migrado.sobreId, isEmpty);
     expect(migrado.regla!.campo, 0.2);
-    expect(jsonDecode(utf8.decode(a.bytesRespaldo()))['version'], 3);
+    expect(jsonDecode(utf8.decode(a.bytesRespaldo()))['version'], 4);
   });
   test('M09 recuperar v2, rechazar clave incorrecta', () async {
     a.datos.iglesia = 'Nombre confidencial';

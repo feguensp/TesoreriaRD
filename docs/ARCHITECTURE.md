@@ -101,3 +101,19 @@ cumplan la misma igualdad.
 | JSON en un archivo | Un usuario, pocos miles de registros, respaldo simple | Guardar se vuelve lento |
 | `.xlsx` propio | Menos dependencias | Se necesitan fórmulas o estilos |
 | Un libro por año | Los porcentajes de un año no alteran otro | — |
+
+## Agenda local
+
+El formato v4 añade registros de programa, cambios de serie, actividad y preferencias.
+Los libros anteriores conservan sus expedientes y abren sin programas. La clave de una ocurrencia
+combina el identificador de serie y la fecha original. Posponerla conserva esa clave.
+El cálculo de la recurrencia parte del día inicial para evitar que febrero desplace los meses siguientes.
+
+La escritura de la confirmación y el movimiento usa una sola operación de Almacen. La proyección
+solo consulta el libro. Los archivos de evidencia se incluyen en la copia cifrada. El archivo interno
+sigue siendo legible para quien tenga acceso directo al almacenamiento de la aplicación.
+
+La configuración de Android se aplica desde `tool/configurar_android.dart` tras generar el proyecto.
+Se requiere Android SDK Platform 37 o posterior. El complemento de notificaciones utiliza alarmas
+inexactas, la zona local del equipo y receptores para reinicios. La agenda es la fuente de las
+fechas y los mensajes del sistema no contienen los datos de la actividad.

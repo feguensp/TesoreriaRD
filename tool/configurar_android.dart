@@ -4,7 +4,8 @@ import 'dart:io';
 
 const marca = '// TESORERIA_FIRMA';
 
-const bloqueKotlin = '''
+const bloqueKotlin =
+    '''
 
 $marca
 val tesoreriaArchivo = rootProject.file("key.properties")
@@ -32,8 +33,10 @@ if (tesoreriaArchivo.exists()) {
 void main() {
   final gradle = File('android/app/build.gradle.kts');
   if (!gradle.existsSync()) {
-    stderr.writeln('No existe ${gradle.path}. Ejecute primero:\n'
-        'flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .');
+    stderr.writeln(
+      'No existe ${gradle.path}. Ejecute primero:\n'
+      'flutter create --platforms=android --org com.tesoreriaacd --project-name tesoreria_acd .',
+    );
     exit(1);
   }
   var texto = gradle.readAsStringSync();
@@ -46,9 +49,11 @@ void main() {
   final manifiesto = File('android/app/src/main/AndroidManifest.xml');
   final m = manifiesto.readAsStringSync();
   manifiesto.writeAsStringSync(
-      m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería ACD"'));
+    m.replaceFirst(RegExp(r'android:label="[^"]*"'), 'android:label="Tesorería ACD"'),
+  );
   stdout.writeln('Nombre de la app configurado.');
   instalarIcono();
+  configurarAvisos(gradle, manifiesto);
 }
 
 void instalarIcono() {
@@ -64,9 +69,57 @@ void instalarIcono() {
     File('images/icono-adaptable-$capa.png').copySync('${capas.path}/ic_launcher_$capa.png');
   }
   final adaptable = Directory('$recursos/mipmap-anydpi-v26')..createSync(recursive: true);
-  File('${adaptable.path}/ic_launcher.xml').writeAsStringSync('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+  File('${adaptable.path}/ic_launcher.xml').writeAsStringSync(
+    '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_fondo" />
     <foreground android:drawable="@drawable/ic_launcher_frente" />
 </adaptive-icon>
-''');
+''',
+  );
+}
+
+// Recursos generados por flutter create. Configuración repetible.
+void configurarAvisos(File gradle, File manifiesto) {
+  var k = gradle.readAsStringSync();
+  if (!k.contains('isCoreLibraryDesugaringEnabled')) {
+    k = k.replaceFirst(
+      'compileOptions {',
+      'compileOptions {\n        isCoreLibraryDesugaringEnabled = true',
+    );
+    k += '''
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+}
+''';
+  }
+  k = k.replaceFirst(
+    'compileSdk = flutter.compileSdkVersion',
+    'compileSdk = maxOf(37, flutter.compileSdkVersion)',
+  );
+  gradle.writeAsStringSync(k);
+  var m = manifiesto.readAsStringSync();
+  if (!m.contains('ScheduledNotificationBootReceiver')) {
+    m = m
+        .replaceFirst(
+          '<application',
+          '''<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <application''',
+        )
+        .replaceFirst(
+          '</application>',
+          '''    <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+    </application>''',
+        );
+    manifiesto.writeAsStringSync(m);
+  }
 }

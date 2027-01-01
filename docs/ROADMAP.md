@@ -88,3 +88,21 @@ Cobertura local en [gestion_test.dart](../test/gestion_test.dart) y
 [gestion_ui_test.dart](../test/gestion_ui_test.dart). La aceptación de campo sigue pendiente.
 
 **Criterio de salida** — La junta puede rastrear un gasto hasta su aprobación y cada aportante recibe únicamente su propio detalle.
+
+## Fase 6 · Agenda y movimientos programados
+
+- [x] N11. Crear tareas únicas y periódicas, con reglas de calendario y excepciones por fecha.
+- [x] N12. Configurar avisos locales de Android, permiso, horario de silencio y reinicio.
+- [x] N13. Ofrecer plantillas editables de tesorería.
+- [x] N14. Detectar pendientes de conciliación, remesa, depósitos, solicitudes, presupuesto, cierre y respaldo.
+- [x] N15. Confirmar egresos programados con comprobante, impuesto y revisión de duplicados.
+- [x] N16. Confirmar ingresos programados o vincular un registro existente.
+- [x] N17. Consultar calendario, atrasos y vistas de día, semana y mes.
+- [x] N18. Proyectar el saldo local sin incluir operaciones previstas en la contabilidad.
+- [x] N19. Conservar asignaciones, evidencias, motivos e historial por fecha en los respaldos.
+- [x] N20. Mostrar un resumen en el tablero y configurar avisos privados.
+- [ ] Probar permisos concedidos y denegados en Android, app cerrada, reinicio, cambio de zona horaria y restauración en otro equipo.
+- [ ] Verificar los plazos reales con tesorería y la junta.
+
+Pruebas locales en [agenda_test.dart](../test/agenda_test.dart). El cierre de fase requiere
+comprobar la entrega en Android y cotejar una operación manual con otra programada sin duplicarlas.

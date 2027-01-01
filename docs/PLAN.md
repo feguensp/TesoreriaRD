@@ -47,3 +47,13 @@ Implementación local en `gestion.dart` y `ui/gestion_local.dart`. Consulte la [
 Usar datos ficticios y saldos iniciales en cero. Registrar RD$1,000 de diezmo en efectivo, RD$500 de ofrenda ordinaria en efectivo y RD$200 por transferencia para construcción. El conteo debe mostrar RD$1,500 físicos y RD$1,700 en total. Depositar el efectivo en dos partes de RD$900 y RD$600. Tras el primer depósito quedan RD$600 en caja.
 
 Con los valores iniciales del código, el campo recibe RD$1,100, mundial RD$100 y radio RD$15. La remesa suma RD$1,215 y quedan RD$485 locales, incluidos RD$200 para construcción. Simular un pago exento de RD$1,000. Deben quedar RD$700 en banco, RD$215 por remitir y RD$485 locales. Restaurar en otro dispositivo y repetir el cotejo. Si el campo confirma otras reglas, crear un segundo caso con sus resultados esperados.
+
+## Agenda y operaciones previstas
+
+Los [criterios N11 a N20](ROADMAP.md#fase-6--agenda-y-movimientos-programados) se prueban con estos recorridos.
+
+1. Descargar el estado de enero, adjuntar el comprobante y completar solo enero. Febrero permanece pendiente.
+2. Programar el informe cada tres meses, posponer una presentación y verificar que se conserva el calendario siguiente.
+3. Confirmar un pago de internet y comprobar que se carga una vez, incluido el impuesto si procede. Vincular el siguiente pago a un egreso manual.
+4. Comparar el saldo real antes y después de programar aportes. Únicamente la confirmación cambia la contabilidad.
+5. Restaurar la agenda, revisar el historial y validar los avisos privados en un teléfono con permiso y sin él.

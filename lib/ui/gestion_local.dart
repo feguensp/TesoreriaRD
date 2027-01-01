@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import '../almacen.dart';
+import '../agenda.dart';
+import 'agenda.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -21,6 +23,8 @@ Future<Valores?> pedir(
   Map<String, Opciones?> campos, {
   String nota = '',
   String boton = 'Guardar',
+  Set<String> opcionales = const {},
+  Valores iniciales = const {},
   Set<String> claves = const {},
   Set<String> importes = const {},
   Opciones? seleccion,
@@ -33,7 +37,7 @@ Future<Valores?> pedir(
     }
   }
   final valores = <String, String>{
-    for (final e in campos.entries) e.key: e.value?.keys.first ?? '',
+    for (final e in campos.entries) e.key: iniciales[e.key] ?? e.value?.keys.first ?? '',
   };
   final form = GlobalKey<FormState>();
   return showDialog<Valores>(
@@ -56,6 +60,7 @@ Future<Valores?> pedir(
                     padding: const EdgeInsets.only(top: 10),
                     child: e.value == null
                         ? TextFormField(
+                            initialValue: valores[e.key],
                             obscureText: claves.contains(e.key),
                             autocorrect: false,
                             enableSuggestions: false,
@@ -65,9 +70,10 @@ Future<Valores?> pedir(
                             decoration: InputDecoration(labelText: e.key),
                             onChanged: (v) =>
                                 valores[e.key] = claves.contains(e.key) ? v : v.trim(),
-                            validator: (v) => v == null || v.trim().isEmpty
+                            validator: (v) =>
+                                !opcionales.contains(e.key) && (v == null || v.trim().isEmpty)
                                 ? 'Campo obligatorio'
-                                : importes.contains(e.key) && (leerMonto(v) ?? -1) < 0
+                                : importes.contains(e.key) && (leerMonto(v ?? '') ?? -1) < 0
                                 ? 'Revise el monto'
                                 : null,
                           )
@@ -168,6 +174,11 @@ class Acceso extends StatelessWidget {
                 },
               ),
           ],
+          if (rol == 'Conteo')
+            ListTile(
+              title: const Text('Mis tareas'),
+              onTap: () => abrir(context, const PantallaAgenda()),
+            ),
           if (rol == 'Conteo')
             FilledButton.icon(
               icon: const Icon(Icons.calculate),
@@ -326,6 +337,7 @@ class _GestionLocalState extends State<GestionLocal> {
               Map.of(r)
                 ..remove('prueba')
                 ..remove('informe')
+                ..remove('evidencia')
                 ..remove('soporte'),
             ),
           ),
@@ -337,6 +349,10 @@ class _GestionLocalState extends State<GestionLocal> {
     final mes = almacen.mes;
     final p = periodoId(d.activo, mes);
     final cerrado = d.cerrado(p);
+    final pendientes = d
+        .agenda(DateTime(d.activo, mes + 1, 0))
+        .where((c) => c.vence.year == d.activo)
+        .toList();
     return [
       SelectorMes(),
       Text(
@@ -351,7 +367,7 @@ class _GestionLocalState extends State<GestionLocal> {
         } else if (await confirmar(
           context,
           'Cerrar $p',
-          'Se conservará una copia del informe mensual.',
+          'Se conservará una copia del informe mensual. Actividades pendientes: ${pendientes.length}.',
           boton: 'Cerrar mes',
         )) {
           final pdf = await pdfInformeMensual(d, mes);

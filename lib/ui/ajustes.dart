@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../agenda.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
+import 'agenda.dart';
 import 'conciliacion.dart';
 import 'conteo.dart';
 import 'movimientos.dart';
@@ -22,6 +24,7 @@ class PantallaAjustes extends StatelessWidget {
       appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icon(Icons.logout),onPressed:almacen.salir)]),
       body: ListView(
         children: [
+          opcion(Icons.event_note,'Agenda',()=>const PantallaAgenda()),
           opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
           opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
           for(final s in Seccion.values) opcion(s.icono,s.titulo,()=>GestionLocal(s)),
@@ -297,6 +300,13 @@ class _FormConfigState extends State<FormConfig> {
 
   bool _enUso(String id) {
     final l = almacen.libro;
+    final planes=almacen.datos.programas.where((p)=>!almacen.datos.pausado(p['id']));
+    if(planes.any((p)=>switch(widget.tipo){
+      Tipo.cuentas=>p['cuenta']==id,
+      Tipo.departamentos=>p['depto']==id,
+      Tipo.conceptos=>p['clase']=='Ingreso'&&p['concepto']==id,
+      Tipo.categorias=>p['clase']=='Egreso'&&p['concepto']==id,
+    }))return true;
     return switch (widget.tipo) {
       Tipo.cuentas => l.cuentaEnUso(id),
       Tipo.departamentos => id == idGastosGenerales ||

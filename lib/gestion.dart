@@ -437,6 +437,7 @@ void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
 
 void validarGestion(Datos datos) {
   const tipos = {
+    'Programa','Actividad','Serie','Avisos',
     'Ajuste',
     'Perfil',
     'Cierre',

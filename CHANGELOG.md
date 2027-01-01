@@ -7,6 +7,11 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- N11–N14. Agenda con fechas únicas o recurrentes, plantillas, alertas contables y avisos locales opcionales de Android.
+- N15–N18. Programación de ingresos y egresos, confirmación o vínculo manual, calendario y proyección de caja.
+- N19–N20. Responsables, notas, soportes, historial, resumen en el tablero y preferencias de notificaciones.
+- Libro v4 con lectura de v1 a v3. La exportación cifrada mantiene su formato externo.
+
 - N01 y N02. Lotes por culto, dos responsables, cuadre por medio de pago y depósitos parciales.
 - N03 y N04. Cotejo de siete días con CSV sin aportantes, aplicación de pagos de remesa y acuses.
 - N05 a N07. Perfiles locales opcionales, bitácora, anulaciones con motivo, cierres y reaperturas con PDF histórico.

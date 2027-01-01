@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../modelos.dart';
 import 'comunes.dart';
+import 'agenda.dart';
 import 'respaldo.dart';
 
 class PantallaTablero extends StatelessWidget {
@@ -55,6 +56,7 @@ class PantallaTablero extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(8),
         children: [
+          const ResumenAgenda(),
           if (respaldoViejo)
             Card(
               color: Colors.amber.shade100,
