@@ -1,6 +1,6 @@
 # Pautas de diseño
 
-La apariencia se elige en **Más → Ajustes**. Los temas claro y oscuro usan Material 3 y los colores de estado de `lib/tema.dart`. Las demás pautas siguen como propuesta.
+La apariencia se elige en **Más → Ajustes**. Los temas claro y oscuro usan Material 3 y los colores de estado de `lib/tema.dart`. También están aplicados la barra de cuadre, el orden del Tablero, el panel de filtros de Registros y el formulario de sobre (D1 a D3). Las demás pautas siguen como propuesta.
 
 ## 1. Para quién y para qué
 
@@ -127,9 +127,9 @@ de pantalla debe confirmarse.
 
 | # | Prioridad | Hallazgo | Dónde | Cambio |
 | --- | --- | --- | --- | --- |
-| D1 | Alta | 14 tarjetas con el mismo peso; no se ve qué importa | `ui/tablero.dart` | Barra de cuadre y resumen; lo demás en "Análisis" |
-| D2 | Alta | Búsqueda y 3 filtros fijos dejan poco espacio; con teclado puede desbordarse | `ui/movimientos.dart` | Filtros en una hoja |
-| D3 | Alta | Salir de un formulario descarta lo escrito sin avisar | `ui/formularios.dart` | `PopScope` con confirmación |
+| D1 | Hecho | 14 tarjetas con el mismo peso; no se ve qué importa | `ui/tablero.dart` | Barra de cuadre y resumen; lo demás en "Análisis" |
+| D2 | Hecho | Búsqueda y 3 filtros fijos dejan poco espacio; con teclado puede desbordarse | `ui/movimientos.dart` | Filtros en una hoja |
+| D3 | Hecho | Salir de un formulario descarta lo escrito sin avisar | `ui/formularios.dart` | `PopScope` con confirmación |
 | D4 | Media | Título y selector de mes compiten; el título puede cortarse | Tablero, Deptos. | Mes en una fila propia |
 | D5 | Media | 9 botones de icono y solo 1 con descripción | `ui/` | `tooltip` en todos |
 | D6 | Media | Listas vacías en blanco | Registros, Conteo | Texto que indique qué hacer |

@@ -76,13 +76,13 @@ void main() {
     expect(t.widget<TextField>(codigo).controller!.text, 'A001');
     expect(find.text('Agregar al directorio'), findsNothing);
     await t.enterText(find.widgetWithText(TextField, '0002'), '1');
-    await t.tap(find.text('Guardar'));
+    await t.tap(find.text('Guardar sobre'));
     await t.pumpAndSettle();
     expect(find.text('Recibo repetido'), findsOneWidget);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
     expect(almacen.libro.ingresos.length, 1);
-    await t.tap(find.text('Guardar'));
+    await t.tap(find.text('Guardar sobre'));
     await t.pumpAndSettle();
     await t.tap(find.text('Guardar de todos modos'));
     await esperarGuardado();
@@ -95,7 +95,7 @@ void main() {
     await t.pumpAndSettle();
     expect(t.widget<TextField>(codigo).controller!.text, isEmpty);
     expect(find.textContaining('A002'), findsOneWidget);
-    await t.tap(find.text('Guardar'));
+    await t.tap(find.text('Guardar sobre'));
     await esperarGuardado();
     expect(almacen.datos.aportante('A002')!.nombre, 'Luis Mota');
     expect(almacen.libro.ingresos.last.personaId, 'A002');

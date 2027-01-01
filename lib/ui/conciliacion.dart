@@ -9,13 +9,14 @@ import 'comunes.dart';
 import 'importar_banco.dart';
 
 class PantallaConciliacion extends StatefulWidget {
-  const PantallaConciliacion({super.key});
+  const PantallaConciliacion({super.key, this.cuentaId = ''});
+  final String cuentaId;
   @override
   State<PantallaConciliacion> createState() => _PantallaConciliacionState();
 }
 
 class _PantallaConciliacionState extends State<PantallaConciliacion> {
-  String cuentaId = '';
+  late String cuentaId = widget.cuentaId;
 
   Future<void> _editarSaldo(Conciliacion c) async {
     final actual = c.estadoCuenta;

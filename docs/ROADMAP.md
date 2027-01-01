@@ -56,7 +56,7 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 - [x] N07. Proteger el cierre mensual y conservar informes al reabrir.
 - [x] Ofrecer bloqueo con huella o PIN y ocultar el contenido en recientes.
 - [ ] Probar el bloqueo en un teléfono con Android 8 o anterior y en otro con Android 13 o posterior.
-- [ ] Decidir sobre allowBackup.
+- [x] Decidir sobre allowBackup: se mantiene la copia automática de Google.
 
 **Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.
 
@@ -69,7 +69,8 @@ Pruebas locales en [mejoras_test.dart](../test/mejoras_test.dart) y
 - [x] Importar el estado de cuenta en CSV y proponer coincidencias.
 - [ ] Probar la importación con un archivo real de cada banco.
 - [ ] Validar códigos y archivos con la Asociación y ensayar en Android.
-- [ ] Aplicar [DESIGN.md](DESIGN.md) en tema.dart, primero D1 a D3 y luego D4 a D9. Probar con letra grande y TalkBack.
+- [x] Aplicar D1 a D3 de [DESIGN.md](DESIGN.md).
+- [ ] Aplicar D4 a D9. Probar con letra grande y TalkBack.
 
 **Criterio de salida** — Registrar un sobre de diezmo y ofrenda en menos de 30 segundos y completar el [ensayo del sábado](PLAN.md#ensayo-de-un-sábado-y-su-cierre) sin diferencias.
 

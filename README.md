@@ -105,7 +105,7 @@ Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima d
 
 1. **Más > Datos de la iglesia**: revise nombre, impuesto (0.20%) y lo pendiente por remitir.
 2. **Más > Cuentas** y **Departamentos**: escriba los saldos iniciales. La suma de las cuentas debe
-   ser igual a lo pendiente por remitir más los saldos de los departamentos (Tablero: CUADRADO).
+   ser igual a lo pendiente por remitir más los saldos de los departamentos (Tablero: Cuadrado).
 3. Registre en **Registros** con el botón `+`.
 4. **Más > Respaldo**: haga un respaldo cada semana y guárdelo fuera de la app.
 

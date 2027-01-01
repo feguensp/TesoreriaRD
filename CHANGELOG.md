@@ -7,6 +7,11 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Los formularios piden confirmación antes de salir con cambios sin guardar.
+- Tablero con la barra de cuadre y los pendientes al inicio. Las tarjetas y los gráficos pasan a **Ver análisis**.
+- Registros con los filtros en un panel. Cada pestaña ofrece solo los que tienen efecto en ella.
+- Nuevo sobre con concepto y monto en una fila, y el total siempre visible, también con el teclado abierto.
+- Menú **Más** agrupado en Operación, Control y Configuración.
 - Directorio de aportantes con sugerencias al escribir el nombre y código automático.
 - Importación del estado de cuenta en CSV, con propuestas de conciliación que se confirman a mano.
 - Aviso al guardar un recibo repetido o una «Ofrenda designada» sin departamento. También salen en Alertas.

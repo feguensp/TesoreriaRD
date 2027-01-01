@@ -21,21 +21,45 @@ class PantallaAjustes extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget opcion(IconData i, String t, Widget Function() p) =>
-        ListTile(leading: Icon(i), title: Text(t), onTap: () => abrir(context, p()));
+    Widget opcion(IconData i, String t, Widget Function() p, [String? nota]) => ListTile(
+        leading: Icon(i), title: Text(t), subtitle: nota == null ? null : Text(nota), onTap: () => abrir(context, p()));
+    Widget seccion(Seccion s) => opcion(s.icono, s.titulo, () => GestionLocal(s));
+    Widget grupo(String titulo) => Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 4),
+          child: Semantics(
+            header: true,
+            child: Text(titulo,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary)),
+          ),
+        );
     return Scaffold(
       appBar: AppBar(title: const Text('Más'),actions:[if(almacen.conPerfiles)IconButton(tooltip:'Cerrar sesión',icon:const Icon(Icons.logout),onPressed:almacen.salir)]),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 16),
         children: [
-          opcion(Icons.settings_outlined, 'Ajustes', () => const PantallaConfiguracion()),
-          opcion(Icons.event_note,'Agenda',()=>const PantallaAgenda()),
-          opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
-          opcion(Icons.contacts_outlined, 'Directorio de aportantes', () => const PantallaAportantes()),
+          grupo('Operación'),
+          opcion(Icons.event_note, 'Agenda', () => const PantallaAgenda()),
           opcion(Icons.calculate, 'Conteo del sábado', () => const PantallaConteos()),
-          for(final s in Seccion.values) opcion(s.icono,s.titulo,()=>GestionLocal(s)),
+          seccion(Seccion.lotes),
+          seccion(Seccion.remesas),
+          seccion(Seccion.solicitudes),
+          opcion(Icons.contacts_outlined, 'Directorio de aportantes', () => const PantallaAportantes()),
+          seccion(Seccion.aportes),
           const Divider(),
+          grupo('Control'),
+          opcion(Icons.account_balance, 'Conciliación bancaria', () => const PantallaConciliacion()),
+          seccion(Seccion.cotejo),
+          seccion(Seccion.presupuesto),
+          seccion(Seccion.cierres),
+          seccion(Seccion.historial),
           opcion(Icons.backup, 'Respaldo y restauración', () => const PantallaRespaldo()),
           const Divider(),
+          grupo('Configuración'),
+          opcion(Icons.settings_outlined, 'Ajustes', () => const PantallaConfiguracion(),
+              'Apariencia, huella o PIN y notificaciones'),
           opcion(Icons.church, 'Datos de la iglesia e impuesto', () => const FormIglesia()),
           opcion(Icons.wallet, 'Cuentas y saldos iniciales', () => const ListaConfig(Tipo.cuentas)),
           opcion(Icons.pie_chart, 'Departamentos y porcentajes',
@@ -43,6 +67,7 @@ class PantallaAjustes extends StatelessWidget {
           opcion(Icons.savings, 'Conceptos de ingreso', () => const ListaConfig(Tipo.conceptos)),
           opcion(Icons.label, 'Categorías de egreso', () => const ListaConfig(Tipo.categorias)),
           opcion(Icons.event, 'Años', () => const PantallaAnios()),
+          seccion(Seccion.perfiles),
         ],
       ),
     );
@@ -55,7 +80,11 @@ class FormIglesia extends StatefulWidget {
   State<FormIglesia> createState() => _FormIglesiaState();
 }
 
-class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez {
+class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSalir {
+  @override
+  List<Object?> get valores =>
+      [for (final c in [iglesia, distrito, asociacion, tesorero, tasa, pendiente]) c.text];
+
   final iglesia = TextEditingController(text: almacen.datos.iglesia);
   final distrito = TextEditingController(text: almacen.datos.distrito);
   final asociacion = TextEditingController(text: almacen.datos.asociacion);
@@ -73,7 +102,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(title: const Text('Datos de la iglesia')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -109,7 +138,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -187,7 +216,14 @@ class FormConfig extends StatefulWidget {
   State<FormConfig> createState() => _FormConfigState();
 }
 
-class _FormConfigState extends State<FormConfig> with GuardarUnaVez {
+class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSalir {
+  @override
+  List<Object?> get valores => [
+        tipoCuenta, metodo, deptoId,
+        for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio])
+          c.text,
+      ];
+
   final nombre = TextEditingController();
   final inicial = TextEditingController(text: '0.00');
   final director = TextEditingController();
@@ -357,7 +393,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez {
   Widget build(BuildContext context) {
     final id = widget.id;
     final t = widget.tipo;
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(
         title: Text(_titulos[t]!),
         actions: [
@@ -417,7 +453,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 

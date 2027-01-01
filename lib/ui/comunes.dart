@@ -1,9 +1,9 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 // ignore: unnecessary_import
 import 'package:cross_file/cross_file.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -24,6 +24,7 @@ void aviso(BuildContext context, String texto) {
 /// Evita que dos toques seguidos registren dos veces y solo cierra el formulario si se guardó.
 mixin GuardarUnaVez<T extends StatefulWidget> on State<T> {
   bool _guardando = false;
+  bool get guardando => _guardando;
 
   Future<void> guardarYCerrar(void Function() accion, {String motivo = ''}) async {
     if (_guardando) return;
@@ -35,6 +36,34 @@ mixin GuardarUnaVez<T extends StatefulWidget> on State<T> {
     } else if (mounted) {
       Navigator.pop(context);
     }
+  }
+}
+
+/// Pide confirmación antes de salir de un formulario con cambios sin guardar.
+mixin AvisaAlSalir<T extends StatefulWidget> on State<T> {
+  List<Object?>? _iniciales;
+
+  /// Todo lo que la persona puede cambiar en el formulario.
+  List<Object?> get valores;
+  bool get guardando;
+
+  /// Envuelve la pantalla. El primer dibujo fija los valores de partida.
+  Widget protegido(Widget pantalla) {
+    _iniciales ??= valores;
+    return PopScope(
+      // Siempre false: aquí se decide. Navigator.pop, al guardar, cierra sin preguntar.
+      canPop: false,
+      onPopInvokedWithResult: (cerrada, _) async {
+        if (cerrada || guardando) return;
+        if (!listEquals(_iniciales, valores) &&
+            !await confirmar(context, '¿Salir sin guardar?', 'Se perderán los cambios de esta pantalla.',
+                boton: 'Salir sin guardar', cancelar: 'Seguir editando')) {
+          return;
+        }
+        if (mounted) Navigator.pop(context);
+      },
+      child: pantalla,
+    );
   }
 }
 
@@ -149,7 +178,7 @@ Future<String?> pedirMotivo(BuildContext context){
 }
 
 Future<bool> confirmar(BuildContext context, String titulo, String texto,
-    {String boton = 'Eliminar'}) async {
+    {String boton = 'Eliminar', String cancelar = 'Cancelar'}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -157,7 +186,7 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
       scrollable: true,
       content: Text(texto),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancelar)),
         FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(boton)),
       ],
     ),

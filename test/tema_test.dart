@@ -50,6 +50,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Más'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Ajustes'), 200);
+    await t.pumpAndSettle();
     await t.tap(find.text('Ajustes'));
     await t.pumpAndSettle();
     Brightness brillo() => Theme.of(t.element(find.byType(PantallaConfiguracion))).brightness;

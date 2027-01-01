@@ -143,6 +143,8 @@ void validarPlan(Ficha p) {
     exigir(p['modo'] == 'Variable' || (p['monto'] ?? 0) > 0, 'Indique un monto positivo');
 }
 
+const alertaRespaldo = 'Respaldo externo pendiente';
+
 extension Agenda on Datos {
   Ficha get preferencias => tipo('Avisos').lastOrNull ?? {};
   Iterable<Ficha> get programas => tipo('Programa');
@@ -263,7 +265,7 @@ extension Agenda on Datos {
     final alertas = <String>[];
     if (libro.ingresos.isNotEmpty || libro.egresos.isNotEmpty) {
       if (ultimoRespaldo == null || hoy.difference(ultimoRespaldo!).inDays >= 7)
-        alertas.add('Respaldo externo pendiente');
+        alertas.add(alertaRespaldo);
     }
     if (calc.pendiente(mes) > 0) alertas.add('Remesa pendiente');
     for (final c in libro.cuentas.where((c) => c.esBanco)) {

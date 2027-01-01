@@ -40,6 +40,7 @@ class _Linea {
   String conceptoId;
   String deptoId;
   final TextEditingController monto;
+  bool designar = false; // se pidió elegir el departamento
 }
 
 /// Un sobre puede tener varios conceptos; cada línea es un ingreso.
@@ -50,7 +51,16 @@ class FormIngreso extends StatefulWidget {
   State<FormIngreso> createState() => _FormIngresoState();
 }
 
-class _FormIngresoState extends State<FormIngreso> {
+class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
+  @override
+  bool get guardando => _guardando;
+  @override
+  List<Object?> get valores => [
+        fecha, fechaBanco, cuentaId, metodo, _alDirectorio,
+        recibo.text, persona.text, aportante.text, nota.text,
+        for (final x in lineas) ...[x.conceptoId, x.deptoId, x.monto.text],
+      ];
+
   late DateTime fecha;
   DateTime? fechaBanco;
   late String cuentaId;
@@ -185,7 +195,8 @@ class _FormIngresoState extends State<FormIngreso> {
   Widget build(BuildContext context) {
     final l = almacen.libro;
     final o = widget.original;
-    return Scaffold(
+    final total = lineas.fold<int>(0, (a, x) => a + (leerMonto(x.monto.text) ?? 0));
+    return protegido(Scaffold(
       appBar: AppBar(
         title: Text(o == null ? 'Nuevo ingreso' : 'Editar sobre'),
         actions: [
@@ -196,83 +207,139 @@ class _FormIngresoState extends State<FormIngreso> {
               (m) => almacen.operar((d,u) => d.libro.ingresos.removeWhere((x) => originales.any((i) => i.id == x.id)), motivo:m), titulo: 'Anular sobre completo (${originales.length} líneas)'),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      // El total va en el cuerpo y no en bottomNavigationBar, que el teclado taparía.
+      body: Column(
         children: [
-          if (o != null && l.ambiguo(o))
-            const Text('Recibo antiguo con líneas coincidentes. Revise el original. Solo se editará o imprimirá esta línea.'),
-          CampoFecha(
-              etiqueta: 'Fecha',
-              valor: fecha,
-              alCambiar: (v) => setState(() => fecha = v ?? fecha)),
-          Campo('Recibo / Sobre No.', recibo),
-          CampoAportante(nombre: aportante, codigo: persona, alCambiar: () => setState(() {})),
-          Campo('Código del aportante (para su estado)', persona, alCambiar: (_) => setState(() {})),
-          if (_puedeAgregar)
-            SwitchListTile(
-              contentPadding: const EdgeInsets.only(bottom: 12),
-              title: const Text('Agregar al directorio'),
-              subtitle: Text(_homonimo == null
-                  ? 'Se le asignará el código ${almacen.datos.siguienteCodigo()}'
-                  : 'Ya existe ${_homonimo!.nombre} (${_homonimo!.codigo}). Elíjalo en la lista o active esto si es otra persona.'),
-              value: _agregar,
-              onChanged: (v) => setState(() => _alDirectorio = v),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (o != null && l.ambiguo(o))
+                  const Text('Recibo antiguo con líneas coincidentes. Revise el original. Solo se editará o imprimirá esta línea.'),
+                CampoFecha(
+                    etiqueta: 'Fecha',
+                    valor: fecha,
+                    alCambiar: (v) => setState(() => fecha = v ?? fecha)),
+                Campo('Recibo / Sobre No.', recibo),
+                CampoAportante(nombre: aportante, codigo: persona, alCambiar: () => setState(() {})),
+                Campo('Código del aportante (para su estado)', persona, alCambiar: (_) => setState(() {})),
+                if (_puedeAgregar)
+                  SwitchListTile(
+                    contentPadding: const EdgeInsets.only(bottom: 12),
+                    title: const Text('Agregar al directorio'),
+                    subtitle: Text(_homonimo == null
+                        ? 'Se le asignará el código ${almacen.datos.siguienteCodigo()}'
+                        : 'Ya existe ${_homonimo!.nombre} (${_homonimo!.codigo}). Elíjalo en la lista o active esto si es otra persona.'),
+                    value: _agregar,
+                    onChanged: (v) => setState(() => _alDirectorio = v),
+                  ),
+                for (var i = 0; i < lineas.length; i++) ...[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: Selector(
+                          etiqueta: 'Concepto',
+                          valor: lineas[i].conceptoId,
+                          opciones: opcionesConceptos(l),
+                          alCambiar: (v) => setState(() => lineas[i].conceptoId = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: Campo('Monto', lineas[i].monto,
+                            numero: true, alCambiar: (_) => setState(() {})),
+                      ),
+                    ],
+                  ),
+                  if (lineas[i].designar ||
+                      lineas[i].deptoId.isNotEmpty ||
+                      l.designadaSinDestino(lineas[i].conceptoId, ''))
+                    Selector(
+                      etiqueta: l.designadaSinDestino(lineas[i].conceptoId, '')
+                          ? 'Departamento designado'
+                          : 'Departamento designado (opcional)',
+                      valor: lineas[i].deptoId,
+                      opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
+                      alCambiar: (v) => setState(() => lineas[i].deptoId = v),
+                    )
+                  else
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => setState(() => lineas[i].designar = true),
+                        child: const Text('Designar a un departamento'),
+                      ),
+                    ),
+                  const Divider(),
+                ],
+                if (o == null)
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
+                      lineas.add(_Linea(segundo, '', ''));
+                    }),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Agregar otro concepto del mismo sobre'),
+                  ),
+                if (lineas.length > 1)
+                  TextButton(
+                    onPressed: () => setState(() => lineas.removeLast().monto.dispose()),
+                    child: const Text('Quitar la última línea'),
+                  ),
+                Selector(
+                    etiqueta: 'Cuenta donde entra',
+                    valor: cuentaId,
+                    opciones: opcionesCuentas(l),
+                    alCambiar: (v) => setState(() => cuentaId = v)),
+                Selector(
+                    etiqueta: 'Método',
+                    valor: metodo,
+                    opciones: opcionesMetodos,
+                    alCambiar: (v) => setState(() => metodo = v)),
+                if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
+                  CampoFecha(
+                      etiqueta: 'Fecha en banco',
+                      valor: fechaBanco,
+                      opcional: true,
+                      alCambiar: (v) => setState(() => fechaBanco = v)),
+                Campo('Observación', nota),
+              ],
             ),
-          for (var i = 0; i < lineas.length; i++) ...[
-            Selector(
-              etiqueta: 'Concepto',
-              valor: lineas[i].conceptoId,
-              opciones: opcionesConceptos(l),
-              alCambiar: (v) => setState(() => lineas[i].conceptoId = v),
+          ),
+          Material(
+            elevation: 3,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('Total del sobre', style: Theme.of(context).textTheme.bodySmall),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(rd(total), style: Theme.of(context).textTheme.titleLarge),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilledButton(onPressed: _guardar, child: const Text('Guardar sobre')),
+                  ],
+                ),
+              ),
             ),
-            Selector(
-              etiqueta: 'Departamento designado (opcional)',
-              valor: lineas[i].deptoId,
-              opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
-              alCambiar: (v) => setState(() => lineas[i].deptoId = v),
-            ),
-            Campo('Monto', lineas[i].monto, numero: true, alCambiar: (_) => setState(() {})),
-            const Divider(),
-          ],
-          if (o == null)
-            TextButton.icon(
-              onPressed: () => setState(() {
-                final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
-                lineas.add(_Linea(segundo, '', ''));
-              }),
-              icon: const Icon(Icons.add),
-              label: const Text('Agregar otro concepto del mismo sobre'),
-            ),
-          if (lineas.length > 1) ...[
-            TextButton(
-              onPressed: () => setState(() => lineas.removeLast().monto.dispose()),
-              child: const Text('Quitar la última línea'),
-            ),
-            Text(
-                'Total del sobre: ${rd(lineas.fold<int>(0, (a, x) => a + (leerMonto(x.monto.text) ?? 0)))}'),
-            const SizedBox(height: 12),
-          ],
-          Selector(
-              etiqueta: 'Cuenta donde entra',
-              valor: cuentaId,
-              opciones: opcionesCuentas(l),
-              alCambiar: (v) => setState(() => cuentaId = v)),
-          Selector(
-              etiqueta: 'Método',
-              valor: metodo,
-              opciones: opcionesMetodos,
-              alCambiar: (v) => setState(() => metodo = v)),
-          if (l.cuentas.any((c) => c.id == cuentaId && c.esBanco))
-            CampoFecha(
-                etiqueta: 'Fecha en banco',
-                valor: fechaBanco,
-                opcional: true,
-                alCambiar: (v) => setState(() => fechaBanco = v)),
-          Campo('Observación', nota),
-          _botonGuardar(_guardar),
+          ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -297,7 +364,13 @@ class FormEgreso extends StatefulWidget {
   State<FormEgreso> createState() => _FormEgresoState();
 }
 
-class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez {
+class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSalir {
+  @override
+  List<Object?> get valores => [
+        fecha, fechaBanco, categoriaId, deptoId, cuentaId, metodo, exento,
+        comprobante.text, beneficiario.text, descripcion.text, monto.text, voto.text, ncf.text,
+      ];
+
   late DateTime fecha;
   DateTime? fechaBanco;
   late String categoriaId;
@@ -378,7 +451,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez {
     final o = widget.original;
     final m = leerMonto(monto.text) ?? 0;
     final imp = Calculo(l).impuestoDe(cuentaId, metodo, m, exento, tasa: o?.cuentaId == cuentaId ? o?.tasaAplicada : null);
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(
         title: Text(o == null ? 'Nuevo egreso' : 'Editar egreso'),
         actions: _accionBorrar(context, o != null,
@@ -436,7 +509,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez {
           _botonGuardar(_guardar),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -447,7 +520,12 @@ class FormTrasladoDepto extends StatefulWidget {
   State<FormTrasladoDepto> createState() => _FormTrasladoDeptoState();
 }
 
-class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVez {
+class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVez, AvisaAlSalir {
+  @override
+  List<Object?> get valores => [
+        fecha, desde, hacia, monto.text, motivo.text, voto.text,
+      ];
+
   late DateTime fecha;
   late String desde;
   late String hacia;
@@ -497,7 +575,7 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
   Widget build(BuildContext context) {
     final l = almacen.libro;
     final o = widget.original;
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(
         title: const Text('Traslado entre departamentos'),
         actions: _accionBorrar(context, o != null,
@@ -526,7 +604,7 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
           _botonGuardar(_guardar),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -537,7 +615,12 @@ class FormTrasladoCuenta extends StatefulWidget {
   State<FormTrasladoCuenta> createState() => _FormTrasladoCuentaState();
 }
 
-class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUnaVez {
+class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUnaVez, AvisaAlSalir {
+  @override
+  List<Object?> get valores => [
+        fecha, fechaBanco, desde, hacia, monto.text, referencia.text, descripcion.text,
+      ];
+
   late DateTime fecha;
   DateTime? fechaBanco;
   late String desde;
@@ -590,7 +673,7 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
   Widget build(BuildContext context) {
     final l = almacen.libro;
     final o = widget.original;
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(
         title: const Text('Traslado entre cuentas'),
         actions: _accionBorrar(context, o != null,
@@ -624,6 +707,6 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
           _botonGuardar(_guardar),
         ],
       ),
-    );
+    ));
   }
 }

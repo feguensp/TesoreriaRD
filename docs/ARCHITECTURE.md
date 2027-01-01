@@ -47,6 +47,9 @@ lib/
 **Regla de dependencias:** `dominio` no importa Flutter ni paquetes. `datos` y `servicios` usan
 `dominio`. Las pantallas usan todo lo anterior, y nada importa pantallas.
 
+Los formularios usan el mixin `AvisaAlSalir`: declaran sus `valores` y envuelven la pantalla con
+`protegido`. Uno nuevo debe hacer lo mismo para avisar antes de descartar cambios.
+
 Hoy las pantallas leen una variable global (`almacen`). En la fase 1 se pasa por constructor, para
 poder probar pantallas con datos falsos. No hace falta un paquete de estado.
 
@@ -102,7 +105,8 @@ cumplan la misma igualdad.
   no se usa el gesto «atrás» predictivo. No cifra los archivos.
 - `MainActivity` oculta el contenido en recientes. La genera `tool/configurar_android.dart`.
 - Android puede copiar los datos de apps a la cuenta de Google (`allowBackup`, activo por
-  defecto). **Decisión pendiente:** dejarlo como segunda copia o desactivarlo.
+  defecto). **Decisión:** se mantiene como segunda copia. Incluye nombres y montos, así que la
+  cuenta de Google del teléfono debe estar protegida.
 
 ## Decisiones
 

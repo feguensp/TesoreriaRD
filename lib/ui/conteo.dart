@@ -77,8 +77,19 @@ class FormConteo extends StatefulWidget {
   State<FormConteo> createState() => _FormConteoState();
 }
 
-class _FormConteoState extends State<FormConteo> {
+class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
   bool _guardando = false;
+  @override
+  bool get guardando => _guardando;
+  @override
+  List<Object?> get valores => [
+    fecha,
+    culto.text,
+    transferencia.text,
+    cheques.text,
+    for (final c in cantidades.values) c.text,
+  ];
+
   late DateTime fecha;
   final cantidades = <int, TextEditingController>{};
   final culto = TextEditingController();
@@ -139,7 +150,7 @@ class _FormConteoState extends State<FormConteo> {
     final c = _leer();
     final sobres = widget.auxiliar ? 0 : totalSobres(fecha);
     final o = widget.original;
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(
         title: const Text('Conteo'),
         actions: [
@@ -229,6 +240,6 @@ class _FormConteoState extends State<FormConteo> {
           ),
         ],
       ),
-    );
+    ));
   }
 }

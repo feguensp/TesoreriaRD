@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import '../agenda.dart';
 import '../almacen.dart';
@@ -25,7 +27,16 @@ class EditarPrograma extends StatefulWidget {
   State<EditarPrograma> createState() => _Editor();
 }
 
-class _Editor extends State<EditarPrograma> {
+class _Editor extends State<EditarPrograma> with AvisaAlSalir {
+  @override
+  bool get guardando => ocupado;
+  @override
+  List<Object?> get valores => [
+    jsonEncode(p),
+    (avisos.toList()..sort()).join(','),
+    for (final c in controles.values) c.text,
+  ];
+
   late final Ficha p;
   late final DateTime hoy;
   final controles = <String, TextEditingController>{};
@@ -161,7 +172,7 @@ class _Editor extends State<EditarPrograma> {
   Widget build(BuildContext context) {
     final frecuencia = p['frecuencia'] as String;
     final mensual = frecuencias[frecuencia]! > 0;
-    return Scaffold(
+    return protegido(Scaffold(
       appBar: AppBar(title: Text(widget.base != null ? 'Editar desde hoy' : 'Nueva actividad')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -303,6 +314,6 @@ class _Editor extends State<EditarPrograma> {
           FilledButton(onPressed: ocupado ? null : guardar, child: const Text('Guardar actividad')),
         ],
       ),
-    );
+    ));
   }
 }

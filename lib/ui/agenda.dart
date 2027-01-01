@@ -42,7 +42,8 @@ class ResumenAgenda extends StatelessWidget {
 }
 
 class PantallaAgenda extends StatefulWidget {
-  const PantallaAgenda({super.key});
+  const PantallaAgenda({super.key, this.vista = 'Próximas'});
+  final String vista;
   @override
   State<PantallaAgenda> createState() => _Agenda();
 }
@@ -50,7 +51,7 @@ class PantallaAgenda extends StatefulWidget {
 class _Agenda extends State<PantallaAgenda> {
   Datos get d => almacen.datos;
   DateTime get hoy => dia(DateTime.now());
-  String vista = 'Próximas';
+  late String vista = widget.vista;
   DateTime elegida = dia(DateTime.now());
   int dias = 30;
   bool ocupado = false;

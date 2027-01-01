@@ -22,6 +22,8 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Más'));
     await t.pumpAndSettle();
+    await t.scrollUntilVisible(find.text('Conciliación bancaria'), 200);
+    await t.pumpAndSettle();
     await t.tap(find.text('Conciliación bancaria'));
     await t.pumpAndSettle();
     expect(find.text('Anotar saldo del estado de cuenta'), findsOneWidget);

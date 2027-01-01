@@ -34,6 +34,72 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
   String concepto = '';
   String categoria = '';
 
+  /// Filtros con efecto en la pestaña. Así no se ofrece uno que no hace nada.
+  Widget _panel(int pestana, VoidCallback refrescar) {
+    final l = almacen.libro;
+    Widget filtro(String etiqueta, String valor, Map<String, String> opciones,
+            ValueChanged<String> cambiar) =>
+        Selector(
+          etiqueta: etiqueta,
+          valor: valor,
+          opciones: {'': 'Todos', ...opciones},
+          alCambiar: (v) {
+            setState(() => cambiar(v));
+            refrescar();
+          },
+        );
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Filtrar registros', style: Theme.of(context).textTheme.titleMedium),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text('Todo el año ${l.anio}'),
+              value: todoElAnio,
+              onChanged: (v) {
+                setState(() => todoElAnio = v);
+                refrescar();
+              },
+            ),
+            const SizedBox(height: 8),
+            if (pestana < 2)
+              filtro('Departamento', depto, opcionesDeptos(l), (v) => depto = v),
+            if (pestana == 0)
+              filtro('Concepto', concepto, opcionesConceptos(l), (v) => concepto = v),
+            if (pestana == 1)
+              filtro('Categoría', categoria, opcionesCategorias(l), (v) => categoria = v),
+            FilledButton(onPressed: () => Navigator.pop(context), child: const Text('Ver registros')),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _filtrar(int pestana) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (_) => StatefulBuilder(
+          builder: (_, refrescar) => _panel(pestana, () => refrescar(() {})),
+        ),
+      );
+
+  /// Filtros activos de la pestaña, cada uno con la acción que lo quita.
+  List<(String, VoidCallback)> _activos(int pestana) {
+    final l = almacen.libro;
+    return [
+      if (todoElAnio) ('Todo el año', () => todoElAnio = false),
+      if (pestana < 2 && depto.isNotEmpty) (l.nombreDepto(depto), () => depto = ''),
+      if (pestana == 0 && concepto.isNotEmpty) (l.nombreConcepto(concepto), () => concepto = ''),
+      if (pestana == 1 && categoria.isNotEmpty)
+        (l.nombreCategoria(categoria), () => categoria = ''),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = almacen.libro;
@@ -88,7 +154,7 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
         ),
     ];
 
-    Widget lista(List<_Fila> filas, {String tipo = '', bool porDepto = false}) {
+    Widget lista(int pestana, List<_Fila> filas, {String tipo = '', bool porDepto = false}) {
       final busqueda = texto.toLowerCase();
       final visibles = filas.where((f) {
         if (f.fecha.year != l.anio) return false;
@@ -107,7 +173,18 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
                 style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
           Expanded(
-            child: ListView.builder(
+            child: visibles.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      busqueda.isNotEmpty || _activos(pestana).any((f) => f.$1 != 'Todo el año')
+                          ? 'Nada coincide con la búsqueda o los filtros.'
+                          : 'Sin registros en ${todoElAnio ? l.anio : periodo(almacen.mes, l.anio)}. '
+                              'Toque + para anotar uno.',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                : ListView.builder(
               padding: const EdgeInsets.only(bottom: 80),
               itemCount: visibles.length,
               itemBuilder: (context, i) {
@@ -125,20 +202,6 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
       );
     }
 
-    Widget filtro(String etiqueta, String valor, Map<String, String> opciones,
-            ValueChanged<String> cambiar) =>
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Selector(
-              etiqueta: etiqueta,
-              valor: valor,
-              opciones: {'': 'Todos', ...opciones},
-              alCambiar: cambiar,
-            ),
-          ),
-        );
-
     return DefaultTabController(
       length: 4,
       child: Builder(
@@ -149,11 +212,6 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
               title: const Text('Registros'),
               actions: [
                 if (!todoElAnio) SelectorMes(),
-                IconButton(
-                  tooltip: 'Todo el año / un mes',
-                  icon: Icon(todoElAnio ? Icons.calendar_month : Icons.calendar_today),
-                  onPressed: () => setState(() => todoElAnio = !todoElAnio),
-                ),
               ],
               bottom: const TabBar(
                 isScrollable: true,
@@ -168,30 +226,56 @@ class _PantallaMovimientosState extends State<PantallaMovimientos> {
             body: Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-                  child: TextField(
-                    decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search), hintText: 'Buscar', isDense: true),
-                    onChanged: (v) => setState(() => texto = v),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.search), hintText: 'Buscar', isDense: true),
+                          onChanged: (v) => setState(() => texto = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: () => _filtrar(control.index),
+                        icon: const Icon(Icons.filter_list),
+                        label: const Text('Filtrar'),
+                      ),
+                    ],
                   ),
                 ),
-                Row(
-                  children: [
-                    filtro('Departamento', depto, opcionesDeptos(l),
-                        (v) => setState(() => depto = v)),
-                    filtro('Concepto', concepto, opcionesConceptos(l),
-                        (v) => setState(() => concepto = v)),
-                    filtro('Categoría', categoria, opcionesCategorias(l),
-                        (v) => setState(() => categoria = v)),
-                  ],
+                ListenableBuilder(
+                  listenable: control,
+                  builder: (context, _) {
+                    final activos = _activos(control.index);
+                    if (activos.isEmpty) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Wrap(
+                          spacing: 8,
+                          children: [
+                            for (final (nombre, quitar) in activos)
+                              InputChip(
+                                label: Text(nombre),
+                                deleteButtonTooltipMessage: 'Quitar filtro',
+                                onDeleted: () => setState(quitar),
+                              ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
                 Expanded(
                   child: TabBarView(
                     children: [
-                      lista(ingresos, tipo: concepto, porDepto: true),
-                      lista(egresos, tipo: categoria, porDepto: true),
-                      lista(deptos),
-                      lista(cuentas),
+                      lista(0, ingresos, tipo: concepto, porDepto: true),
+                      lista(1, egresos, tipo: categoria, porDepto: true),
+                      lista(2, deptos),
+                      lista(3, cuentas),
                     ],
                   ),
                 ),
