@@ -152,6 +152,25 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('Agregar otro concepto va bajo el último concepto y antes de designar', (t) async {
+    await telefono(t, const FormIngreso(), alto: 1400);
+    final agregar = find.text('Agregar otro concepto');
+    final designar = find.text('Designar a un departamento');
+    double y(Finder f) => t.getTopLeft(f).dy;
+    expect(y(agregar), greaterThan(y(find.text('Monto'))));
+    expect(y(agregar), lessThan(y(designar)));
+    await t.tap(agregar);
+    await t.pumpAndSettle();
+    expect(find.text('Monto'), findsNWidgets(2));
+    expect(agregar, findsOneWidget);
+    expect(y(agregar), greaterThan(y(find.text('Monto').last)));
+    await t.tap(designar.last);
+    await t.pumpAndSettle();
+    expect(agregar, findsOneWidget);
+    expect(y(agregar), greaterThan(y(find.text('Departamento designado (opcional)'))));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('Salir con cambios pide confirmación en todos los formularios', (t) async {
     final formularios = <Widget>[
       const FormIngreso(),

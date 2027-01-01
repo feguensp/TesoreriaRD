@@ -106,6 +106,18 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   bool get _agregar =>
       _puedeAgregar && (_alDirectorio ?? (widget.original == null && _homonimo == null));
 
+  static final _aLaIzquierda = TextButton.styleFrom(alignment: Alignment.centerLeft);
+
+  Widget _botonAgregar(Libro l) => TextButton.icon(
+        style: _aLaIzquierda,
+        onPressed: () => setState(() {
+          final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
+          lineas.add(_Linea(segundo, '', ''));
+        }),
+        icon: const Icon(Icons.add),
+        label: const Text('Agregar otro concepto'),
+      );
+
   String _siguienteRecibo(Libro l) {
     var mayor = 0;
     for (final i in l.ingresos) {
@@ -256,7 +268,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                   ),
                   if (lineas[i].designar ||
                       lineas[i].deptoId.isNotEmpty ||
-                      l.designadaSinDestino(lineas[i].conceptoId, ''))
+                      l.designadaSinDestino(lineas[i].conceptoId, '')) ...[
                     Selector(
                       etiqueta: l.designadaSinDestino(lineas[i].conceptoId, '')
                           ? 'Departamento designado'
@@ -264,26 +276,19 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                       valor: lineas[i].deptoId,
                       opciones: {'': 'Según el concepto', ...opcionesDeptos(l)},
                       alCambiar: (v) => setState(() => lineas[i].deptoId = v),
-                    )
-                  else
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        onPressed: () => setState(() => lineas[i].designar = true),
-                        child: const Text('Designar a un departamento'),
-                      ),
                     ),
+                    if (o == null && i == lineas.length - 1) _botonAgregar(l),
+                  ] else ...[
+                    if (o == null && i == lineas.length - 1) _botonAgregar(l),
+                    TextButton.icon(
+                      style: _aLaIzquierda,
+                      onPressed: () => setState(() => lineas[i].designar = true),
+                      icon: const Icon(Icons.groups_outlined),
+                      label: const Text('Designar a un departamento'),
+                    ),
+                  ],
                   const Divider(),
                 ],
-                if (o == null)
-                  TextButton.icon(
-                    onPressed: () => setState(() {
-                      final segundo = l.conceptos.length > 1 ? l.conceptos[1].id : l.conceptos.first.id;
-                      lineas.add(_Linea(segundo, '', ''));
-                    }),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Agregar otro concepto del mismo sobre'),
-                  ),
                 if (lineas.length > 1)
                   TextButton(
                     onPressed: () => setState(() => lineas.removeLast().monto.dispose()),
