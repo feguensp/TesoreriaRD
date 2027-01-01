@@ -1,6 +1,6 @@
 # Plan hacia una app sólida
 
-Cada fase termina cuando se cumple su criterio. No se empieza la siguiente antes.
+El [plan de trabajo](PLAN.md) detalla 10 mejoras (M) y 10 funciones nuevas (N), con fuentes y pruebas de aceptación. Completar el criterio de cada fase antes de avanzar.
 
 ## Errores conocidos
 
@@ -27,37 +27,42 @@ ejecutarse** (`.\dev.ps1 test`).
 
 **Criterio:** el APK firmado instala, las pruebas pasan y la restauración devuelve los mismos saldos.
 
-## Fase 1: estructura y pruebas
+## Fase 1 · Proteger los libros
 
-- [ ] Mover el código a la estructura de [ARCHITECTURE.md](ARCHITECTURE.md), sin cambiar conducta.
-- [ ] Ampliar las pruebas de respaldo y cambio de año.
-- [ ] Pruebas de pantalla para guardar un sobre y un egreso.
-- [ ] Reglas de análisis (`flutter_lints`) y quitar APIs obsoletas (`material_ui`).
-- [ ] Corregir E4, E5 y E6.
+- [ ] M01, M08 y M07. Confirmar escrituras, restaurar sin pérdida y detectar referencias rotas.
+- [ ] M02, M03 y M04. Corregir E5, E6 y E4 respectivamente.
+- [ ] M05, M06 y M10. Validar el reparto con la Asociación, conservar las reglas históricas y revisar el arrastre anual.
+- [ ] Cubrir sobre y egreso con pruebas de pantalla. Ampliar pruebas de respaldo y cambio de año.
+- [ ] Adoptar [la estructura propuesta](ARCHITECTURE.md) por etapas, activar flutter_lints y actualizar las API obsoletas.
 
-**Criterio:** `checks.yml` en verde sin advertencias.
+**Criterio de salida** — checks.yml pasa sin advertencias. Las pruebas reproducen los fallos anteriores y verifican su corrección, incluso al migrar un respaldo v1.
 
-## Fase 2: diseño
+## Fase 2 · Control de acceso y revisión
 
-- [ ] `tema.dart` con color, tipografía y espacios de [DESIGN.md](DESIGN.md).
-- [ ] D1, D2 y D3; después D4 a D9.
-- [ ] Revisar con letra grande del sistema y con TalkBack.
+- [ ] M09 y N05. Proteger respaldos y separar permisos. Revisar allowBackup, bloqueo biométrico y recordatorio de copia externa.
+- [ ] N06 y N07. Registrar anulaciones, cerrar el mes y documentar reaperturas.
 
-**Criterio:** un sobre con diezmo y ofrenda se registra en menos de 30 segundos.
+**Criterio de salida** — El revisor reconstruye una corrección después de restaurar el libro. El auxiliar no puede modificar el cierre ni exportar el padrón de aportantes.
 
-## Fase 3: confianza
+## Fase 3 · Del sábado a la remesa
 
-- [ ] Registro de cambios y anulaciones (en vez de borrar sin rastro).
-- [ ] Cierre de mes que impida editar meses ya informados.
-- [ ] Decidir sobre `allowBackup`, cifrado del respaldo y bloqueo con huella.
-- [ ] Recordatorio de respaldo con destino sugerido.
+- [ ] N01 y N02. Cuadrar cada culto y seguir el efectivo hasta el depósito.
+- [ ] N03 y N04. Cotejar el reporte semanal y controlar pagos parciales y acuses de remesa.
+- [ ] Aplicar [DESIGN.md](DESIGN.md) en tema.dart, primero D1 a D3 y luego D4 a D9. Probar con letra grande y TalkBack.
 
-**Criterio:** la junta puede revisar qué se cambió después de cada informe.
+**Criterio de salida** — Registrar un sobre de diezmo y ofrenda en menos de 30 segundos y completar el [ensayo del sábado](PLAN.md#ensayo-de-un-sábado-y-su-cierre) sin diferencias.
 
-## Fase 4: versión 1.0
+## Fase 4 · Piloto y versión 1.0
 
-- [ ] Llevar la app en paralelo con el Excel durante dos meses y comparar cada cierre.
-- [ ] Guía de usuario con capturas en `images/`.
-- [ ] Etiqueta `v1.0.0` y APK desde `release.yml`.
+- [ ] Trabajar dos meses en paralelo con Excel y cotejar con el reporte que acepte la Asociación.
+- [ ] Comparar caja, bancos, partidas en tránsito, remesas y fondos por departamento. Investigar cada diferencia antes de cerrar.
+- [ ] Publicar la guía con capturas en images/, etiquetar v1.0.0 y generar el APK con release.yml.
 
-**Criterio:** dos cierres seguidos iguales al Excel, al centavo.
+**Criterio de salida** — Dos cierres consecutivos coinciden al centavo y tesorería comprueba la recuperación en otro teléfono.
+
+## Fase 5 · Presupuesto y atención al aportante
+
+- [ ] N08 y N09. Vincular presupuesto, solicitudes, actas y comprobantes.
+- [ ] N10. Generar estados individuales con revisión del destinatario.
+
+**Criterio de salida** — La junta puede rastrear un gasto hasta su aprobación y cada aportante recibe únicamente su propio detalle.
