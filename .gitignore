@@ -4,8 +4,8 @@
 .metadata
 build/
 reference/
-android/
-ios/
+/android/
+/ios/
 *.iml
 .idea/
 *.jks
