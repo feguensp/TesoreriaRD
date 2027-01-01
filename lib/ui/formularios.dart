@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../adjuntos.dart';
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../aportantes.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
@@ -397,7 +398,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
               painter: _Solapa(m.linea),
               child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 40, 16, 6),
-              child: Column(
+              child: Acomodar(child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(o == null ? tr('Llene solo lo que trae el sobre') : tr('Lo que trae el sobre'),
@@ -418,7 +419,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                   else
                     const SizedBox(height: 10),
                 ],
-              ),
+              )),
               ),
             ),
           ),

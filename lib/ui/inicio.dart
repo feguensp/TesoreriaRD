@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../agenda.dart';
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -139,7 +140,7 @@ class PantallaInicio extends StatelessWidget {
           ),
           Padding(
             padding: margen(context, arriba: 0, abajo: 0, pagina: true),
-            child: Columnas(
+            child: Aparecer((mes, d.activo), child: Columnas(
               [
                 Titulo(tr('Por hacer')),
                 if (porHacer.isEmpty)
@@ -183,7 +184,7 @@ class PantallaInicio extends StatelessWidget {
                   ),
                 ]),
               ],
-            ),
+            )),
           ),
         ],
       ),

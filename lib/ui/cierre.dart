@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../agenda.dart';
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -355,7 +356,7 @@ class _Paso extends StatelessWidget {
         ),
       ),
     );
-    return IntrinsicHeight(
+    return Acomodar(child: IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -409,6 +410,6 @@ class _Paso extends StatelessWidget {
           ),
         ],
       ),
-    );
+    ));
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -43,12 +44,15 @@ class PantallaLibro extends StatelessWidget {
         ),
         Expanded(
           // Sin «const»: cada vista se redibuja cuando cambian los datos.
-          child: switch (navegacion.vista) {
-            VistaLibro.movimientos => VistaMovimientos(),
-            VistaLibro.fondos => VistaFondos(),
-            VistaLibro.cuentas => VistaCuentas(),
-            VistaLibro.cultos => VistaCultos(),
-          },
+          child: Aparecer(
+            (navegacion.vista, almacen.mes, almacen.datos.activo),
+            child: switch (navegacion.vista) {
+              VistaLibro.movimientos => VistaMovimientos(),
+              VistaLibro.fondos => VistaFondos(),
+              VistaLibro.cuentas => VistaCuentas(),
+              VistaLibro.cultos => VistaCultos(),
+            },
+          ),
         ),
       ],
     ),

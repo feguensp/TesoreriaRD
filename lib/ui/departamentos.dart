@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -39,11 +40,14 @@ class _Fondo extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             ExcludeSemantics(
-              child: LinearProgressIndicator(
-                value: mal ? 1 : s.usado.clamp(0.0, 1.0).toDouble(),
-                minHeight: 5,
-                borderRadius: BorderRadius.circular(3),
-                color: mal ? colores.error : null,
+              child: Deslizar(
+                mal ? 1 : s.usado.clamp(0.0, 1.0).toDouble(),
+                (v) => LinearProgressIndicator(
+                  value: v,
+                  minHeight: 5,
+                  borderRadius: BorderRadius.circular(3),
+                  color: mal ? colores.error : null,
+                ),
               ),
             ),
             const SizedBox(height: 7),

@@ -45,6 +45,9 @@ class TemaEnMemoria extends PreferenciaTema {
   }
 
   @override
+  Future<void> elegirAnimaciones(bool activas) async => super.elegirAnimaciones(activas).ignore();
+
+  @override
   Future<void> elegirEscala(int nueva) async => super.elegirEscala(nueva).ignore();
 }
 

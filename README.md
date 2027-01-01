@@ -178,6 +178,9 @@ El máximo depende de la pantalla: un teléfono común llega a 110% o 120%.
 En **Letra** puede elegir Archivo, Inter, DM Sans, IBM Plex Sans, Public Sans o Atkinson
 Hyperlegible. Los PDF usan siempre Archivo.
 
+En **Animaciones** puede desactivar las transiciones de toda la app. Si el teléfono tiene quitadas las
+animaciones en sus ajustes de accesibilidad, la app lo respeta aunque la opción esté activa.
+
 ## Tablet
 
 En pantallas anchas la barra de páginas pasa al costado, e Inicio, Informes, Iglesia, Análisis y la

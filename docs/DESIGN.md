@@ -74,6 +74,21 @@ Las medidas son en píxeles lógicos, después de aplicar el tamaño elegido. Es
 - Listas con separadores. Tarjeta solo para un grupo que se lee como unidad.
 - Área táctil mínima de 48 × 48.
 
+## Movimiento
+
+Las animaciones solo muestran qué cambió. Duran 220 ms, no se repiten y no retrasan ningún toque. Use
+las piezas de `lib/animaciones.dart`:
+
+| Pieza | Para qué |
+| --- | --- |
+| `Aparecer(clave, child:)` | Cambiar de página, de vista o de mes |
+| `Acomodar(child:)` | Algo que aparece o desaparece dentro de una tarjeta. `Grupo` ya la incluye |
+| `Deslizar(valor, construir)` | Barras y proporciones |
+| `Caja` | Color o tamaño de una marca de selección |
+
+No necesitan consultar la preferencia: `EnlaceApp` la aplica a toda la app, también a las animaciones
+de Flutter. La pantalla de bloqueo no se anima, para no dejar ver los datos al taparlos.
+
 ## 6. Elemento distintivo: la barra de cuadre
 
 Una barra con corte diagonal dividida en proporción, al inicio de Inicio. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.

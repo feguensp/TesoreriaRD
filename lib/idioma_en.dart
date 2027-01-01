@@ -1217,4 +1217,8 @@ const Map<String, String> ingles = {
   'trasladosDepto': 'department transfers',
   'trasladosCuenta': 'account transfers',
   'conteos': 'counts',
+  'Animaciones': 'Animations',
+  'Animaciones suaves': 'Smooth animations',
+  'Este dispositivo tiene las animaciones desactivadas en sus ajustes.': 'This device has animations turned off in its settings.',
+  'Suaviza los cambios de pantalla y de vista. Desactívelas si prefiere cambios inmediatos.': 'Softens screen and view changes. Turn them off if you prefer instant changes.',
 };

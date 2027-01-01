@@ -10,6 +10,7 @@ en el almacenamiento privado de la app.
 ```
 lib/
   main.dart           Arranque y las cuatro páginas
+  animaciones.dart    Piezas de movimiento y la opción para quitarlas
   tema.dart           Colores, letras y preferencias de apariencia
   logo.dart           Comprueba y recorta el logo de la iglesia
   modelos.dart        Datos y configuración inicial

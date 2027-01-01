@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../animaciones.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import 'agenda.dart';
@@ -49,13 +50,11 @@ class BarraPrincipal extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
-                Container(
-                  width: 18,
-                  height: 3,
-                  decoration: BoxDecoration(
-                    color: activa ? color : Colors.transparent,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
+                Caja(
+                  ancho: activa ? 18 : 0,
+                  alto: 3,
+                  color: activa ? color : color.withValues(alpha: 0),
+                  radio: 2,
                 ),
               ],
             ),

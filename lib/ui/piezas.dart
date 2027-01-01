@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
@@ -70,11 +71,13 @@ class Grupo extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     clipBehavior: Clip.antiAlias,
     margin: const EdgeInsets.only(bottom: 8),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (i, f) in filas.indexed) ...[if (i > 0) const Divider(height: 1), f],
-      ],
+    child: Acomodar(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, f) in filas.indexed) ...[if (i > 0) const Divider(height: 1), f],
+        ],
+      ),
     ),
   );
 }
@@ -235,9 +238,12 @@ class BarraDosColores extends StatelessWidget {
     return ExcludeSemantics(
       child: ClipRRect(
         borderRadius: BorderRadius.circular(radio),
-        child: CustomPaint(
-          size: Size(double.infinity, alto),
-          painter: _PintorBarra(parte.clamp(0.0, 1.0).toDouble(), m.jade, m.oro),
+        child: Deslizar(
+          parte.clamp(0.0, 1.0).toDouble(),
+          (p) => CustomPaint(
+            size: Size(double.infinity, alto),
+            painter: _PintorBarra(p, m.jade, m.oro),
+          ),
         ),
       ),
     );
@@ -432,10 +438,12 @@ class Segmentos<T> extends StatelessWidget {
               child: Semantics(
                 button: true,
                 selected: o.key == valor,
-                child: Material(
-                  color: o.key == valor ? tema.cardTheme.color : Colors.transparent,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
+                child: Caja(
+                  color: o.key == valor ? tema.cardTheme.color! : m.linea,
+                  radio: 10,
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
                     borderRadius: BorderRadius.circular(10),
                     onTap: () => alCambiar(o.key),
                     child: ConstrainedBox(
@@ -455,6 +463,7 @@ class Segmentos<T> extends StatelessWidget {
                         ),
                       ),
                     ),
+                  ),
                   ),
                 ),
               ),

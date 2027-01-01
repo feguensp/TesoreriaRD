@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
+import 'animaciones.dart';
 import 'bloqueo.dart';
 import 'datos_app.dart';
 import 'idioma.dart';
@@ -21,7 +22,7 @@ import 'ui/registrar.dart';
 import 'ui/respaldo.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  EnlaceApp.iniciar();
   registrarLicencias();
   final tema = PreferenciaTema();
   await tema.cargar();
@@ -105,74 +106,81 @@ class _InicioState extends State<Inicio> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([almacen, navegacion]),
-      builder: (context, _) {
-        if (almacen.errorCarga != null) return const PantallaRecuperacion();
-        if (!almacen.listo) {
-          return const Scaffold(body: Center(child: CircularProgressIndicator()));
-        }
-        if (!almacen.autorizado) return const Acceso();
-        final error = almacen.errorGuardado;
-        // Sin "const": así cada pantalla se redibuja cuando cambian los datos.
-        final paginas = <Widget>[
-          PantallaInicio(),
-          PantallaLibro(),
-          PantallaInformes(),
-          PantallaIglesia(),
-        ];
-        final pantalla = MediaQuery.of(context);
-        final ancha = pantalla.size.width >= anchoBarraLateral;
-        final lateral = ancha ? BarraPrincipal.ancho + pantalla.padding.left : 0.0;
-        final contenido = Column(
-          children: [
-            if (error != null)
-              SafeArea(
-                bottom: false,
-                child: Container(
-                  width: double.infinity,
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  padding: const EdgeInsets.all(8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          error,
-                          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: tr('Descartar aviso'),
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                        icon: const Icono(Iconos.quitar),
-                        onPressed: almacen.descartarError,
-                      ),
-                    ],
+      builder: (context, _) => Aparecer(
+        (almacen.errorCarga != null, almacen.listo, almacen.autorizado),
+        child: _contenido(context),
+      ),
+    );
+  }
+
+  Widget _contenido(BuildContext context) {
+    if (almacen.errorCarga != null) return const PantallaRecuperacion();
+    if (!almacen.listo) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    if (!almacen.autorizado) return const Acceso();
+    final error = almacen.errorGuardado;
+    // Sin "const": así cada pantalla se redibuja cuando cambian los datos.
+    final paginas = <Widget>[
+      PantallaInicio(),
+      PantallaLibro(),
+      PantallaInformes(),
+      PantallaIglesia(),
+    ];
+    final pantalla = MediaQuery.of(context);
+    final ancha = pantalla.size.width >= anchoBarraLateral;
+    final lateral = ancha ? BarraPrincipal.ancho + pantalla.padding.left : 0.0;
+    final contenido = Column(
+      children: [
+        if (error != null)
+          SafeArea(
+            bottom: false,
+            child: Container(
+              width: double.infinity,
+              color: Theme.of(context).colorScheme.errorContainer,
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      error,
+                      style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                    ),
                   ),
-                ),
-              ),
-            Expanded(child: paginas[navegacion.pagina]),
-          ],
-        );
-        return Scaffold(
-          body: Row(
-            children: [
-              if (ancha) const BarraPrincipal(lateral: true),
-              // Con clave: al girar la pantalla, la página conserva su estado.
-              Expanded(
-                key: const ValueKey('contenido'),
-                child: MediaQuery(
-                  // Las páginas miden el ancho que les queda.
-                  data: pantalla.copyWith(
-                    size: Size(pantalla.size.width - lateral, pantalla.size.height),
-                    padding: ancha ? pantalla.padding.copyWith(left: 0) : null,
+                  IconButton(
+                    tooltip: tr('Descartar aviso'),
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                    icon: const Icono(Iconos.quitar),
+                    onPressed: almacen.descartarError,
                   ),
-                  child: contenido,
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-          bottomNavigationBar: ancha ? null : const BarraPrincipal(),
-        );
-      },
+        Expanded(
+          child: Aparecer(navegacion.pagina, child: paginas[navegacion.pagina]),
+        ),
+      ],
+    );
+    return Scaffold(
+      body: Row(
+        children: [
+          if (ancha) const BarraPrincipal(lateral: true),
+          // Con clave: al girar la pantalla, la página conserva su estado.
+          Expanded(
+            key: const ValueKey('contenido'),
+            child: MediaQuery(
+              // Las páginas miden el ancho que les queda.
+              data: pantalla.copyWith(
+                size: Size(pantalla.size.width - lateral, pantalla.size.height),
+                padding: ancha ? pantalla.padding.copyWith(left: 0) : null,
+              ),
+              child: contenido,
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: ancha ? null : const BarraPrincipal(),
     );
   }
 }

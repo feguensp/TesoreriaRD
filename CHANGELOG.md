@@ -9,6 +9,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 - Política de privacidad y documento de seguridad.
 - Publicación automática: al subir una versión a `main` se crean la etiqueta y la publicación, con su APK y sus cambios.
+- Animaciones suaves al cambiar de página, vista, mes o tema. Se desactivan en **Iglesia > Aplicación > Animaciones**.
 - `app.json` reúne el nombre, el paquete, la versión y los demás datos de la app.
 - Comprobaciones de traducciones en GitHub: textos en español, saltos de línea, espacios y textos sin traducir.
 - Diseño para tablets de hasta 12 pulgadas: barra lateral, dos columnas y listas centradas.

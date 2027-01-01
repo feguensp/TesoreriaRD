@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'animaciones.dart' as anim;
 import 'idioma.dart';
 import 'ui/iconos.dart';
 
@@ -61,6 +62,7 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
     _fuente = fuentes.contains(fuente) ? fuente : fuentes.first;
     final escala = int.tryParse(await _leer('escala'));
     _escala = escalas.contains(escala) ? escala! : 100;
+    anim.animaciones = await _leer('animaciones') != 'no';
     final nombre = await _leer('tema');
     final elegido = await _leer('idioma');
     idioma = Idioma.values.where((i) => i.name == elegido).firstOrNull ?? Idioma.es;
@@ -89,6 +91,14 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
     _escala = nueva;
     notifyListeners();
     return _escribir('escala', '$nueva');
+  }
+
+  bool get animaciones => anim.animaciones;
+
+  Future<void> elegirAnimaciones(bool activas) {
+    anim.animaciones = activas;
+    notifyListeners();
+    return _escribir('animaciones', activas ? 'si' : 'no');
   }
 
   Future<void> elegirFuente(String nombre) {
@@ -144,7 +154,22 @@ class Marca extends ThemeExtension<Marca> {
   @override
   Marca copyWith() => this;
   @override
-  Marca lerp(Marca? otra, double t) => t < 0.5 || otra == null ? this : otra;
+  Marca lerp(Marca? otra, double t) {
+    if (otra == null) return this;
+    Color c(Color a, Color b) => Color.lerp(a, b, t)!;
+    return Marca(
+      azul: c(azul, otra.azul),
+      jade: c(jade, otra.jade),
+      oro: c(oro, otra.oro),
+      suave: c(suave, otra.suave),
+      linea: c(linea, otra.linea),
+      borde: c(borde, otra.borde),
+      iglesia: c(iglesia, otra.iglesia),
+      campo: c(campo, otra.campo),
+      gasto: c(gasto, otra.gasto),
+      cifras: t < 0.5 ? cifras : otra.cifras,
+    );
+  }
 }
 
 const _clara = Marca(

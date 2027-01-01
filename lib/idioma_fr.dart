@@ -1218,4 +1218,8 @@ const Map<String, String> frances = {
   'trasladosDepto': 'transferts entre départements',
   'trasladosCuenta': 'transferts entre comptes',
   'conteos': 'comptages',
+  'Animaciones': 'Animations',
+  'Animaciones suaves': 'Animations douces',
+  'Este dispositivo tiene las animaciones desactivadas en sus ajustes.': 'Les animations sont désactivées dans les réglages de cet appareil.',
+  'Suaviza los cambios de pantalla y de vista. Desactívelas si prefiere cambios inmediatos.': 'Adoucit les changements d’écran et de vue. Désactivez-les si vous préférez des changements immédiats.',
 };

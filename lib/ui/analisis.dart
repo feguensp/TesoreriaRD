@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../animaciones.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../idioma.dart';
@@ -93,25 +94,28 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
               ),
             ),
             Expanded(
-              child: ListView(
-                key: ValueKey(_vista),
-                padding: margen(context, pagina: true),
-                children: vacio
-                    ? [
-                        Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Text(
-                            tr(
-                              'Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.',
+              child: Aparecer(
+                (_vista, d.activo),
+                child: ListView(
+                  key: ValueKey(_vista),
+                  padding: margen(context, pagina: true),
+                  children: vacio
+                      ? [
+                          Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Text(
+                              tr(
+                                'Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.',
+                              ),
                             ),
                           ),
-                        ),
-                      ]
-                    : switch (_vista) {
-                        _Vista.resumen => [Columnas.repartir(context, _resumen(calc, hasta, mes))],
-                        _Vista.ingresos => [Columnas.repartir(context, _ingresos(l, calc, hasta))],
-                        _Vista.gastos => [Columnas.repartir(context, _gastos(l, calc, hasta))],
-                      },
+                        ]
+                      : switch (_vista) {
+                          _Vista.resumen => [Columnas.repartir(context, _resumen(calc, hasta, mes))],
+                          _Vista.ingresos => [Columnas.repartir(context, _ingresos(l, calc, hasta))],
+                          _Vista.gastos => [Columnas.repartir(context, _gastos(l, calc, hasta))],
+                        },
+                ),
               ),
             ),
           ],

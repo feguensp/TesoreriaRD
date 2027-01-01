@@ -146,6 +146,27 @@ class PantallaConfiguracion extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
             child: Text(tr('Los informes en PDF usan siempre Archivo.')),
           ),
+          Titulo(tr('Animaciones')),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: SwitchListTile(
+              title: Text(tr('Animaciones suaves')),
+              subtitle: Text(
+                // Android manda: con sus animaciones quitadas, la app tampoco las muestra.
+                MediaQuery.disableAnimationsOf(context)
+                    ? tr('Este dispositivo tiene las animaciones desactivadas en sus ajustes.')
+                    : tr('Suaviza los cambios de pantalla y de vista. Desactívelas si prefiere cambios inmediatos.'),
+              ),
+              value: tema.animaciones,
+              onChanged: (v) async {
+                try {
+                  await tema.elegirAnimaciones(v);
+                } catch (_) {
+                  if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
+                }
+              },
+            ),
+          ),
           if (almacen.listo && almacen.autorizado) ...[
             Titulo(tr('Seguridad')),
             Card(
