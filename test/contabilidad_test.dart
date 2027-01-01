@@ -3,10 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/excel.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/pdf.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/excel.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/pdf.dart';
 
 /// Carga los movimientos de ejemplo del libro de Excel (enero a marzo de 2027).
 Datos ejemplo() {

@@ -2,15 +2,15 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/idioma.dart';
-import 'package:tesoreria_acd/main.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/adaptable.dart';
-import 'package:tesoreria_acd/ui/comunes.dart';
-import 'package:tesoreria_acd/ui/configuracion.dart';
-import 'package:tesoreria_acd/ui/movimientos.dart';
-import 'package:tesoreria_acd/ui/navegacion.dart';
-import 'package:tesoreria_acd/ui/registrar.dart';
+import 'package:tesoreria_rd/idioma.dart';
+import 'package:tesoreria_rd/main.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/adaptable.dart';
+import 'package:tesoreria_rd/ui/comunes.dart';
+import 'package:tesoreria_rd/ui/configuracion.dart';
+import 'package:tesoreria_rd/ui/movimientos.dart';
+import 'package:tesoreria_rd/ui/navegacion.dart';
+import 'package:tesoreria_rd/ui/registrar.dart';
 
 import 'ayuda.dart';
 

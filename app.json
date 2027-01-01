@@ -1,7 +1,7 @@
 {
-  "nombre": "Tesorería ACD",
-  "descripcion": "Tesorería ACD (ingresos, egresos, departamentos, conciliación e informes).",
-  "paquete": "com.tesoreriaacd.tesoreria_acd",
+  "nombre": "Tesorería RD",
+  "descripcion": "Tesorería RD (ingresos, egresos, departamentos, conciliación e informes).",
+  "paquete": "com.tesoreriard.tesoreria_rd",
   "version": "1.0.0",
   "compilacion": 1,
   "desarrollador": "Feguens Poitevien",

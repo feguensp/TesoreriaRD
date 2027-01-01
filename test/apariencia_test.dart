@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdf/pdf.dart';
-import 'package:tesoreria_acd/pdf.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/iconos.dart';
+import 'package:tesoreria_rd/pdf.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/iconos.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

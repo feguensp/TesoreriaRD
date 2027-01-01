@@ -354,7 +354,7 @@ class Almacen extends ChangeNotifier {
   }
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
-    'app': 'tesoreria_acd',
+    'app': 'tesoreria_acd', // Marca del formato, no el nombre: cambiarla invalida los respaldos.
     'version': 6, // 6: logo de la iglesia y soportes de gastos
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),

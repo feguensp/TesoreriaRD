@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/gestion.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/ui/comunes.dart';
-import 'package:tesoreria_acd/ui/formularios.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/gestion.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/comunes.dart';
+import 'package:tesoreria_rd/ui/formularios.dart';
 
 import 'ayuda.dart';
 

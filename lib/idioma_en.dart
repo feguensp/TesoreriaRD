@@ -821,6 +821,8 @@ const Map<String, String> ingles = {
   'Auditor local, entra a consultar': 'Local auditor, signs in to review',
   'Auditor externo, analiza los informes': 'External auditor, analyzes the reports',
   'Su iglesia': 'Your church',
+  'Completar los datos de la iglesia': 'Complete the church details',
+  'Salen en los informes y recibos': 'They appear on reports and receipts',
   'Editar': 'Edit',
   'Distrito': 'District',
   'Zona': 'Zone',

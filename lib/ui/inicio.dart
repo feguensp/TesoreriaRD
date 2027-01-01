@@ -16,6 +16,7 @@ import 'comunes.dart';
 import 'conciliacion.dart';
 import 'formularios.dart';
 import 'iconos.dart';
+import 'iglesia.dart';
 import 'navegacion.dart';
 import 'respaldo.dart';
 
@@ -48,6 +49,13 @@ class PantallaInicio extends StatelessWidget {
     }) => Renglon(texto, icono: icono, nota: nota, color: color, alTocar: alTocar);
 
     final porHacer = [
+      if (d.iglesia.trim().isEmpty)
+        pendiente(
+          Iconos.iglesia,
+          tr('Completar los datos de la iglesia'),
+          () => abrir(context, const FormIglesia()),
+          nota: tr('Salen en los informes y recibos'),
+        ),
       for (final lote in d.delAnio('Lote'))
         for (final caja in (lote['cajas'] as Map).keys)
           if (d.porDepositar(lote, caja) > 0)
@@ -122,7 +130,7 @@ class PantallaInicio extends StatelessWidget {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            d.iglesia,
+                            d.iglesia.trim().isEmpty ? tr('Su iglesia') : d.iglesia,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: textos.titleMedium?.copyWith(color: Colors.white),

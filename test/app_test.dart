@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/datos_app.dart';
+import 'package:tesoreria_rd/datos_app.dart';
 
 import '../tool/app.dart';
 
@@ -31,13 +31,13 @@ void main() {
 
   test('El paquete de Android no cambia: con otro no se actualiza la app instalada', () {
     final d = DatosApp.leer();
-    expect(d.paquete, 'com.tesoreriaacd.tesoreria_acd');
-    expect([d.organizacion, d.proyecto], ['com.tesoreriaacd', 'tesoreria_acd']);
+    expect(d.paquete, 'com.tesoreriard.tesoreria_rd');
+    expect([d.organizacion, d.proyecto], ['com.tesoreriard', 'tesoreria_rd']);
   });
 
   test('El APK lleva la versión de la etiqueta', () {
     final d = DatosApp.leer();
-    expect(d.archivo, 'tesoreria-acd-${d.etiqueta}');
+    expect(d.archivo, 'tesoreria-rd-${d.etiqueta}');
   });
 
   test('Las notas son solo las de la versión', () {

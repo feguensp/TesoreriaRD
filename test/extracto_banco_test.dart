@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/extracto_banco.dart';
-import 'package:tesoreria_acd/modelos.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/extracto_banco.dart';
+import 'package:tesoreria_rd/modelos.dart';
 
 void main() {
   Extraccion leer(String csv) {

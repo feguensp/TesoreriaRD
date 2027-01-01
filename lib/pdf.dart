@@ -142,7 +142,8 @@ pw.Widget _membrete(Datos d, pw.ImageProvider? logo, {double k = 1}) => pw.Conta
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
             _texto(tr(nombreOficial), tamano: 12 * k, fuerte: true),
-            _texto(d.iglesia, tamano: 20 * k, fuerte: true, color: _azul),
+            if (d.iglesia.trim().isNotEmpty)
+              _texto(d.iglesia, tamano: 20 * k, fuerte: true, color: _azul),
             pw.SizedBox(height: 2),
             if (d.ubicacion.isNotEmpty) _texto(d.ubicacion, tamano: k < 1 ? 9 : 10),
             if (d.contacto.isNotEmpty) _texto(d.contacto, tamano: k < 1 ? 9 : 10),
@@ -169,7 +170,13 @@ pw.Widget _corto(Datos d, pw.ImageProvider? logo, String titulo) => pw.Container
           margin: const pw.EdgeInsets.only(right: 9),
           child: pw.Image(logo, fit: pw.BoxFit.cover),
         ),
-      pw.Expanded(child: _texto(d.iglesia, tamano: 10.5, fuerte: true)),
+      pw.Expanded(
+        child: _texto(
+          d.iglesia.trim().isEmpty ? tr(nombreOficial) : d.iglesia,
+          tamano: 10.5,
+          fuerte: true,
+        ),
+      ),
       pw.SizedBox(width: 12),
       _texto(titulo, tamano: 9.5),
     ],

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/gestion.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/ui/conteo.dart';
-import 'package:tesoreria_acd/ui/cultos.dart';
-import 'package:tesoreria_acd/ui/gestion_local.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/gestion.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/conteo.dart';
+import 'package:tesoreria_rd/ui/cultos.dart';
+import 'package:tesoreria_rd/ui/gestion_local.dart';
 
 void main() {
   setUp(() {

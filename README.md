@@ -1,6 +1,6 @@
 <p align="center"><img src="images/icono.png" alt="Icono: una T cuyo travesaño es la barra de cuadre" width="128"></p>
 
-# Tesorería ACD (Android)
+# Tesorería RD (Android)
 
 App local (sin internet) con las reglas del libro de Excel: ingresos por sobre, egresos con
 impuesto bancario, departamentos por porcentaje o partida, traslados, conciliación, remesas,
@@ -110,7 +110,7 @@ El flujo que genera un APK de prueba es `.github\workflows\build.yml`.
 
 3. En GitHub: *Settings > Secrets and variables > Actions > New repository secret*. Cree:
    `KEYSTORE_BASE64` (lo copiado), `KEYSTORE_PASSWORD` y `KEY_ALIAS` (`tesoreria`).
-4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-acd-v1.0.0`
+4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-rd-v1.0.0`
    (termina en la versión de `app.json`).
 
 Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima del otro.

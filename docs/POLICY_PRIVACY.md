@@ -1,8 +1,8 @@
-# Política de privacidad de Tesorería ACD
+# Política de privacidad de Tesorería RD
 
 Última actualización: 1 de enero de 2027
 
-Tesorería ACD es una app de Android para llevar la tesorería de una iglesia local. Esta política explica qué
+Tesorería RD es una app de Android para llevar la tesorería de una iglesia local. Esta política explica qué
 datos guarda, dónde están y quién puede verlos.
 
 ## En resumen

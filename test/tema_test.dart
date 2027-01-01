@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/main.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/configuracion.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/main.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/configuracion.dart';
 
 class TemaEnMemoria extends PreferenciaTema {
   @override

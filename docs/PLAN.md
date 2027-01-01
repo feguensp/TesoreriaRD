@@ -1,4 +1,4 @@
-# Plan de trabajo de Tesorería ACD
+# Plan de trabajo de Tesorería RD
 
 Revisión estática del código en `9c15e5c`. El [roadmap](ROADMAP.md) ordena las entregas. Cada fila define una prueba de aceptación. El roadmap distingue la cobertura local de la verificación pendiente en campo. Las rutas parten de `lib/`.
 

@@ -44,11 +44,11 @@ class DatosApp {
 
   String get etiqueta => 'v$version';
 
-  /// "com.tesoreriaacd" y "tesoreria_acd": lo que pide "flutter create".
+  /// "com.tesoreriard" y "tesoreria_rd": lo que pide "flutter create".
   String get organizacion => paquete.substring(0, paquete.lastIndexOf('.'));
   String get proyecto => paquete.substring(paquete.lastIndexOf('.') + 1);
 
-  /// Nombre del APK, sin la extensión: tesoreria-acd-v1.2.0.
+  /// Nombre del APK, sin la extensión: tesoreria-rd-v1.2.0.
   String get archivo => '${proyecto.replaceAll('_', '-')}-$etiqueta';
 
   static String _texto(Map<String, dynamic> j, String campo) {

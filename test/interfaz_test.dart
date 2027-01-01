@@ -2,19 +2,19 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/formato.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/ajustes.dart';
-import 'package:tesoreria_acd/ui/conteo.dart';
-import 'package:tesoreria_acd/ui/editar_programa.dart';
-import 'package:tesoreria_acd/ui/formularios.dart';
-import 'package:tesoreria_acd/ui/gestion_local.dart';
-import 'package:tesoreria_acd/ui/movimientos.dart';
-import 'package:tesoreria_acd/ui/iglesia.dart';
-import 'package:tesoreria_acd/ui/inicio.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/formato.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/ajustes.dart';
+import 'package:tesoreria_rd/ui/conteo.dart';
+import 'package:tesoreria_rd/ui/editar_programa.dart';
+import 'package:tesoreria_rd/ui/formularios.dart';
+import 'package:tesoreria_rd/ui/gestion_local.dart';
+import 'package:tesoreria_rd/ui/movimientos.dart';
+import 'package:tesoreria_rd/ui/iglesia.dart';
+import 'package:tesoreria_rd/ui/inicio.dart';
 
 import 'ayuda.dart';
 
@@ -64,6 +64,20 @@ void main() {
     );
     await t.pumpAndSettle();
   }
+
+  testWidgets('Sin nombre de iglesia, Inicio lleva a completar los datos', (t) async {
+    await telefono(t, const Scaffold(body: PantallaInicio()));
+    expect(find.text('Su iglesia'), findsOneWidget);
+    await t.tap(find.text('Completar los datos de la iglesia'));
+    await t.pumpAndSettle();
+    expect(find.byType(FormIglesia), findsOneWidget);
+
+    almacen.datos.iglesia = 'Iglesia de Ejemplo';
+    await t.pumpWidget(const SizedBox());
+    await telefono(t, const Scaffold(body: PantallaInicio()));
+    expect(find.text('Iglesia de Ejemplo'), findsOneWidget);
+    expect(find.text('Completar los datos de la iglesia'), findsNothing);
+  });
 
   testWidgets('Inicio empieza por el cuadre y lo que falta por hacer; el análisis va aparte', (t) async {
     await telefono(t, const Scaffold(body: PantallaInicio()));

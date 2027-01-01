@@ -74,7 +74,7 @@ idioma del momento.
 
 ## Qué no se traduce
 
-- «Tesorería ACD», «Radio Amanecer» y los nombres de los bancos.
+- «Tesorería RD», «Radio Amanecer» y los nombres de los bancos.
 - Los nombres, notas y descripciones que escribe la persona.
 - Los nombres de los archivos que genera la app, como `Informe_…pdf` y `Respaldo_…json`.
 - Los montos: `RD$ 1,250.50` se escribe igual en todos los idiomas.

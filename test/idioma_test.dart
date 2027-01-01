@@ -3,22 +3,22 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/agenda.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/extracto_banco.dart';
-import 'package:tesoreria_acd/formato.dart';
-import 'package:tesoreria_acd/idioma.dart';
-import 'package:tesoreria_acd/idioma_en.dart';
-import 'package:tesoreria_acd/idioma_fr.dart';
-import 'package:tesoreria_acd/main.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/pdf.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/ajustes.dart';
-import 'package:tesoreria_acd/ui/configuracion.dart';
-import 'package:tesoreria_acd/ui/gestion_local.dart';
-import 'package:tesoreria_acd/ui/inicio.dart';
-import 'package:tesoreria_acd/ui/navegacion.dart';
+import 'package:tesoreria_rd/agenda.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/extracto_banco.dart';
+import 'package:tesoreria_rd/formato.dart';
+import 'package:tesoreria_rd/idioma.dart';
+import 'package:tesoreria_rd/idioma_en.dart';
+import 'package:tesoreria_rd/idioma_fr.dart';
+import 'package:tesoreria_rd/main.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/pdf.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/ajustes.dart';
+import 'package:tesoreria_rd/ui/configuracion.dart';
+import 'package:tesoreria_rd/ui/gestion_local.dart';
+import 'package:tesoreria_rd/ui/inicio.dart';
+import 'package:tesoreria_rd/ui/navegacion.dart';
 
 import 'ayuda.dart';
 
@@ -74,7 +74,7 @@ final _espanol = {
 };
 
 /// Nombres propios: los bancos, la emisora, el idioma y la app.
-final _propios = RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería( ACD)?');
+final _propios = RegExp('Banco (Reservas|Popular)|Radio Amanecer|Español|Tesorería( RD)?');
 
 void main() {
   setUp(() => idioma = Idioma.es);

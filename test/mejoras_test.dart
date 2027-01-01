@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/respaldo_seguro.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/respaldo_seguro.dart';
 
 void main() {
   late Directory dir;

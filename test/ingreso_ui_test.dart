@@ -3,10 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/aportantes.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/ui/formularios.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/aportantes.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/formularios.dart';
 
 import 'ayuda.dart';
 

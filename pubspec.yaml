@@ -1,5 +1,5 @@
-name: tesoreria_acd
-description: "Tesorería ACD (ingresos, egresos, departamentos, conciliación e informes)."
+name: tesoreria_rd
+description: "Tesorería RD (ingresos, egresos, departamentos, conciliación e informes)."
 publish_to: none
 version: 1.0.0+1
 

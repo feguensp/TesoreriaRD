@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/adjuntos.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/modelos.dart';
+import 'package:tesoreria_rd/adjuntos.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/modelos.dart';
 
 void main() {
   late Directory dir;
@@ -31,8 +31,20 @@ void main() {
     }
   });
 
+  test('La app empieza sin datos de ninguna iglesia', () {
+    final j = Datos.inicial().toJson();
+    for (final campo in [
+      'iglesia', 'distrito', 'zona', 'asociacion', 'direccion', 'telefono', 'logo', //
+      'tesorero', 'anciano', 'mayordomia', 'diacono', 'auditorLocal', 'auditorExterno',
+    ]) {
+      expect(j[campo], '', reason: campo);
+    }
+  });
+
   test('El membrete omite lo que falta, sin comas ni barras sueltas', () {
-    final d = Datos.inicial()..distrito = 'Haina I';
+    final d = Datos.inicial()
+      ..distrito = 'Haina I'
+      ..asociacion = 'Asociación Central Dominicana';
     expect(d.ubicacion, 'Distrito Haina I, Asociación Central Dominicana');
     expect(d.contacto, isEmpty);
     d

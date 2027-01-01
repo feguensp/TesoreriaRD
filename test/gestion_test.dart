@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/gestion.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/pdf.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/gestion.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/pdf.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

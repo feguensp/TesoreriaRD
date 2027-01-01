@@ -514,7 +514,10 @@ class _GestionLocalState extends State<GestionLocal> {
       final total = filas.fold<int>(0, (n, i) => n + i.monto);
       final nombre = tr('{0}, código {1}', [quien, v['Aportante']]);
       final texto = [
-        tr('{0}. Estado de aportes {1}', [d.iglesia, l.anio]),
+        tr('{0}. Estado de aportes {1}', [
+          d.iglesia.trim().isEmpty ? tr(nombreOficial) : d.iglesia,
+          l.anio,
+        ]),
         nombre,
         tr('De {0} a {1}', [mesesLibro[v['Desde']], mesesLibro[v['Hasta']]]),
         for (final i in filas)

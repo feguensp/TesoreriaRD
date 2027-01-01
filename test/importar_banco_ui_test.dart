@@ -4,11 +4,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/extracto_banco.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/ui/aportantes.dart';
-import 'package:tesoreria_acd/ui/importar_banco.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/extracto_banco.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/aportantes.dart';
+import 'package:tesoreria_rd/ui/importar_banco.dart';
 
 void main() {
   testWidgets('Importar propone, y solo concilia al confirmar', (t) async {

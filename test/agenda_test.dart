@@ -2,13 +2,13 @@ import 'dart:io';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/agenda.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/contabilidad.dart';
-import 'package:tesoreria_acd/gestion.dart';
-import 'package:tesoreria_acd/modelos.dart';
-import 'package:tesoreria_acd/ui/agenda.dart';
-import 'package:tesoreria_acd/ui/editar_programa.dart';
+import 'package:tesoreria_rd/agenda.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/gestion.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/agenda.dart';
+import 'package:tesoreria_rd/ui/editar_programa.dart';
 
 void main() {
   late Datos d;

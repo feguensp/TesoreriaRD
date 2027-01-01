@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/main.dart';
-import 'package:tesoreria_acd/tema.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/main.dart';
+import 'package:tesoreria_rd/tema.dart';
 
 void main() {
   testWidgets('Al volver tras una ausencia larga se cierran las pantallas abiertas', (t) async {

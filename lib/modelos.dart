@@ -705,6 +705,7 @@ class Datos {
   }
 
   /// Configuración inicial igual a la del libro de Excel (sin movimientos).
+  /// Sin datos de ninguna iglesia: cada una escribe los suyos.
   factory Datos.inicial({int anio = 2027}) {
     Concepto c(String id, String n, [double campo = 0, double mundial = 0, double radio = 0, String depto = '']) =>
         Concepto(id: id, nombre: n, campo: campo, mundial: mundial, radio: radio, deptoId: depto);
@@ -770,10 +771,10 @@ class Datos {
     );
 
     return Datos(
-      iglesia: 'Embajadores de Vida',
-      distrito: 'Haina I',
-      asociacion: 'Asociación Central Dominicana',
-      tesorero: 'Feguens Poitevien',
+      iglesia: '',
+      distrito: '',
+      asociacion: '',
+      tesorero: '',
       activo: anio,
       libros: {anio: libro},
     );

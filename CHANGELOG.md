@@ -12,6 +12,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Animaciones suaves al cambiar de página, vista, mes o tema. Se desactivan en **Iglesia > Aplicación > Animaciones**.
 - `app.json` reúne el nombre, el paquete, la versión y los demás datos de la app.
 - Comprobaciones de traducciones en GitHub: textos en español, saltos de línea, espacios y textos sin traducir.
+- La app empieza sin datos de ninguna iglesia, e Inicio avisa de completarlos.
 - Barra de dos colores más baja en Inicio y con las esquinas del corte redondeadas.
 - Diseño para tablets de hasta 12 pulgadas: barra lateral, dos columnas y listas centradas.
 - Tamaño de la interfaz ajustable entre 80% y 160% en **Iglesia > Aplicación > Tamaño**. El máximo depende de la pantalla.
@@ -65,7 +66,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Flujo de GitHub Actions para el APK.
 - Documentación de arquitectura, diseño y plan.
 
-- Nombre de la app: Tesorería ACD (paquete `tesoreria_acd`).
+- Nombre de la app: Tesorería RD (paquete `com.tesoreriard.tesoreria_rd`). Los respaldos hechos con el nombre anterior, Tesorería ACD, se siguen abriendo.
 - Icono y mockups en `images/`.
 - Script `dev.ps1` con las tareas de desarrollo.
 

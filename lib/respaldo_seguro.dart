@@ -19,7 +19,7 @@ Future<Uint8List> proteger(Uint8List datos, String clave) => Isolate.run(() asyn
   final caja = await AesGcm.with256bits().encrypt(datos, secretKey: await _derivar(clave, sal));
   return utf8.encode(
     jsonEncode({
-      'app': 'tesoreria_acd',
+      'app': 'tesoreria_acd', // Marca del formato, no el nombre de la app.
       'version': 2,
       'sal': base64Encode(sal),
       'caja': base64Encode(caja.concatenation()),

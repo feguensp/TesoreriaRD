@@ -1,10 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/agenda.dart';
-import 'package:tesoreria_acd/almacen.dart';
-import 'package:tesoreria_acd/aportantes.dart';
-import 'package:tesoreria_acd/modelos.dart';
+import 'package:tesoreria_rd/agenda.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/aportantes.dart';
+import 'package:tesoreria_rd/modelos.dart';
 
 void main() {
   late Datos d;

@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/bloqueo.dart';
-import 'package:tesoreria_acd/tema.dart';
-import 'package:tesoreria_acd/ui/bloqueo.dart';
+import 'package:tesoreria_rd/bloqueo.dart';
+import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/ui/bloqueo.dart';
 
 void main() {
   test('La preferencia exige identidad, persiste y vuelve a bloquear tras cinco minutos', () async {

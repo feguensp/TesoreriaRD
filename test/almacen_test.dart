@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tesoreria_acd/almacen.dart';
+import 'package:tesoreria_rd/almacen.dart';
 
 void main() {
   late Directory dir;
