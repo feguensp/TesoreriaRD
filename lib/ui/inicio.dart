@@ -6,7 +6,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
-import '../modelos.dart';
+import '../idioma.dart';
 import 'agenda.dart';
 import 'ajustes.dart';
 import 'analisis.dart';
@@ -46,48 +46,48 @@ class PantallaInicio extends StatelessWidget {
           if (d.porDepositar(lote, caja) > 0)
             pendiente(
               Iconos.banco,
-              'Depositar la ofrenda del ${diaDelMes(DateTime.parse(lote['fecha']))}',
+              tr('Depositar la ofrenda del {0}', [diaDelMes(DateTime.parse(lote['fecha']))]),
               () => irAlLibro(context, VistaLibro.cultos),
-              nota: '${rd(d.porDepositar(lote, caja))} en ${l.nombreCuenta(caja)}',
+              nota: tr('{0} en {1}', [rd(d.porDepositar(lote, caja)), l.nombreCuenta(caja)]),
             ),
       for (final s in calc.departamentos(mes))
         if (s.saldo < 0)
           pendiente(
             Iconos.advertencia,
-            '${s.depto.nombre} está sobregirado',
+            tr('{0} está sobregirado', [s.depto.rotulo]),
             () => abrir(context, FormTrasladoDepto(hacia: s.depto.id)),
-            nota: 'Le faltan ${rd(-s.saldo)}',
+            nota: tr('Le faltan {0}', [rd(-s.saldo)]),
             color: colores.error,
           ),
       for (final c in l.cuentas)
         if (calc.saldoCuenta(c.id, mes) < 0)
           pendiente(
             Iconos.advertencia,
-            '${c.nombre} tiene saldo negativo',
+            tr('{0} tiene saldo negativo', [c.rotulo]),
             () => abrir(context, const ListaConfig(Tipo.cuentas)),
-            nota: 'Le faltan ${rd(-calc.saldoCuenta(c.id, mes))}',
+            nota: tr('Le faltan {0}', [rd(-calc.saldoCuenta(c.id, mes))]),
             color: colores.error,
           ),
       for (final c in l.cuentas.where((c) => c.esBanco))
         if (calc.conciliacion(c.id, mes).estado == 'REVISAR')
           pendiente(
             Iconos.banco,
-            'Revisar la conciliación de ${c.nombre}',
+            tr('Revisar la conciliación de {0}', [c.rotulo]),
             () => abrir(context, PantallaConciliacion(cuentaId: c.id)),
           ),
       if (hayDatos && (respaldo == null || dias >= 7))
         pendiente(
           Iconos.respaldo,
-          'Hacer un respaldo',
+          tr('Hacer un respaldo'),
           () => abrir(context, const PantallaRespaldo()),
-          nota: respaldo == null ? 'Todavía no ha hecho ninguno' : 'El último fue hace $dias días',
+          nota: respaldo == null ? tr('Todavía no ha hecho ninguno') : tr('El último fue hace {0} días', [dias]),
         ),
       if (alertas.isNotEmpty)
         pendiente(
           Iconos.pendientes,
-          alertas.length == 1 ? '1 alerta del mes' : '${alertas.length} alertas del mes',
+          alertas.length == 1 ? tr('1 alerta del mes') : tr('{0} alertas del mes', [alertas.length]),
           () => abrir(context, const PantallaAgenda(vista: 'Alertas')),
-          nota: alertas.first,
+          nota: trDato(alertas.first),
         ),
     ];
 
@@ -131,41 +131,41 @@ class PantallaInicio extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Titulo('Por hacer'),
+                Titulo(tr('Por hacer')),
                 if (porHacer.isEmpty)
-                  const Grupo([Renglon('Todo está al día', icono: Iconos.listo)])
+                  Grupo([Renglon(tr('Todo está al día'), icono: Iconos.listo)])
                 else
                   Grupo(porHacer),
                 Titulo(
-                  'Agenda',
-                  accion: 'Ver todo',
+                  tr('Agenda'),
+                  accion: tr('Ver todo'),
                   alTocar: () => abrir(context, const PantallaAgenda()),
                 ),
                 Grupo([
                   if (citas.isEmpty)
                     Renglon(
-                      'Nada para los próximos 7 días',
+                      tr('Nada para los próximos 7 días'),
                       icono: Iconos.agenda,
                       alTocar: () => abrir(context, const PantallaAgenda()),
                     ),
                   for (final c in citas.take(3))
                     Renglon(
-                      c.titulo,
+                      trDato(c.titulo),
                       inicial: _Fecha(c.vence, vencida: c.vence.isBefore(hoy)),
                       nota: [
-                        if (c.vence.isBefore(hoy)) 'Vencida' else if (c.vence == hoy) 'Hoy',
+                        if (c.vence.isBefore(hoy)) tr('Vencida') else if (c.vence == hoy) tr('Hoy'),
                         if (c.clase != 'Tarea' && d.sugerencia(c) != 0) rd(d.sugerencia(c)),
                         c.situacion(hoy),
                       ].take(2).join(', '),
                       alTocar: () => abrir(context, const PantallaAgenda()),
                     ),
                 ]),
-                Titulo('En ${meses[mes - 1].toLowerCase()}'),
+                Titulo(tr('En {0}', [mesEnFrase(mes)])),
                 Grupo([
-                  Renglon('Ingresos', monto: calc.ingresosDelMes(mes)),
-                  Renglon('Egresos', monto: calc.egresosDelMes(mes)),
+                  Renglon(tr('Ingresos'), monto: calc.ingresosDelMes(mes)),
+                  Renglon(tr('Egresos'), monto: calc.egresosDelMes(mes)),
                   Renglon(
-                    'Ver análisis del año',
+                    tr('Ver análisis del año'),
                     fuerte: true,
                     alTocar: () => abrir(context, const PantallaAnalisis()),
                   ),
@@ -246,14 +246,14 @@ class BarraCuadre extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        'Dinero en caja y bancos',
+                        tr('Dinero en caja y bancos'),
                         style: textos.bodyMedium?.copyWith(color: suaveEnAzul),
                       ),
                     ),
                     if (r.cuadrado) ...[
                       const Icono(Iconos.listo, tamano: 18, color: Colors.white),
                       const SizedBox(width: 6),
-                      Text('Cuadrado', style: textos.titleSmall?.copyWith(color: Colors.white)),
+                      Text(tr('Cuadrado'), style: textos.titleSmall?.copyWith(color: Colors.white)),
                     ],
                   ],
                 ),
@@ -287,14 +287,14 @@ class BarraCuadre extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'Descuadrado por ${rd(diferencia)}. Revise los saldos iniciales.',
+                          tr('Descuadrado por {0}. Revise los saldos iniciales.', [rd(diferencia)]),
                           style: textos.titleSmall?.copyWith(color: rojo),
                         ),
                       ),
                       TextButton(
                         style: TextButton.styleFrom(foregroundColor: Colors.white),
                         onPressed: () => abrir(context, const ListaConfig(Tipo.cuentas)),
-                        child: const Text('Revisar'),
+                        child: Text(tr('Revisar')),
                       ),
                     ],
                   ),
@@ -310,9 +310,9 @@ class BarraCuadre extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                parte('De la iglesia', r.fondos, jade),
+                parte(tr('De la iglesia'), r.fondos, jade),
                 const SizedBox(width: 12),
-                parte('Por remitir al campo', r.pendiente, oro, fin: true),
+                parte(tr('Por remitir al campo'), r.pendiente, oro, fin: true),
               ],
             ),
           ),

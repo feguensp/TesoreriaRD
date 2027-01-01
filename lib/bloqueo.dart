@@ -3,16 +3,17 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:local_auth_android/local_auth_android.dart';
-import 'package:path_provider/path_provider.dart';
+import 'package:path_provider/path_provider.dart';import 'idioma.dart';
+
 
 final Bloqueo bloqueo = Bloqueo();
 
 /// Pide la huella o el PIN del teléfono. La app no guarda ninguno de los dos.
 Future<bool> _autenticarEnTelefono() => LocalAuthentication().authenticate(
-  localizedReason: 'Confirme su identidad para abrir la tesorería',
+  localizedReason: tr('Confirme su identidad para abrir la tesorería'),
   persistAcrossBackgrounding: true,
-  authMessages: const [
-    AndroidAuthMessages(signInTitle: 'Tesorería ACD', cancelButton: 'Cancelar', signInHint: ''),
+  authMessages: [
+    AndroidAuthMessages(signInTitle: 'Tesorería ACD', cancelButton: tr('Cancelar'), signInHint: ''),
   ],
 );
 
@@ -60,14 +61,14 @@ class Bloqueo extends ChangeNotifier {
         LocalAuthExceptionCode.noCredentialsSet ||
         LocalAuthExceptionCode.noBiometricsEnrolled ||
         LocalAuthExceptionCode.noBiometricHardware =>
-          'El teléfono no tiene PIN, patrón ni huella. Configúrelos en los ajustes de Android.',
+          tr('El teléfono no tiene PIN, patrón ni huella. Configúrelos en los ajustes de Android.'),
         LocalAuthExceptionCode.temporaryLockout || LocalAuthExceptionCode.biometricLockout =>
-          'Demasiados intentos. Espere un momento y vuelva a probar.',
-        _ => 'No se pudo comprobar la identidad. Vuelva a probar.',
+          tr('Demasiados intentos. Espere un momento y vuelva a probar.'),
+        _ => tr('No se pudo comprobar la identidad. Vuelva a probar.'),
       };
       return false;
     } catch (_) {
-      error = 'No se pudo comprobar la identidad. Vuelva a probar.';
+      error = tr('No se pudo comprobar la identidad. Vuelva a probar.');
       return false;
     } finally {
       _ocupado = false;

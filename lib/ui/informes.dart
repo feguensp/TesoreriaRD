@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../excel.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'analisis.dart';
 import 'cierre.dart';
@@ -21,7 +22,7 @@ class PantallaInformes extends StatelessWidget {
       final d = almacen.datos;
       await entregarArchivo(context, 'Tesoreria_${d.activo}.xlsx', exportarExcel(d), mimeExcel);
     } catch (e) {
-      if (context.mounted) aviso(context, 'No se pudo exportar: ${mensajeError(e)}');
+      if (context.mounted) aviso(context, tr('No se pudo exportar: {0}', [mensajeError(e)]));
     }
   }
 
@@ -37,65 +38,65 @@ class PantallaInformes extends StatelessWidget {
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
-          const CabeceraPagina('Informes', derecha: SelectorMes()),
+          CabeceraPagina(tr('Informes'), derecha: const SelectorMes()),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const _TarjetaCierre(),
-                Titulo('De ${meses[mes - 1].toLowerCase()}'),
+                Titulo(tr('De {0}', [mesEnFrase(mes)])),
                 Grupo([
                   informe(
-                    'Informe mensual',
-                    'Para la junta, con firmas',
+                    tr('Informe mensual'),
+                    tr('Para la junta, con firmas'),
                     () => VistaInforme.mensual(mes),
                   ),
                   informe(
-                    'Remesa al campo',
-                    porEnviar > 0 ? '${rd(porEnviar)} por enviar' : 'Nada por enviar',
+                    tr('Remesa al campo'),
+                    porEnviar > 0 ? tr('{0} por enviar', [rd(porEnviar)]) : tr('Nada por enviar'),
                     () => VistaInforme.remesa(mes),
                   ),
                   informe(
-                    'Movimientos del mes',
-                    'Ingresos, egresos y traslados',
+                    tr('Movimientos del mes'),
+                    tr('Ingresos, egresos y traslados'),
                     () => VistaInforme.movimientos(mes),
                   ),
                   informe(
-                    'Balance por departamento',
-                    'Saldo de los ${d.libro.departamentos.length} departamentos',
+                    tr('Balance por departamento'),
+                    tr('Saldo de los {0} departamentos', [d.libro.departamentos.length]),
                     () => VistaInforme.departamentos(mes),
                   ),
                 ]),
-                Titulo('Del año ${d.activo}'),
+                Titulo(tr('Del año {0}', [d.activo])),
                 Grupo([
                   Renglon(
-                    'Resumen anual',
+                    tr('Resumen anual'),
                     icono: Iconos.pdf,
                     alTocar: () => abrir(context, VistaInforme.anual()),
                   ),
                   Renglon(
-                    'Análisis y gráficos',
+                    tr('Análisis y gráficos'),
                     icono: Iconos.analisis,
                     alTocar: () => abrir(context, const PantallaAnalisis()),
                   ),
                   Renglon(
-                    'Presupuesto y ejecución',
+                    tr('Presupuesto y ejecución'),
                     icono: Iconos.presupuesto,
                     alTocar: () => abrir(context, const GestionLocal(Seccion.presupuesto)),
                   ),
                   Renglon(
-                    'Libro completo en Excel',
+                    tr('Libro completo en Excel'),
                     icono: Iconos.excel,
                     alTocar: () => _excel(context),
                   ),
                 ]),
-                const Titulo('De una persona'),
+                Titulo(tr('De una persona')),
                 Grupo([
                   Renglon(
-                    'Estado de aportes',
+                    tr('Estado de aportes'),
                     icono: Iconos.persona,
-                    nota: 'Diezmos y ofrendas de un aportante',
+                    nota: tr('Diezmos y ofrendas de un aportante'),
                     alTocar: () => abrir(context, const GestionLocal(Seccion.aportes)),
                   ),
                 ]),
@@ -114,7 +115,7 @@ class _TarjetaCierre extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = almacen.datos;
     final mes = almacen.mes;
-    final nombre = meses[mes - 1].toLowerCase();
+    final nombre = mesEnFrase(mes);
     final cerrado = d.cerrado(periodoId(d.activo, mes));
     final pasos = pasosDelCierre(d, mes);
     final falta = pasos.where((p) => !p.hecho).firstOrNull;
@@ -137,11 +138,11 @@ class _TarjetaCierre extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          cerrado ? '${meses[mes - 1]} está cerrado' : 'Cerrar $nombre',
+                          cerrado ? tr('{0} está cerrado', [meses[mes - 1]]) : tr('Cerrar {0}', [nombre]),
                           style: t.titleLarge?.copyWith(color: Colors.white),
                         ),
                         Text(
-                          cerrado ? 'Ver el informe archivado' : 'Sigue: ${falta?.sigue ?? ''}',
+                          cerrado ? tr('Ver el informe archivado') : tr('Sigue: {0}', [falta?.sigue ?? '']),
                           style: t.bodyMedium?.copyWith(color: suaveEnAzul),
                         ),
                       ],

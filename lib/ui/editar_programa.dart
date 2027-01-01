@@ -5,6 +5,7 @@ import '../agenda.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
@@ -50,17 +51,17 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
   void initState() {
     super.initState();
     hoy = dia(DateTime.now());
-    final titulo = widget.plantilla ?? '';
-    final inicio = fechaSugerida(titulo, hoy);
+    final plantilla = widget.plantilla ?? '';
+    final inicio = fechaSugerida(plantilla, hoy);
     p = {
       'clase': widget.clase,
-      'titulo': titulo,
+      'titulo': plantilla,
       'inicio': fechaIso(inicio),
       'fin': '',
       'prioridad': 'Normal',
       'minutos': 480,
-      'frecuencia': plantillas[titulo] ?? (widget.clase == 'Tarea' ? 'Una vez' : 'Mensual'),
-      'regla': plantillas[titulo] == 'Trimestral' ? reglas[1] : reglas.first,
+      'frecuencia': plantillas[plantilla] ?? (widget.clase == 'Tarea' ? 'Una vez' : 'Mensual'),
+      'regla': plantillas[plantilla] == 'Trimestral' ? reglas[1] : reglas.first,
       'intervalo': 1,
       'responsable': 'Tesorería',
       'categoria': 'General',
@@ -83,7 +84,11 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
     avisos.addAll((p['avisos'] as List? ?? [1, 0]).cast<int>());
     for (final k in ['titulo', 'nota', 'persona', 'personaId', 'acta', 'intervalo', 'monto']) {
       controles[k] = TextEditingController(
-        text: k == 'monto' ? (p[k] == null ? '' : montoEditable(p[k])) : '${p[k] ?? ''}',
+        text: switch (k) {
+          'monto' => p[k] == null ? '' : montoEditable(p[k]),
+          'titulo' => trDato(p[k]),
+          _ => '${p[k] ?? ''}',
+        },
       );
     }
   }
@@ -106,17 +111,17 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
   }
 
   Widget lista(String k, String titulo, Iterable<String> valores) =>
-      selector(k, titulo, {for (final v in valores) v: v});
+      selector(k, titulo, {for (final v in valores) v: trDato(v)});
   Widget fecha(String clave, String nombre) {
     final actual = DateTime.tryParse(p[clave]);
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(nombre),
-      subtitle: Text(actual == null ? 'Sin fecha final' : fechaCorta(actual)),
+      subtitle: Text(actual == null ? tr('Sin fecha final') : fechaCorta(actual)),
       leading: const Icono(Iconos.fecha),
       trailing: clave == 'fin' && actual != null
           ? IconButton(
-              tooltip: 'Quitar fecha final',
+              tooltip: tr('Quitar fecha final'),
               onPressed: () => setState(() => p[clave] = ''),
               icon: const Icono(Iconos.quitar),
             )
@@ -135,18 +140,20 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
       final resultado = Ficha.from(p);
       for (final k in ['titulo', 'nota', 'persona', 'personaId', 'acta'])
         resultado[k] = controles[k]!.text.trim();
+      // El título de una plantilla se muestra traducido, pero se guarda el original.
+      if (resultado['titulo'] == trDato(p['titulo'])) resultado['titulo'] = p['titulo'];
       resultado['intervalo'] = (p['frecuencia'] as String).startsWith('Cada N')
           ? int.tryParse(controles['intervalo']!.text) ?? 0
           : 1;
       resultado['avisos'] = avisos.toList();
       if (movimiento) {
-        exigir(resultado['persona'].isNotEmpty, 'Indique el nombre');
+        exigir(resultado['persona'].isNotEmpty, tr('Indique el nombre'));
         resultado['monto'] = p['modo'] == 'Variable' ? 0 : leerMonto(controles['monto']!.text) ?? 0;
       }
       if (widget.base != null) {
         exigir(
           !DateTime.parse(resultado['inicio']).isBefore(hoy),
-          'La nueva serie debe comenzar hoy o después',
+          tr('La nueva serie debe comenzar hoy o después'),
         );
         resultado['reemplaza'] = widget.base!['id'];
       }
@@ -154,7 +161,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
       validarPlan(resultado);
       exigir(
         fechas(resultado, DateTime(2200, 12, 31)).isNotEmpty,
-        'La regla no produce fechas en ese intervalo',
+        tr('La regla no produce fechas en ese intervalo'),
       );
       await almacen.operar((d, u) {
         if (widget.base != null && !d.pausado(widget.base!['id']))
@@ -163,7 +170,7 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
       });
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (mounted) aviso(context, e is StateError ? e.message : 'No se guardó la programación: $e');
+      if (mounted) aviso(context, e is StateError ? e.message : tr('No se guardó la programación: {0}', [e]));
     } finally {
       if (mounted) setState(() => ocupado = false);
     }
@@ -174,18 +181,18 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
     final frecuencia = p['frecuencia'] as String;
     final mensual = frecuencias[frecuencia]! > 0;
     return protegido(Scaffold(
-      appBar: AppBar(title: Text(widget.base != null ? 'Editar desde hoy' : 'Nueva actividad')),
+      appBar: AppBar(title: Text(widget.base != null ? tr('Editar desde hoy') : tr('Nueva actividad'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           if (widget.base != null)
-            const Text(
-              'Se pausará la serie anterior desde hoy. Se conservan sus tareas atrasadas y los cambios individuales.',
+            Text(
+              tr('Se pausará la serie anterior desde hoy. Se conservan sus tareas atrasadas y los cambios individuales.'),
             ),
-          Text(p['clase'], style: Theme.of(context).textTheme.titleLarge),
-          Campo('Título', controles['titulo']!),
+          Text(trDato(p['clase']), style: Theme.of(context).textTheme.titleLarge),
+          Campo(tr('Título'), controles['titulo']!),
           if (!movimiento) ...[
-            lista('categoria', 'Categoría', [
+            lista('categoria', tr('Categoría'), [
               'General',
               'Bancos',
               'Informes',
@@ -194,79 +201,79 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
               'Auditoría',
               'Respaldo',
             ]),
-            lista('responsable', 'Responsable', {
+            lista('responsable', tr('Responsable'), {
               'Tesorería',
               for (final perfil in almacen.datos.tipo('Perfil'))
                 if (perfil['rol'] != 'Revisión') perfil['nombre'] as String,
             }),
-            selector('cuenta', 'Cuenta relacionada', {
-              '': 'Ninguna',
-              for (final c in l.cuentas) c.id: c.nombre,
+            selector('cuenta', tr('Cuenta relacionada'), {
+              '': tr('Ninguna'),
+              for (final c in l.cuentas) c.id: c.rotulo,
             }),
             SwitchListTile(
-              title: const Text('Exigir antes del cierre mensual'),
+              title: Text(tr('Exigir antes del cierre mensual')),
               value: p['bloquea'] == true,
               onChanged: (v) => setState(() => p['bloquea'] = v),
             ),
           ] else ...[
-            const Text('El registro contable requiere confirmación.'),
+            Text(tr('El registro contable requiere confirmación.')),
             if (ingreso)
               CampoAportante(nombre: controles['persona']!, codigo: controles['personaId']!)
             else
               CampoBeneficiario(controles['persona']!),
             if (ingreso)
-              Campo('Código del aportante (opcional)', controles['personaId']!)
+              Campo(tr('Código del aportante (opcional)'), controles['personaId']!)
             else
-              Campo('Acta de junta (opcional)', controles['acta']!),
+              Campo(tr('Acta de junta (opcional)'), controles['acta']!),
             selector(
               'concepto',
-              ingreso ? 'Concepto' : 'Categoría',
+              ingreso ? tr('Concepto') : tr('Categoría'),
               ingreso
-                  ? {for (final c in l.conceptos) c.id: c.nombre}
+                  ? {for (final c in l.conceptos) c.id: c.rotulo}
                   : {
                       for (final c in l.categorias)
-                        if (c.id != idRemesa) c.id: c.nombre,
+                        if (c.id != idRemesa) c.id: c.rotulo,
                     },
             ),
-            selector('depto', 'Departamento', {
-              '': ingreso ? 'Según el concepto' : 'Gastos generales',
-              for (final f in l.departamentos) f.id: f.nombre,
+            selector('depto', tr('Departamento'), {
+              '': ingreso ? tr('Según el concepto') : tr('Gastos generales'),
+              for (final f in l.departamentos) f.id: f.rotulo,
             }),
-            selector('cuenta', 'Cuenta', {for (final c in l.cuentas) c.id: c.nombre}),
-            lista('metodo', 'Método', metodosPago),
+            selector('cuenta', tr('Cuenta'), {for (final c in l.cuentas) c.id: c.rotulo}),
+            lista('metodo', tr('Método'), metodosPago),
             if (!ingreso)
               SwitchListTile(
-                title: const Text('Exento de impuesto bancario'),
+                title: Text(tr('Exento de impuesto bancario')),
                 value: p['exento'] == true,
                 onChanged: (v) => setState(() => p['exento'] = v),
               ),
-            lista('modo', 'Monto', ['Fijo', 'Variable', 'Estimado', 'Promedio']),
+            lista('modo', tr('Monto'), ['Fijo', 'Variable', 'Estimado', 'Promedio']),
             if (p['modo'] != 'Variable')
               Campo(
-                p['modo'] == 'Promedio' ? 'Monto inicial en RD\$' : 'Monto en RD\$',
+                p['modo'] == 'Promedio' ? tr('Monto inicial en RD\$') : tr('Monto en RD\$'),
                 controles['monto']!,
                 numero: true,
               ),
           ],
-          lista('prioridad', 'Prioridad', ['Alta', 'Normal', 'Baja']),
-          Campo('Notas (opcional)', controles['nota']!),
+          lista('prioridad', tr('Prioridad'), ['Alta', 'Normal', 'Baja']),
+          Campo(tr('Notas (opcional)'), controles['nota']!),
           const Divider(),
-          fecha('inicio', 'Primera fecha'),
-          lista('frecuencia', 'Repetición', frecuencias.keys),
+          fecha('inicio', tr('Primera fecha')),
+          lista('frecuencia', tr('Repetición'), frecuencias.keys),
           if (frecuencia.startsWith('Cada N'))
-            Campo('Intervalo (N)', controles['intervalo']!, numero: true),
+            Campo(tr('Intervalo (N)'), controles['intervalo']!, numero: true),
           if (mensual) ...[
-            lista('regla', 'Día del mes', reglas),
+            lista('regla', tr('Día del mes'), reglas),
             if (reglas.indexOf(p['regla']) >= 2)
               Text(
-                'Día elegido según la primera fecha: ${['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'][DateTime.parse(p['inicio']).weekday - 1]}.',
+                tr('Día elegido según la primera fecha: {0}.', [diasSemana[DateTime.parse(p['inicio']).weekday - 1].toLowerCase()]),
               ),
           ],
-          if (frecuencia != 'Una vez') fecha('fin', 'Finaliza'),
+          if (frecuencia != 'Una vez') fecha('fin', tr('Finaliza')),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icono(Iconos.hora),
-            title: const Text('Hora del aviso'),
+            title: Text(tr('Hora del aviso')),
             trailing: Text(horaAgenda(p['minutos'])),
             onTap: () async {
               final t = await showTimePicker(
@@ -286,10 +293,10 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
                 FilterChip(
                   label: Text(
                     n == 0
-                        ? 'El mismo día'
+                        ? tr('El mismo día')
                         : n == 1
-                        ? '1 día antes'
-                        : '$n días antes',
+                        ? tr('1 día antes')
+                        : tr('{0} días antes', [n]),
                   ),
                   selected: avisos.contains(n),
                   onSelected: (v) => setState(() {
@@ -303,16 +310,16 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
             ],
           ),
           SwitchListTile(
-            title: const Text('Repetir a diario si se vence'),
+            title: Text(tr('Repetir a diario si se vence')),
             value: p['insistir'] == true,
             onChanged: (v) => setState(() => p['insistir'] = v),
           ),
           if (almacen.datos.preferencias['activo'] != true)
-            const Text(
-              'Avisos del teléfono desactivados. Puede activarlos en Agenda > Preferencias.',
+            Text(
+              tr('Avisos del teléfono desactivados. Puede activarlos en Agenda > Preferencias.'),
             ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: ocupado ? null : guardar, child: const Text('Guardar actividad')),
+          FilledButton(onPressed: ocupado ? null : guardar, child: Text(tr('Guardar actividad'))),
         ],
       ),
     ));

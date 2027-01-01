@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'idioma.dart';
 import 'ui/iconos.dart';
 
 /// Letras que se pueden elegir en Aplicación. La primera es la de fábrica.
@@ -53,7 +54,22 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
     final fuente = await _leer('fuente');
     _fuente = fuentes.contains(fuente) ? fuente : fuentes.first;
     final nombre = await _leer('tema');
+    final elegido = await _leer('idioma');
+    idioma = Idioma.values.where((i) => i.name == elegido).firstOrNull ?? Idioma.es;
     value = ThemeMode.values.where((modo) => modo.name == nombre).firstOrNull ?? ThemeMode.system;
+  }
+
+  Future<void> elegirIdioma(Idioma nuevo) {
+    idioma = nuevo;
+    notifyListeners();
+    // Las pantallas ya abiertas no dependen del tema: se redibujan todas, sin perder su estado.
+    void redibujar(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(redibujar);
+    }
+
+    WidgetsBinding.instance.rootElement?.visitChildren(redibujar);
+    return _escribir('idioma', nuevo.name);
   }
 
   Future<void> elegir(ThemeMode modo) {

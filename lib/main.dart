@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'almacen.dart';
 import 'bloqueo.dart';
+import 'idioma.dart';
 import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/acceso.dart';
@@ -50,8 +51,8 @@ class _Aplicacion extends StatelessWidget {
       themeMode: tema.value,
       theme: temaTesoreria(Brightness.light, tema.fuente),
       darkTheme: temaTesoreria(Brightness.dark, tema.fuente),
-      locale: const Locale('es'),
-      supportedLocales: const [Locale('es')],
+      locale: Locale(idioma.name),
+      supportedLocales: [for (final i in Idioma.values) Locale(i.name)],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
@@ -132,7 +133,7 @@ class _InicioState extends State<Inicio> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Descartar aviso',
+                          tooltip: tr('Descartar aviso'),
                           color: Theme.of(context).colorScheme.onErrorContainer,
                           icon: const Icono(Iconos.quitar),
                           onPressed: almacen.descartarError,

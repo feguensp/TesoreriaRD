@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'gestion.dart';
+import 'idioma.dart';
 
 const ladoMinimoLogo = 400;
 const _lado = 600;
@@ -15,14 +16,14 @@ Future<({Uint8List bytes, bool recortada})> prepararLogo(Uint8List original) asy
     datos = await ui.ImmutableBuffer.fromUint8List(original);
     descriptor = await ui.ImageDescriptor.encoded(datos);
   } catch (_) {
-    throw StateError('No se pudo leer la imagen. Use un archivo JPG o PNG');
+    throw StateError(tr('No se pudo leer la imagen. Use un archivo JPG o PNG'));
   }
   ui.Image? imagen, cuadrada;
   try {
     final ancho = descriptor.width, alto = descriptor.height;
     exigir(
       ancho >= ladoMinimoLogo && alto >= ladoMinimoLogo,
-      'La imagen mide $ancho × $alto. Use una de $ladoMinimoLogo × $ladoMinimoLogo píxeles o más',
+      tr('La imagen mide {0} × {1}. Use una de {2} × {3} píxeles o más', [ancho, alto, ladoMinimoLogo, ladoMinimoLogo]),
     );
     final menor = ancho < alto ? ancho : alto;
     final destino = menor < _lado ? menor : _lado;

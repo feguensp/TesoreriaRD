@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'conteo.dart';
@@ -20,32 +21,32 @@ Future<void> cuadrarConteo(BuildContext context, Conteo c) => intentar(context, 
     if (fechaIso(i.fecha) != fechaIso(c.fecha) || ocupadas.contains(i.id)) continue;
     (grupos[i.sobreId.isEmpty ? i.id : i.sobreId] ??= []).add(i);
   }
-  exigir(grupos.isNotEmpty, 'Registre primero los sobres de ese día');
+  exigir(grupos.isNotEmpty, tr('Registre primero los sobres de ese día'));
   final culto = d.tipo('Conteo').where((r) => r['conteoId'] == c.id).firstOrNull?['culto'];
   final elegidos = <String>{};
   final v = await pedir(
     context,
-    'Cuadrar culto',
+    tr('Cuadrar culto'),
     {'Culto': null, 'Contado por': null, 'Revisado por': null},
     iniciales: {
-      'Culto': culto is String ? culto : 'Culto de adoración',
+      'Culto': culto is String ? culto : tr('Culto de adoración'),
       'Contado por': c.testigo,
       'Revisado por': d.tesorero,
     },
     nota:
-        'Efectivo ${rd(c.efectivo)}, cheques ${rd(c.cheques)}, transferencias ${rd(c.transferencia)}. '
-        'Marque los sobres de este culto.',
+        tr('Efectivo {0}, cheques {1}, transferencias {2}. '
+        'Marque los sobres de este culto.', [rd(c.efectivo), rd(c.cheques), rd(c.transferencia)]),
     seleccion: {
       for (final e in grupos.entries)
         e.key: [
           if (e.value.first.recibo.isNotEmpty) e.value.first.recibo,
-          e.value.first.aportante.isEmpty ? 'Anónimo' : e.value.first.aportante,
-          e.value.first.metodo,
+          e.value.first.aportante.isEmpty ? tr('Anónimo') : e.value.first.aportante,
+          trDato(e.value.first.metodo),
           rd(e.value.fold<int>(0, (a, i) => a + i.monto)),
         ].join(', '),
     },
     marcados: elegidos,
-    boton: 'Confirmar',
+    boton: tr('Confirmar'),
   );
   if (v == null) return;
   final ids = elegidos.expand((k) => grupos[k]!.map((i) => i.id)).toSet();
@@ -68,17 +69,17 @@ Future<void> depositarLote(BuildContext context, Ficha lote, String caja) =>
       if (fecha == null || !context.mounted) return;
       final v = await pedir(
         context,
-        'Registrar depósito',
+        tr('Registrar depósito'),
         {
           'Banco': {
-            for (final c in d.libro.cuentas.where((c) => c.esBanco)) c.id: c.nombre,
+            for (final c in d.libro.cuentas.where((c) => c.esBanco)) c.id: c.rotulo,
           },
           'Monto': null,
           'Referencia': null,
         },
         iniciales: {'Monto': montoEditable(d.porDepositar(lote, caja))},
         importes: {'Monto'},
-        nota: 'Fecha del depósito: ${fechaLarga(fecha)}',
+        nota: tr('Fecha del depósito: {0}', [fechaLarga(fecha)]),
       );
       if (v == null) return;
       await almacen.operar(
@@ -114,10 +115,10 @@ class VistaCultos extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
       children: [
         if (lista.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 8, 4, 20),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 20),
             child: Text(
-              'Sin cultos contados en este mes. Registre los sobres, cuente el dinero y compare los dos totales.',
+              tr('Sin cultos contados en este mes. Registre los sobres, cuente el dinero y compare los dos totales.'),
             ),
           ),
         for (final c in lista) _Culto(c),
@@ -125,7 +126,7 @@ class VistaCultos extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: () => abrir(context, const FormConteo()),
           icon: const Icono(Iconos.conteo, tamano: 20),
-          label: const Text('Contar un culto'),
+          label: Text(tr('Contar un culto')),
         ),
       ],
     );
@@ -172,8 +173,8 @@ class _Culto extends StatelessWidget {
                         lote != null
                             ? '${lote['culto']}. ${lote['responsables']}'
                             : c.testigo.isEmpty
-                            ? 'Sin cuadrar con los sobres'
-                            : 'Contó ${c.testigo}. Sin cuadrar con los sobres',
+                            ? tr('Sin cuadrar con los sobres')
+                            : tr('Contó {0}. Sin cuadrar con los sobres', [c.testigo]),
                         style: textos.bodySmall,
                       ),
                     ],
@@ -190,16 +191,16 @@ class _Culto extends StatelessWidget {
                   children: [
                     Text(
                       diferencia == 0
-                          ? 'Coincide con los sobres'
-                          : 'Diferencia ${cifra(diferencia)}',
+                          ? tr('Coincide con los sobres')
+                          : tr('Diferencia {0}', [cifra(diferencia)]),
                       style: textos.bodyMedium,
                     ),
-                    Enlace('Editar conteo', () => abrir(context, FormConteo(original: c))),
+                    Enlace(tr('Editar conteo'), () => abrir(context, FormConteo(original: c))),
                   ],
                 ),
                 FilledButton(
                   onPressed: () => cuadrarConteo(context, c),
-                  child: const Text('Cuadrar'),
+                  child: Text(tr('Cuadrar')),
                 ),
               )
             else ...[
@@ -208,7 +209,7 @@ class _Culto extends StatelessWidget {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Falta depositar', style: textos.bodyMedium),
+                      Text(tr('Falta depositar'), style: textos.bodyMedium),
                       Cifra(d.porDepositar(lote, caja), moneda: true),
                       if (cajas.length > 1)
                         Text(d.libro.nombreCuenta(caja), style: textos.bodySmall),
@@ -216,7 +217,7 @@ class _Culto extends StatelessWidget {
                   ),
                   FilledButton(
                     onPressed: () => depositarLote(context, lote, caja),
-                    child: const Text('Depositar'),
+                    child: Text(tr('Depositar')),
                   ),
                 ),
               linea(
@@ -229,14 +230,14 @@ class _Culto extends StatelessWidget {
                           Expanded(
                             child: Text(
                               depositos.isEmpty
-                                  ? 'Sin efectivo por depositar'
-                                  : 'Depositado el ${diaDelMes(DateTime.parse(depositos.last['fecha']))}',
+                                  ? tr('Sin efectivo por depositar')
+                                  : tr('Depositado el {0}', [diaDelMes(DateTime.parse(depositos.last['fecha']))]),
                               style: textos.bodyMedium,
                             ),
                           ),
                         ],
                       ),
-                Enlace('Ver', () => abrir(context, InformeConteo(c))),
+                Enlace(tr('Ver'), () => abrir(context, InformeConteo(c))),
               ),
             ],
           ],

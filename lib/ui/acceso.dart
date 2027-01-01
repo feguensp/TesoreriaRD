@@ -6,6 +6,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'configuracion.dart';
@@ -15,9 +16,9 @@ import 'iconos.dart';
 import 'libro.dart';
 
 String _papel(String rol) => switch (rol) {
-  'Conteo' => 'Conteo del sábado',
-  'Revisión' => 'Solo consulta',
-  _ => rol,
+  'Conteo' => tr('Conteo del sábado'),
+  'Revisión' => tr('Solo consulta'),
+  _ => trDato(rol),
 };
 
 class Acceso extends StatelessWidget {
@@ -36,7 +37,7 @@ class _Entrada extends StatelessWidget {
   Future<void> _entrar(BuildContext context, String nombre) async {
     final v = await pedir(context, nombre, {
       'Clave': null,
-    }, claves: {'Clave'}, boton: 'Entrar');
+    }, claves: {'Clave'}, boton: tr('Entrar'));
     if (v != null && context.mounted) {
       await intentar(context, () => almacen.entrar(nombre, v['Clave']!));
     }
@@ -65,7 +66,7 @@ class _Entrada extends StatelessWidget {
                         const MarcaApp(tamano: 36),
                         const Spacer(),
                         IconButton(
-                          tooltip: 'Ajustes',
+                          tooltip: tr('Ajustes'),
                           color: Colors.white,
                           onPressed: () => abrir(context, const PantallaConfiguracion()),
                           icon: const Icono(Iconos.ajustes, color: Colors.white),
@@ -86,8 +87,8 @@ class _Entrada extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       [
-                        'Tesorería',
-                        if (d.distrito.trim().isNotEmpty) 'Distrito ${d.distrito.trim()}',
+                        tr('Tesorería'),
+                        if (d.distrito.trim().isNotEmpty) tr('Distrito {0}', [d.distrito.trim()]),
                       ].join(', '),
                       style: t.bodyLarge?.copyWith(color: suaveEnAzul),
                     ),
@@ -106,7 +107,7 @@ class _Entrada extends StatelessWidget {
                     child: Semantics(
                       header: true,
                       child: Text(
-                        '¿Quién va a entrar?',
+                        tr('¿Quién va a entrar?'),
                         style: t.titleMedium?.copyWith(color: Colors.white),
                       ),
                     ),
@@ -123,7 +124,7 @@ class _Entrada extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                     child: Text(
-                      'Cada persona entra con su clave. La app no usa internet.',
+                      tr('Cada persona entra con su clave. La app no usa internet.'),
                       style: t.bodySmall?.copyWith(color: suaveEnAzul),
                     ),
                   ),
@@ -139,12 +140,12 @@ class _Entrada extends StatelessWidget {
 
 List<Widget> _acciones(BuildContext context) => [
   IconButton(
-    tooltip: 'Ajustes',
+    tooltip: tr('Ajustes'),
     onPressed: () => abrir(context, const PantallaConfiguracion()),
     icon: const Icono(Iconos.ajustes),
   ),
   IconButton(
-    tooltip: 'Cerrar sesión',
+    tooltip: tr('Cerrar sesión'),
     onPressed: almacen.salir,
     icon: const Icono(Iconos.salir),
   ),
@@ -161,13 +162,13 @@ class _Auxiliar extends StatelessWidget {
       children: [
         Grupo([
           Renglon(
-            'Registrar conteo de culto',
+            tr('Registrar conteo de culto'),
             icono: Iconos.conteo,
-            nota: 'Billetes, monedas, cheques y transferencias',
+            nota: tr('Billetes, monedas, cheques y transferencias'),
             alTocar: () => abrir(context, const FormConteo(auxiliar: true)),
           ),
           Renglon(
-            'Mis tareas',
+            tr('Mis tareas'),
             icono: Iconos.agenda,
             alTocar: () => abrir(context, const PantallaAgenda()),
           ),
@@ -185,7 +186,7 @@ class _Revision extends StatelessWidget {
     final mes = almacen.mes;
     final calc = Calculo(d.libro);
     final r = calc.resumen(mes);
-    String monto(Object? f) => f is Map && f['monto'] is int ? rd(f['monto']) : 'sin monto';
+    String monto(Object? f) => f is Map && f['monto'] is int ? rd(f['monto']) : tr('sin monto');
     final cambios = d.tipo('Movimiento').where((x) => x['libro'] == d.activo).toList().reversed;
     final cierres = d.delAnio('Cierre').toList().reversed;
     return Scaffold(
@@ -195,42 +196,42 @@ class _Revision extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text('Acumulado a ${periodo(mes, d.activo).toLowerCase()}')),
+              Expanded(child: Text(tr('Acumulado a {0}', [periodoEnFrase(mes, d.activo)]))),
               const SelectorMes(),
             ],
           ),
-          TotalVista('Dinero en caja y bancos', r.dinero),
+          TotalVista(tr('Dinero en caja y bancos'), r.dinero),
           Grupo([
-            Renglon('Ingresos', monto: r.ingresos),
-            Renglon('Gastos', monto: r.gastosIglesia),
-            Renglon('Por remitir', monto: r.pendiente),
+            Renglon(tr('Ingresos'), monto: r.ingresos),
+            Renglon(tr('Gastos'), monto: r.gastosIglesia),
+            Renglon(tr('Por remitir'), monto: r.pendiente),
           ]),
-          const Titulo('Saldo por departamento'),
+          Titulo(tr('Saldo por departamento')),
           Grupo([
             for (final s in calc.departamentos(mes))
-              Renglon(s.depto.nombre, cola: Cifra(s.saldo, alerta: true)),
+              Renglon(s.depto.rotulo, cola: Cifra(s.saldo, alerta: true)),
           ]),
-          const Titulo('Cambios del libro'),
+          Titulo(tr('Cambios del libro')),
           if (cambios.isEmpty && cierres.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
-              child: Text('Sin cambios registrados.'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(tr('Sin cambios registrados.')),
             )
           else
             Grupo([
               for (final c in cierres)
                 Renglon(
-                  '${c['cerrado'] ? 'Cierre' : 'Reapertura'} de ${c['periodo']}',
+                  tr('{0} de {1}', [c['cerrado'] ? tr('Cierre') : tr('Reapertura'), c['periodo']]),
                   icono: Iconos.cierres,
                   nota: c['usuario'],
                 ),
               for (final x in cambios)
                 Renglon(
-                  '${x['accion']}, ${x['tabla']}',
+                  '${trDato(x['accion'])}, ${trDato(x['tabla'])}',
                   icono: Iconos.historial,
                   nota:
-                      '${x['usuario']}, ${x['instante'].substring(0, 10)}\n'
-                      'De ${monto(x['anterior'])} a ${monto(x['actual'])}',
+                      tr('{0}, {1}\n'
+                      'De {2} a {3}', [x['usuario'], x['instante'].substring(0, 10), monto(x['anterior']), monto(x['actual'])]),
                 ),
             ]),
         ],

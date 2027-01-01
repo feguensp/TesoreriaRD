@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../almacen.dart';
 import '../formato.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../gestion.dart';
 import 'comunes.dart';
@@ -93,7 +94,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
     if (cantidades.values.any(
       (c) => c.text.trim().isNotEmpty && (int.tryParse(c.text.trim()) ?? -1) < 0,
     )) {
-      aviso(context, 'Use cantidades enteras no negativas');
+      aviso(context, tr('Use cantidades enteras no negativas'));
       return false;
     }
     if (montoValido(transferencia.text) && montoValido(cheques.text)) return true;
@@ -116,11 +117,11 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
     void redibujar() => setState(() {});
     return protegido(Scaffold(
       appBar: AppBar(
-        title: const Text('Conteo del sábado'),
+        title: Text(tr('Conteo del sábado')),
         actions: [
           if (!widget.auxiliar)
             IconButton(
-              tooltip: 'Informe en PDF',
+              tooltip: tr('Informe en PDF'),
               icon: const Icono(Iconos.pdf),
               onPressed: () {
                 if (!_montosValidos()) return;
@@ -129,10 +130,10 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
             ),
           if (o != null)
             IconButton(
-              tooltip: 'Eliminar',
+              tooltip: tr('Eliminar'),
               icon: const Icono(Iconos.eliminar),
               onPressed: () async {
-                final si = await confirmar(context, 'Eliminar conteo', '¿Eliminar este conteo?');
+                final si = await confirmar(context, tr('Eliminar conteo'), tr('¿Eliminar este conteo?'));
                 if (!si || !context.mounted) return;
                 final motivo = await pedirMotivo(context);
                 if (motivo == null || !context.mounted) return;
@@ -148,14 +149,14 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
       ),
       body: CuerpoFormulario(
         campos: [
-          if (widget.auxiliar) Campo('Culto', culto),
+          if (widget.auxiliar) Campo(tr('Culto'), culto),
           Pareja(
             CampoFecha(
-              etiqueta: 'Fecha del culto',
+              etiqueta: tr('Fecha del culto'),
               valor: fecha,
               alCambiar: (v) => setState(() => fecha = v ?? fecha),
             ),
-            Campo('Segunda persona', testigo),
+            Campo(tr('Segunda persona'), testigo),
           ),
           Card(
             child: Padding(
@@ -167,17 +168,17 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: Row(
                         children: [
-                          Expanded(child: Text('Valor', style: textos.bodySmall)),
+                          Expanded(child: Text(tr('Valor'), style: textos.bodySmall)),
                           SizedBox(
                             width: 84,
                             child: Text(
-                              'Cantidad',
+                              tr('Cantidad'),
                               textAlign: TextAlign.center,
                               style: textos.bodySmall,
                             ),
                           ),
                           Expanded(
-                            child: Text('Importe', textAlign: TextAlign.end, style: textos.bodySmall),
+                            child: Text(tr('Importe'), textAlign: TextAlign.end, style: textos.bodySmall),
                           ),
                         ],
                       ),
@@ -196,7 +197,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
                             ),
                           ),
                           CampoMonto(
-                            'Cantidad de RD\$ $d',
+                            tr('Cantidad de RD\$ {0}', [d]),
                             cantidades[d]!,
                             entero: true,
                             ancho: 84,
@@ -221,8 +222,8 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
           ),
           const SizedBox(height: 12),
           Pareja(
-            Campo('Transferencias', transferencia, numero: true, alCambiar: (_) => redibujar()),
-            Campo('Cheques', cheques, numero: true, alCambiar: (_) => redibujar()),
+            Campo(tr('Transferencias'), transferencia, numero: true, alCambiar: (_) => redibujar()),
+            Campo(tr('Cheques'), cheques, numero: true, alCambiar: (_) => redibujar()),
           ),
         ],
         pie: Column(
@@ -232,7 +233,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: TotalPie('Contado', c.total)),
+                Expanded(child: TotalPie(tr('Contado'), c.total)),
                 const SizedBox(width: 12),
                 if (!widget.auxiliar)
                   Expanded(
@@ -240,16 +241,16 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          'En sobres ${cifra(sobres)}',
+                          tr('En sobres {0}', [cifra(sobres)]),
                           textAlign: TextAlign.end,
                           style: textos.bodySmall,
                         ),
                         Text(
                           c.total == sobres
-                              ? 'Coincide'
+                              ? tr('Coincide')
                               : c.total > sobres
-                              ? 'Sobran ${cifra(c.total - sobres)}'
-                              : 'Faltan ${cifra(sobres - c.total)}',
+                              ? tr('Sobran {0}', [cifra(c.total - sobres)])
+                              : tr('Faltan {0}', [cifra(sobres - c.total)]),
                           textAlign: TextAlign.end,
                           style: textos.titleMedium?.copyWith(
                             color: c.total == sobres ? colores.secondary : colores.error,
@@ -279,7 +280,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
               }
               if (context.mounted) Navigator.pop(context);
             },
-            child: const Text('Guardar conteo'),
+            child: Text(tr('Guardar conteo')),
           ),
           ],
         ),

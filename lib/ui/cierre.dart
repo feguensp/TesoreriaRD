@@ -8,6 +8,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
@@ -48,7 +49,7 @@ List<PasoCierre> pasosDelCierre(Datos d, int mes, {DateTime? hoy}) {
 
   final bancos = [
     for (final c in l.cuentas)
-      if (c.esBanco && !_listo(calc.conciliacion(c.id, mes))) c.nombre,
+      if (c.esBanco && !_listo(calc.conciliacion(c.id, mes))) c.rotulo,
   ];
 
   final inicios = {for (final r in d.delAnio('Cotejo')) DateTime.parse(r['inicio'])};
@@ -61,47 +62,47 @@ List<PasoCierre> pasosDelCierre(Datos d, int mes, {DateTime? hoy}) {
   final cerrado = d.cerrado(periodoId(d.activo, mes));
   return [
     PasoCierre(
-      'Contar los cultos',
+      tr('Contar los cultos'),
       sinContar.isNotEmpty
-          ? 'Falta contar el ${enumerar(sinContar.map((f) => '${f.day}'))}.'
+          ? tr('Falta contar el {0}.', [enumerar(sinContar.map((f) => '${f.day}'))])
           : sinCuadrar > 0
-          ? '$sinCuadrar ${sinCuadrar == 1 ? 'conteo está' : 'conteos están'} sin cuadrar con los sobres.'
+          ? tr('{0} {1} sin cuadrar con los sobres.', [sinCuadrar, sinCuadrar == 1 ? tr('conteo está') : tr('conteos están')])
           : dias.isEmpty
-          ? 'Todavía no hay sábados en este mes.'
-          : 'Los sábados están contados y cuadrados.',
+          ? tr('Todavía no hay sábados en este mes.')
+          : tr('Los sábados están contados y cuadrados.'),
       dias.isNotEmpty && sinContar.isEmpty && sinCuadrar == 0,
-      'contar los cultos',
+      tr('contar los cultos'),
     ),
     PasoCierre(
-      'Conciliar los bancos',
+      tr('Conciliar los bancos'),
       bancos.isEmpty
-          ? 'Todos los bancos están conciliados.'
-          : 'Falta conciliar ${enumerar(bancos)}.',
+          ? tr('Todos los bancos están conciliados.')
+          : tr('Falta conciliar {0}.', [enumerar(bancos)]),
       bancos.isEmpty,
-      bancos.isEmpty ? '' : 'conciliar ${bancos.first}',
+      bancos.isEmpty ? '' : tr('conciliar {0}', [bancos.first]),
     ),
     PasoCierre(
-      'Cotejar con el campo',
+      tr('Cotejar con el campo'),
       sinCotejar.isEmpty && dias.isNotEmpty
-          ? 'Las semanas del mes están cotejadas.'
-          : 'Compare los totales por semana con los que tiene el campo.',
+          ? tr('Las semanas del mes están cotejadas.')
+          : tr('Compare los totales por semana con los que tiene el campo.'),
       dias.isNotEmpty && sinCotejar.isEmpty,
-      'cotejar con el campo',
+      tr('cotejar con el campo'),
     ),
     PasoCierre(
-      'Enviar la remesa',
+      tr('Enviar la remesa'),
       r.pendienteAcumulado <= 0
-          ? 'No queda nada por enviar.'
+          ? tr('No queda nada por enviar.')
           : '${rd(r.pendienteAcumulado)}.'
-                '${antes > 0 && mes > 1 ? ' Incluye ${cifra(antes)} de antes de ${meses[mes - 1].toLowerCase()}.' : ''}',
+                '${antes > 0 && mes > 1 ? tr(' Incluye {0} de antes de {1}.', [cifra(antes), mesEnFrase(mes)]) : ''}',
       r.pendienteAcumulado <= 0,
-      'enviar la remesa',
+      tr('enviar la remesa'),
     ),
     PasoCierre(
-      'Revisar el informe y cerrar',
-      cerrado ? 'El mes está cerrado.' : 'Lo firman el tesorero y el anciano. Puede pedir otra firma.',
+      tr('Revisar el informe y cerrar'),
+      cerrado ? tr('El mes está cerrado.') : tr('Lo firman el tesorero y el anciano. Puede pedir otra firma.'),
       cerrado,
-      'revisar el informe y cerrar',
+      tr('revisar el informe y cerrar'),
     ),
   ];
 }
@@ -134,13 +135,13 @@ class _PantallaCierreState extends State<PantallaCierre> {
         .length;
     if (!await confirmar(
       context,
-      'Cerrar ${meses[mes - 1].toLowerCase()}',
+      tr('Cerrar {0}', [mesEnFrase(mes)]),
       [
-        if (faltan > 0) 'Quedan $faltan pasos sin completar.',
-        if (tareas > 0) 'Actividades pendientes en la agenda: $tareas.',
-        'Se guardará una copia del informe mensual.',
+        if (faltan > 0) tr('Quedan {0} pasos sin completar.', [faltan]),
+        if (tareas > 0) tr('Actividades pendientes en la agenda: {0}.', [tareas]),
+        tr('Se guardará una copia del informe mensual.'),
       ].join(' '),
-      boton: 'Cerrar el mes',
+      boton: tr('Cerrar el mes'),
     )) {
       return;
     }
@@ -150,9 +151,9 @@ class _PantallaCierreState extends State<PantallaCierre> {
 
   Future<void> _reabrir() => _ejecutar(() async {
     final mes = almacen.mes;
-    final v = await pedir(context, 'Reabrir ${meses[mes - 1].toLowerCase()}', {
+    final v = await pedir(context, tr('Reabrir {0}', [mesEnFrase(mes)]), {
       'Motivo': null,
-    }, boton: 'Reabrir');
+    }, boton: tr('Reabrir'));
     if (v != null) await almacen.operar((x, u) => x.cierre(u, mes, motivo: v['Motivo']!));
   });
 
@@ -165,7 +166,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
         return [
           FilledButton(
             onPressed: () => irAlLibro(context, VistaLibro.cultos),
-            child: const Text('Ver los cultos'),
+            child: Text(tr('Ver los cultos')),
           ),
         ];
       case 1:
@@ -176,12 +177,12 @@ class _PantallaCierreState extends State<PantallaCierre> {
         return [
           for (final (c, x) in bancos)
             Renglon(
-              c.nombre,
+              c.rotulo,
               nota: _listo(x)
-                  ? 'Listo'
+                  ? tr('Listo')
                   : x.partidas.isEmpty
-                  ? 'Anote el saldo del estado de cuenta'
-                  : '${x.partidas.length} ${x.partidas.length == 1 ? 'partida' : 'partidas'} sin marcar',
+                  ? tr('Anote el saldo del estado de cuenta')
+                  : tr('{0} {1} sin marcar', [x.partidas.length, x.partidas.length == 1 ? tr('partida') : tr('partidas')]),
               cola: _listo(x) ? const Icono(Iconos.listo, tamano: 20) : null,
               alTocar: () => abrir(context, PantallaConciliacion(cuentaId: c.id)),
             ),
@@ -191,7 +192,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
               child: FilledButton.icon(
                 onPressed: () => importarEstadoDeCuenta(context, c.id),
                 icon: const Icono(Iconos.subir, tamano: 20),
-                label: Text('Importar estado de ${c.nombre}', textAlign: TextAlign.center),
+                label: Text(tr('Importar estado de {0}', [c.rotulo]), textAlign: TextAlign.center),
               ),
             ),
         ];
@@ -199,19 +200,19 @@ class _PantallaCierreState extends State<PantallaCierre> {
         return [
           FilledButton(
             onPressed: () => abrir(context, const GestionLocal(Seccion.cotejo)),
-            child: const Text('Cotejar las semanas'),
+            child: Text(tr('Cotejar las semanas')),
           ),
         ];
       case 3:
         return [
           FilledButton(
             onPressed: () => abrir(context, const FormEgreso(remesa: true)),
-            child: const Text('Registrar el pago'),
+            child: Text(tr('Registrar el pago')),
           ),
           const SizedBox(height: 8),
           OutlinedButton(
             onPressed: () => abrir(context, const GestionLocal(Seccion.remesas)),
-            child: const Text('Pagos y acuses del campo'),
+            child: Text(tr('Pagos y acuses del campo')),
           ),
         ];
       default:
@@ -219,12 +220,12 @@ class _PantallaCierreState extends State<PantallaCierre> {
           SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
           OutlinedButton(
             onPressed: () => abrir(context, VistaInforme.mensual(mes)),
-            child: const Text('Revisar el informe'),
+            child: Text(tr('Revisar el informe')),
           ),
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _ocupado ? null : _cerrar,
-            child: Text('Cerrar ${meses[mes - 1].toLowerCase()}'),
+            child: Text(tr('Cerrar {0}', [mesEnFrase(mes)])),
           ),
         ];
     }
@@ -236,7 +237,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
     builder: (context, _) {
       final d = almacen.datos;
       final mes = almacen.mes;
-      final nombre = meses[mes - 1].toLowerCase();
+      final nombre = mesEnFrase(mes);
       final p = periodoId(d.activo, mes);
       final cerrado = d.cerrado(p);
       final pasos = pasosDelCierre(d, mes);
@@ -245,7 +246,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
       final eventos = d.tipo('Cierre').where((r) => r['periodo'] == p).toList().reversed;
       return Scaffold(
         appBar: AppBar(
-          title: Text(cerrado ? 'Cierre de $nombre' : 'Cerrar $nombre'),
+          title: Text(cerrado ? tr('Cierre de {0}', [nombre]) : tr('Cerrar {0}', [nombre])),
           actions: const [SelectorMes(), SizedBox(width: 12)],
         ),
         body: ListView(
@@ -256,14 +257,14 @@ class _PantallaCierreState extends State<PantallaCierre> {
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 16),
               child: Text(
                 cerrado
-                    ? 'El mes está cerrado. Para cambiar un registro de $nombre o de un mes anterior, reábralo primero.'
-                    : 'Al terminar, nadie podrá cambiar los registros de $nombre sin reabrir el mes.',
+                    ? tr('El mes está cerrado. Para cambiar un registro de {0} o de un mes anterior, reábralo primero.', [nombre])
+                    : tr('Al terminar, nadie podrá cambiar los registros de {0} sin reabrir el mes.', [nombre]),
               ),
             ),
             if (cerrado)
               OutlinedButton(
                 onPressed: _ocupado ? null : _reabrir,
-                child: Text('Reabrir $nombre'),
+                child: Text(tr('Reabrir {0}', [nombre])),
               )
             else
               for (final (i, paso) in pasos.indexed)
@@ -276,11 +277,11 @@ class _PantallaCierreState extends State<PantallaCierre> {
                   acciones: i == abierto ? _acciones(i) : const [],
                 ),
             if (eventos.isNotEmpty) ...[
-              const Titulo('Historial de este mes'),
+              Titulo(tr('Historial de este mes')),
               Grupo([
                 for (final r in eventos)
                   Renglon(
-                    r['cerrado'] ? 'Informe archivado' : 'Mes reabierto',
+                    r['cerrado'] ? tr('Informe archivado') : tr('Mes reabierto'),
                     icono: r['cerrado'] ? Iconos.pdf : Iconos.deshacer,
                     nota: [
                       if (!r['cerrado']) r['motivo'],
@@ -342,7 +343,7 @@ class _Paso extends StatelessWidget {
               Text(
                 paso.titulo,
                 semanticsLabel:
-                    'Paso $numero. ${paso.titulo}. ${paso.hecho ? 'Listo' : 'Pendiente'}',
+                    tr('Paso {0}. {1}. {2}', [numero, paso.titulo, paso.hecho ? tr('Listo') : tr('Pendiente')]),
                 style: tema.textTheme.titleMedium?.copyWith(
                   color: paso.hecho || abierto ? null : m.suave,
                 ),

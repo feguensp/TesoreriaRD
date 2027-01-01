@@ -5,6 +5,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'iconos.dart';
@@ -21,41 +22,41 @@ class PantallaReglas extends StatelessWidget {
       final bancos = l.cuentas.where((c) => c.esBanco).length;
       final cajas = l.cuentas.length - bancos;
       final textos = Theme.of(context).textTheme;
-      Widget lista(Tipo t, Dibujo icono, String nota) => Renglon(_titulos[t]!,
+      Widget lista(Tipo t, Dibujo icono, String nota) => Renglon(trDato(_titulos[t]),
           icono: icono, nota: nota, alTocar: () => abrir(context, ListaConfig(t)));
       return Scaffold(
-        appBar: AppBar(title: const Text('Reglas del libro')),
+        appBar: AppBar(title: Text(tr('Reglas del libro'))),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            const Titulo('Dónde se guarda y de quién es'),
+            Titulo(tr('Dónde se guarda y de quién es')),
             Grupo([
               lista(Tipo.cuentas, Iconos.cuentas,
-                  '$cajas ${cajas == 1 ? 'caja' : 'cajas'} y $bancos ${bancos == 1 ? 'banco' : 'bancos'}, con saldo inicial'),
+                  tr('{0} {1} y {2} {3}, con saldo inicial', [cajas, cajas == 1 ? tr('caja') : tr('cajas'), bancos, bancos == 1 ? tr('banco') : tr('bancos')])),
               lista(Tipo.departamentos, Iconos.porcentajes,
-                  '${l.departamentos.length}, por porcentaje o partida'),
+                  tr('{0}, por porcentaje o partida', [l.departamentos.length])),
             ]),
-            const Titulo('Cómo se clasifica'),
+            Titulo(tr('Cómo se clasifica')),
             Grupo([
-              lista(Tipo.conceptos, Iconos.concepto, 'Qué parte va al campo y cuál se queda'),
-              lista(Tipo.categorias, Iconos.categoria, 'En qué se gasta'),
+              lista(Tipo.conceptos, Iconos.concepto, tr('Qué parte va al campo y cuál se queda')),
+              lista(Tipo.categorias, Iconos.categoria, tr('En qué se gasta')),
             ]),
-            const Titulo('Cálculos'),
+            Titulo(tr('Cálculos')),
             Grupo([
-              Renglon('Impuesto bancario',
-                  nota: 'Cheques y transferencias',
+              Renglon(tr('Impuesto bancario'),
+                  nota: tr('Cheques y transferencias'),
                   cola: Text(pct(l.tasaImpuesto), style: textos.titleSmall),
                   alTocar: () => abrir(context, const FormCalculos())),
-              Renglon('Por remitir de ${l.anio - 1}',
-                  nota: 'Lo que quedó sin enviar al campo',
+              Renglon(tr('Por remitir de {0}', [l.anio - 1]),
+                  nota: tr('Lo que quedó sin enviar al campo'),
                   monto: l.pendienteAnterior,
                   alTocar: () => abrir(context, const FormCalculos())),
             ]),
-            const Titulo('Año contable'),
+            Titulo(tr('Año contable')),
             Grupo([
-              Renglon('Libro en uso',
+              Renglon(tr('Libro en uso'),
                   icono: Iconos.fecha,
-                  nota: 'Cambiar de año o abrir el siguiente',
+                  nota: tr('Cambiar de año o abrir el siguiente'),
                   cola: Text('${l.anio}', style: textos.titleSmall),
                   alTocar: () => abrir(context, const PantallaAnios())),
             ]),
@@ -89,7 +90,7 @@ class _FormCalculosState extends State<FormCalculos> with GuardarUnaVez, AvisaAl
   Future<void> _guardar() async {
     final t = double.tryParse(tasa.text.trim().replaceAll(',', '.'));
     if (t == null || !t.isFinite || t < 0 || t > 10) {
-      aviso(context, 'Revise el porcentaje del impuesto');
+      aviso(context, tr('Revise el porcentaje del impuesto'));
       return;
     }
     if (!montoValido(pendiente.text)) {
@@ -105,16 +106,16 @@ class _FormCalculosState extends State<FormCalculos> with GuardarUnaVez, AvisaAl
 
   @override
   Widget build(BuildContext context) => protegido(Scaffold(
-    appBar: AppBar(title: const Text('Cálculos')),
+    appBar: AppBar(title: Text(tr('Cálculos'))),
     body: CuerpoFormulario(
       campos: [
-        Campo('Impuesto a cheques y transferencias (%)', tasa, numero: true),
-        Campo('Por remitir al campo de ${almacen.libro.anio - 1}', pendiente, numero: true,
-            nota: 'Diezmos y ofrendas que quedaron sin enviar al empezar el año'),
+        Campo(tr('Impuesto a cheques y transferencias (%)'), tasa, numero: true),
+        Campo(tr('Por remitir al campo de {0}', [almacen.libro.anio - 1]), pendiente, numero: true,
+            nota: tr('Diezmos y ofrendas que quedaron sin enviar al empezar el año')),
       ],
       pie: SizedBox(
         width: double.infinity,
-        child: FilledButton(onPressed: _guardar, child: const Text('Guardar')),
+        child: FilledButton(onPressed: _guardar, child: Text(tr('Guardar'))),
       ),
     ),
   ));
@@ -141,33 +142,33 @@ class ListaConfig extends StatelessWidget {
         final l = almacen.libro;
         final List<List<String>> filas = switch (tipo) {
           Tipo.cuentas => [
-              for (final c in l.cuentas) [c.id, c.nombre, '${c.tipo}, inicial ${cifra(c.inicial)}']
+              for (final c in l.cuentas) [c.id, c.rotulo, tr('{0}, inicial {1}', [trDato(c.tipo), cifra(c.inicial)])]
             ],
           Tipo.departamentos => [
               for (final s in Calculo(l).departamentos(12))
                 [
                   s.depto.id,
-                  s.depto.nombre,
-                  '${s.depto.metodo == 'Partida' ? 'Partida ${rd(s.depto.partida)}' : pct(s.porcentajeEfectivo)}, inicial ${cifra(s.depto.inicial)}',
+                  s.depto.rotulo,
+                  tr('{0}, inicial {1}', [s.depto.metodo == 'Partida' ? tr('Partida {0}', [rd(s.depto.partida)]) : pct(s.porcentajeEfectivo), cifra(s.depto.inicial)]),
                 ]
             ],
           Tipo.conceptos => [
               for (final c in l.conceptos)
                 [
                   c.id,
-                  c.nombre,
+                  c.rotulo,
                   [
-                    for (final (n, v) in [('Campo', c.campo), ('Mundial', c.mundial), ('Radio', c.radio), ('Iglesia', c.local)])
+                    for (final (n, v) in [(tr('Campo'), c.campo), (tr('Mundial'), c.mundial), (tr('Radio'), c.radio), (tr('Iglesia'), c.local)])
                       if (v > 0.0000001) '$n ${pct(v)}',
                   ].join(', '),
                 ]
             ],
           Tipo.categorias => [
-              for (final c in l.categorias) [c.id, c.nombre, '']
+              for (final c in l.categorias) [c.id, c.rotulo, '']
             ],
         };
         return Scaffold(
-          appBar: AppBar(title: Text(_titulos[tipo]!)),
+          appBar: AppBar(title: Text(trDato(_titulos[tipo]))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
             children: [
@@ -179,7 +180,7 @@ class ListaConfig extends StatelessWidget {
             ],
           ),
           floatingActionButton: FloatingActionButton(
-            tooltip: 'Agregar',
+            tooltip: tr('Agregar'),
             onPressed: () => abrir(context, FormConfig(tipo)),
             child: const Icono(Iconos.agregar),
           ),
@@ -206,6 +207,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       ];
 
   final nombre = TextEditingController();
+  String _nombreGuardado = '';
   final inicial = TextEditingController(text: '0.00');
   final director = TextEditingController();
   final porcentaje = TextEditingController(text: '0');
@@ -224,14 +226,14 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
     String p(double v) => (v * 100).toStringAsFixed(2);
     for (final c in l.cuentas) {
       if (widget.tipo == Tipo.cuentas && c.id == widget.id) {
-        nombre.text = c.nombre;
+        _nombreGuardado = c.nombre;
         tipoCuenta = c.tipo;
         inicial.text = montoEditable(c.inicial);
       }
     }
     for (final d in l.departamentos) {
       if (widget.tipo == Tipo.departamentos && d.id == widget.id) {
-        nombre.text = d.nombre;
+        _nombreGuardado = d.nombre;
         director.text = d.director;
         metodo = d.metodo;
         porcentaje.text = p(d.porcentaje);
@@ -241,7 +243,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
     }
     for (final c in l.conceptos) {
       if (widget.tipo == Tipo.conceptos && c.id == widget.id) {
-        nombre.text = c.nombre;
+        _nombreGuardado = c.nombre;
         campo.text = p(c.campo);
         mundial.text = p(c.mundial);
         radio.text = p(c.radio);
@@ -249,8 +251,9 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       }
     }
     for (final c in l.categorias) {
-      if (widget.tipo == Tipo.categorias && c.id == widget.id) nombre.text = c.nombre;
+      if (widget.tipo == Tipo.categorias && c.id == widget.id) _nombreGuardado = c.nombre;
     }
+    nombre.text = trDato(_nombreGuardado);
   }
 
   @override
@@ -265,7 +268,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   double _fraccion(TextEditingController c) {
     final texto = c.text.trim().replaceAll(',', '.').replaceAll('%', '').trim();
     final valor = texto.isEmpty ? 0.0 : double.tryParse(texto);
-    if (valor == null || !valor.isFinite) throw StateError('Porcentaje no válido: ${c.text}');
+    if (valor == null || !valor.isFinite) throw StateError(tr('Porcentaje no válido: {0}', [c.text]));
     return valor / 100;
   }
 
@@ -273,10 +276,12 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   void _aplicar() {
     final l = almacen.libro;
     final id = widget.id ?? nuevoId();
-    final n = nombre.text.trim();
-    exigir(n.isNotEmpty, 'Escriba el nombre');
+    final escrito = nombre.text.trim();
+    // Un nombre de fábrica se muestra traducido; si no se cambió, se guarda el original.
+    final n = escrito == trDato(_nombreGuardado) ? _nombreGuardado : escrito;
+    exigir(n.isNotEmpty, tr('Escriba el nombre'));
     exigir(montoValido(inicial.text) && montoValido(partida.text), avisoMonto);
-    exigir((leerMonto(partida.text) ?? 0) >= 0, 'La partida no puede ser negativa');
+    exigir((leerMonto(partida.text) ?? 0) >= 0, tr('La partida no puede ser negativa'));
     switch (widget.tipo) {
       case Tipo.cuentas:
         final x = Cuenta(
@@ -291,7 +296,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           }
         }
         exigir(pc >= 0 && suma <= 1.000001,
-            'Los porcentajes sumarían ${pct(suma)}; no pueden pasar de 100%');
+            tr('Los porcentajes sumarían {0}; no pueden pasar de 100%', [pct(suma)]));
         final x = Departamento(
             id: id,
             nombre: n,
@@ -304,7 +309,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       case Tipo.conceptos:
         final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
         exigir(a >= 0 && b >= 0 && c >= 0 && a + b + c <= 1.000000001,
-            'La suma de los porcentajes no puede pasar de 100%');
+            tr('La suma de los porcentajes no puede pasar de 100%'));
         final x = Concepto(
             id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId);
         _poner(l.conceptos, x, (k) => k.id == id);
@@ -350,10 +355,10 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
 
   Future<void> _borrar(String id) async {
     if (_enUso(id)) {
-      aviso(context, 'No se puede eliminar: es obligatorio o tiene registros');
+      aviso(context, tr('No se puede eliminar: es obligatorio o tiene registros'));
       return;
     }
-    final si = await confirmar(context, 'Eliminar', '¿Eliminar "${nombre.text}"?');
+    final si = await confirmar(context, tr('Eliminar'), tr('¿Eliminar "{0}"?', [nombre.text]));
     if (!si || !mounted) return;
     final l = almacen.libro;
     await guardarYCerrar(() {
@@ -376,9 +381,9 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
     final t = widget.tipo;
     return protegido(Scaffold(
       appBar: AppBar(
-        title: Text(_titulos[t]!),
+        title: Text(trDato(_titulos[t])),
         actions: [
-          if (id != null) IconButton(tooltip: 'Eliminar', icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
+          if (id != null) IconButton(tooltip: tr('Eliminar'), icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
         ],
       ),
       body: CuerpoFormulario(
@@ -386,53 +391,53 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           width: double.infinity,
           child: FilledButton(
             onPressed: () => guardarYCerrar(_aplicar),
-            child: const Text('Guardar'),
+            child: Text(tr('Guardar')),
           ),
         ),
         campos: [
-          Campo('Nombre', nombre),
+          Campo(tr('Nombre'), nombre),
           if (t == Tipo.cuentas) ...[
             Selector(
-                etiqueta: 'Tipo',
+                etiqueta: tr('Tipo'),
                 valor: tipoCuenta,
-                opciones: const {'Efectivo': 'Efectivo', 'Banco': 'Banco'},
+                opciones: {'Efectivo': tr('Efectivo'), 'Banco': tr('Banco')},
                 alCambiar: (v) => setState(() => tipoCuenta = v)),
-            Campo('Saldo inicial al 1 de enero', inicial, numero: true),
+            Campo(tr('Saldo inicial al 1 de enero'), inicial, numero: true),
           ],
           if (t == Tipo.departamentos) ...[
-            Campo('Director(a)', director),
+            Campo(tr('Director(a)'), director),
             if (id != idGastosGenerales) ...[
               Selector(
-                  etiqueta: 'Método',
+                  etiqueta: tr('Método'),
                   valor: metodo,
-                  opciones: const {'Porcentaje': 'Porcentaje', 'Partida': 'Partida fija anual'},
+                  opciones: {'Porcentaje': tr('Porcentaje'), 'Partida': tr('Partida fija anual')},
                   alCambiar: (v) => setState(() => metodo = v)),
               if (metodo == 'Porcentaje')
-                Campo('Porcentaje (%)', porcentaje, numero: true)
+                Campo(tr('Porcentaje (%)'), porcentaje, numero: true)
               else
-                Campo('Partida anual', partida, numero: true),
+                Campo(tr('Partida anual'), partida, numero: true),
             ] else
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: Text('Gastos generales recibe el porcentaje que sobra.'),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(tr('Gastos generales recibe el porcentaje que sobra.')),
               ),
-            Campo('Saldo inicial', inicial, numero: true),
+            Campo(tr('Saldo inicial'), inicial, numero: true),
           ],
           if (t == Tipo.conceptos) ...[
-            Campo('% Asociación / Misión', campo, numero: true),
-            Campo('% Misión Mundial', mundial, numero: true),
-            Campo('% Radio Amanecer', radio, numero: true),
+            Campo(tr('% Asociación / Misión'), campo, numero: true),
+            Campo(tr('% Misión Mundial'), mundial, numero: true),
+            Campo(tr('% Radio Amanecer'), radio, numero: true),
             Selector(
-                etiqueta: 'Departamento por defecto',
+                etiqueta: tr('Departamento por defecto'),
                 valor: deptoId,
-                opciones: {'': 'Distribuir por porcentaje', ...opcionesDeptos(almacen.libro)},
+                opciones: {'': tr('Distribuir por porcentaje'), ...opcionesDeptos(almacen.libro)},
                 alCambiar: (v) => setState(() => deptoId = v)),
           ],
           if (t == Tipo.departamentos)
-            const Text('Los cambios de porcentaje recalculan todo el año activo.'),
+            Text(tr('Los cambios de porcentaje recalculan todo el año activo.')),
           if (t == Tipo.conceptos)
-            const Text(
-                'Se aplican a los ingresos nuevos. Los ya registrados conservan su distribución.'),
+            Text(
+                tr('Se aplican a los ingresos nuevos. Los ya registrados conservan su distribución.')),
         ],
       ),
     ));
@@ -452,23 +457,23 @@ class PantallaAnios extends StatelessWidget {
         final ultimo = anios.last;
         final anterior = d.libros[d.activo - 1];
         return Scaffold(
-          appBar: AppBar(title: const Text('Años')),
+          appBar: AppBar(title: Text(tr('Años'))),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               Grupo([
                 for (final a in anios)
-                  Renglon('Año $a',
-                      nota: a == d.activo ? 'En uso' : null,
+                  Renglon(tr('Año {0}', [a]),
+                      nota: a == d.activo ? tr('En uso') : null,
                       cola: a == d.activo ? const Icono(Iconos.listo) : const SizedBox.shrink(),
                       alTocar: () => guardarCambio(context, () => d.activo = a)),
               ]),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: () async {
-                  final si = await confirmar(context, 'Abrir ${ultimo + 1}',
-                      'Se crea el año ${ultimo + 1} con los saldos de cierre de $ultimo.',
-                      boton: 'Crear');
+                  final si = await confirmar(context, tr('Abrir {0}', [ultimo + 1]),
+                      tr('Se crea el año {0} con los saldos de cierre de {1}.', [ultimo + 1, ultimo]),
+                      boton: tr('Crear'));
                   if (!si || !context.mounted) return;
                   await guardarCambio(context, () {
                     final nuevo = Calculo(d.libros[ultimo]!).libroSiguiente();
@@ -477,7 +482,7 @@ class PantallaAnios extends StatelessWidget {
                     almacen.mes = 1;
                   });
                 },
-                child: Text('Abrir el año ${ultimo + 1}'),
+                child: Text(tr('Abrir el año {0}', [ultimo + 1])),
               ),
               if (anterior != null) const SizedBox(height: 8),
               if (anterior != null)
@@ -496,27 +501,27 @@ class PantallaAnios extends StatelessWidget {
                     void comparar(String nombre, int antes, int despues) {
                       if (antes != despues) cambios.add('$nombre: ${rd(antes)} → ${rd(despues)}');
                     }
-                    comparar('Remesa pendiente',actual.pendienteAnterior,propuesta.pendienteAnterior);
+                    comparar(tr('Remesa pendiente'),actual.pendienteAnterior,propuesta.pendienteAnterior);
                     for (final (i,c) in actual.cuentas.indexed) {
-                      comparar('Cuenta ${c.nombre}', c.inicial, propuesta.cuentas[i].inicial);
+                      comparar(tr('Cuenta {0}', [c.rotulo]), c.inicial, propuesta.cuentas[i].inicial);
                     }
                     for (final (i,f) in actual.departamentos.indexed) {
-                      comparar('Departamento ${f.nombre}', f.inicial, propuesta.departamentos[i].inicial);
+                      comparar(tr('Departamento {0}', [f.rotulo]), f.inicial, propuesta.departamentos[i].inicial);
                     }
-                    String detalle(Transito t) => '${t.cuentaId}, ${t.descripcion}, ${rd(t.monto)}, ${fechaCorta(t.fecha)}, ${t.fechaBanco == null ? "pendiente" : fechaCorta(t.fechaBanco!)}';
+                    String detalle(Transito t) => '${t.cuentaId}, ${t.descripcion}, ${rd(t.monto)}, ${fechaCorta(t.fecha)}, ${t.fechaBanco == null ? tr('pendiente') : fechaCorta(t.fechaBanco!)}';
                     final antes = {for(final t in actual.transito)t.id:detalle(t)};
                     final despues = {for(final t in propuesta.transito)t.id:detalle(t)};
                     for (final id in {...antes.keys,...despues.keys}) {
-                      if(antes[id]!=despues[id]) cambios.add('Tránsito $id: ${antes[id] ?? "—"} → ${despues[id] ?? "—"}');
+                      if(antes[id]!=despues[id]) cambios.add(tr('Tránsito {0}: {1} → {2}', [id, antes[id] ?? "—", despues[id] ?? "—"]));
                     }
                     if (cambios.isEmpty) {
-                      aviso(context,'Los saldos ya están actualizados');
+                      aviso(context,tr('Los saldos ya están actualizados'));
                       return;
                     }
-                    final si = await confirmar(context,'Actualizar saldos de ${actual.anio}',cambios.join('\n\n'),boton:'Actualizar');
+                    final si = await confirmar(context,tr('Actualizar saldos de {0}', [actual.anio]),cambios.join('\n\n'),boton:tr('Actualizar'));
                     if (si && context.mounted) await guardarCambio(context, () => d.libros[actual.anio] = propuesta);
                   },
-                  child: Text('Actualizar saldos iniciales desde ${anterior.anio}'),
+                  child: Text(tr('Actualizar saldos iniciales desde {0}', [anterior.anio])),
                 ),
             ],
           ),

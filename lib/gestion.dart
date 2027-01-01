@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'adjuntos.dart';
 import 'contabilidad.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 typedef Ficha = Map<String, dynamic>;
@@ -42,9 +43,9 @@ extension Gestion on Datos {
     final abrir = cerrado(p);
     exigir(
       abrir ? motivo.trim().isNotEmpty : informe.isNotEmpty,
-      abrir ? 'Indique el motivo' : 'Falta el informe',
+      abrir ? tr('Indique el motivo') : tr('Falta el informe'),
     );
-    exigir(abrir || Calculo(libro).resumen(mes).cuadrado, 'Revise el cuadre antes del cierre');
+    exigir(abrir || Calculo(libro).resumen(mes).cuadrado, tr('Revise el cuadre antes del cierre'));
     registrar('Cierre', usuario, {
       'periodo': p,
       'cerrado': !abrir,
@@ -68,7 +69,7 @@ extension Gestion on Datos {
           uno.trim().isNotEmpty &&
           dos.trim().isNotEmpty &&
           normal(uno) != normal(dos),
-      'Indique culto y dos responsables distintos',
+      tr('Indique culto y dos responsables distintos'),
     );
     final fecha = fechaIso(conteo.fecha);
     exigir(
@@ -78,12 +79,12 @@ extension Gestion on Datos {
                 r['conteo'] == conteo.id ||
                 (r['fecha'] == fecha && normal(r['culto']) == normal(culto)),
           ),
-      'Conteo o culto ya registrado',
+      tr('Conteo o culto ya registrado'),
     );
     final filas = libro.ingresos.where((i) => ids.contains(i.id)).toList();
     exigir(
       filas.isNotEmpty && filas.length == ids.length && !ids.any(asignadas.contains),
-      'Revise las líneas del lote',
+      tr('Revise las líneas del lote'),
     );
     final medios = {
       'Efectivo': conteo.efectivo,
@@ -96,18 +97,18 @@ extension Gestion on Datos {
         fechaIso(i.fecha) == fecha &&
             medios.containsKey(i.metodo) &&
             libro.lineasSobre(i).every((x) => ids.contains(x.id)),
-        'Seleccione sobres completos del mismo día',
+        tr('Seleccione sobres completos del mismo día'),
       );
       medios[i.metodo] = medios[i.metodo]! - i.monto;
       if (i.metodo == 'Efectivo') {
         exigir(
           !libro.cuentas.firstWhere((c) => c.id == i.cuentaId).esBanco,
-          'El efectivo debe ingresar en caja',
+          tr('El efectivo debe ingresar en caja'),
         );
         cajas.update(i.cuentaId, (n) => n + i.monto, ifAbsent: () => i.monto);
       }
     }
-    exigir(medios.values.every((v) => v == 0), 'Diferencia en centavos por medio: $medios');
+    exigir(medios.values.every((v) => v == 0), tr('Diferencia en centavos por medio: {0}', [medios]));
     return registrar('Lote', usuario, {
       'fecha': fecha,
       'culto': culto,
@@ -138,17 +139,17 @@ extension Gestion on Datos {
           fecha.year == activo &&
           !fecha.isBefore(DateTime.parse(lote['fecha'])) &&
           ref.trim().isNotEmpty,
-      'Revise fecha y comprobante',
+      tr('Revise fecha y comprobante'),
     );
     exigir(
       libro.cuentas.any((c) => c.id == banco && c.esBanco) &&
           libro.cuentas.any((c) => c.id == caja && !c.esBanco),
-      'Revise caja y banco',
+      tr('Revise caja y banco'),
     );
-    exigir(monto > 0 && monto <= porDepositar(lote, caja), 'Monto fuera del efectivo pendiente');
+    exigir(monto > 0 && monto <= porDepositar(lote, caja), tr('Monto fuera del efectivo pendiente'));
     exigir(
       !libro.trasladosCuenta.any((t) => t.haciaId == banco && normal(t.referencia) == normal(ref)),
-      'Comprobante repetido',
+      tr('Comprobante repetido'),
     );
     final t = TrasladoCuenta(
       id: nuevoId(),
@@ -157,7 +158,7 @@ extension Gestion on Datos {
       haciaId: banco,
       monto: monto,
       referencia: ref,
-      descripcion: 'Depósito: ${lote['culto']}',
+      descripcion: tr('Depósito: {0}', [lote['culto']]),
     );
     libro.trasladosCuenta.add(t);
     registrar('Depósito', usuario, {
@@ -185,7 +186,7 @@ extension Gestion on Datos {
   Ficha cotejar(String usuario, DateTime inicio, String concepto, String codigo, int reportado) {
     exigir(
       RegExp(r'^[a-zA-Z0-9][a-zA-Z0-9_.-]*$').hasMatch(codigo) && reportado >= 0,
-      'Revise código e importe',
+      tr('Revise código e importe'),
     );
     final codigos = {
       for (final r in tipo('Cotejo').where((r) => r['inicio'] == fechaIso(inicio)))
@@ -194,7 +195,7 @@ extension Gestion on Datos {
     codigos.remove(concepto);
     exigir(
       !codigos.values.any((c) => normal(c) == normal(codigo)),
-      'Código ya asignado a otro concepto esta semana',
+      tr('Código ya asignado a otro concepto esta semana'),
     );
     final local = semana(inicio)[concepto] ?? 0;
     return registrar('Cotejo', usuario, {
@@ -220,13 +221,13 @@ extension Gestion on Datos {
   Ficha aplicarPago(String usuario, Egreso e, String periodo, String comprobante) {
     exigir(
       libro.egresos.contains(e) && e.categoriaId == idRemesa && comprobante.trim().isNotEmpty,
-      'Seleccione un egreso de remesa y su comprobante',
+      tr('Seleccione un egreso de remesa y su comprobante'),
     );
-    exigir(!tipo('Remesa').any((r) => r['egreso'] == e.id), 'Pago ya aplicado');
+    exigir(!tipo('Remesa').any((r) => r['egreso'] == e.id), tr('Pago ya aplicado'));
     exigir(
       periodo.compareTo(periodoId(e.fecha.year, e.fecha.month)) <= 0 &&
           e.monto <= obligado(periodo) - enviado(periodo),
-      'Revise período e importe pendiente',
+      tr('Revise período e importe pendiente'),
     );
     return registrar('Remesa', usuario, {
       'egreso': e.id,
@@ -242,7 +243,7 @@ extension Gestion on Datos {
       tipo('Remesa').contains(pago) &&
           acuse.trim().isNotEmpty &&
           !tipo('Acuse').any((r) => r['pago'] == pago['id']),
-      'Acuse inválido o repetido',
+      tr('Acuse inválido o repetido'),
     );
     registrar('Acuse', usuario, {'pago': pago['id'], 'acuse': acuse});
   }
@@ -250,7 +251,7 @@ extension Gestion on Datos {
   void presupuestar(String usuario, String depto, int monto, String acta) {
     exigir(
       libro.departamentos.any((d) => d.id == depto) && monto >= 0 && acta.trim().isNotEmpty,
-      'Revise departamento, importe y acta',
+      tr('Revise departamento, importe y acta'),
     );
     registrar('Presupuesto', usuario, {'depto': depto, 'monto': monto, 'acta': acta});
   }
@@ -269,9 +270,9 @@ extension Gestion on Datos {
           monto > 0 &&
           beneficiario.trim().isNotEmpty &&
           descripcion.trim().isNotEmpty,
-      'Complete los datos de la solicitud',
+      tr('Complete los datos de la solicitud'),
     );
-    exigir(bytes.isNotEmpty && bytes.length <= 3000000, 'Adjunte un comprobante de hasta 3 MB');
+    exigir(bytes.isNotEmpty && bytes.length <= 3000000, tr('Adjunte un comprobante de hasta 3 MB'));
     return registrar('Solicitud', usuario, {
       'depto': depto,
       'beneficiario': beneficiario,
@@ -295,7 +296,7 @@ extension Gestion on Datos {
       delAnio('Solicitud').contains(s) &&
           acta.trim().isNotEmpty &&
           !tipo('Decisión').any((r) => r['solicitud'] == s['id']),
-      'Falta el acta o ya se resolvió',
+      tr('Falta el acta o ya se resolvió'),
     );
     String? egreso;
     if (aprobar) {
@@ -303,7 +304,7 @@ extension Gestion on Datos {
         libro.cuentas.any((c) => c.id == cuenta && !c.esBanco) &&
             libro.categorias.any((c) => c.id == categoria && c.id != idRemesa) &&
             fecha?.year == activo,
-        'Seleccione caja, categoría y fecha del libro',
+        tr('Seleccione caja, categoría y fecha del libro'),
       );
       egreso = nuevoId();
       libro.egresos.add(
@@ -333,7 +334,7 @@ extension Gestion on Datos {
   List<Ingreso> estado(String persona, int desde, int hasta) {
     exigir(
       persona.trim().isNotEmpty && desde >= 1 && desde <= hasta && hasta <= 12,
-      'Revise código y período',
+      tr('Revise código y período'),
     );
     return libro.ingresos
         .where(
@@ -378,7 +379,7 @@ void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
               antes.distrito == despues.distrito &&
               antes.asociacion == despues.asociacion &&
               antes.tesorero == despues.tesorero,
-          'Reabra $p antes de modificar el período o sus saldos',
+          tr('Reabra {0} antes de modificar el período o sus saldos', [p]),
         );
         break;
       }
@@ -406,7 +407,7 @@ void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
     for (final tipo in movimientos) {
       final prev = {for (final f in original[tipo]) f['id']: f};
       final post = {for (final f in actual[tipo]) f['id']: f};
-      exigir(post.length == actual[tipo].length, 'Identificador repetido');
+      exigir(post.length == actual[tipo].length, tr('Identificador repetido'));
       for (final id in {...prev.keys, ...post.keys}) {
         final a = prev[id], b = post[id];
         if (jsonEncode(a) == jsonEncode(b)) continue;
@@ -422,10 +423,10 @@ void verificarCambios(Datos antes, Datos despues, String autor, String motivo) {
           final anterior = Map.of(a)..remove('fechaBanco');
           exigir(
             b != null && jsonEncode(anterior) == jsonEncode(Map.of(b)..remove('fechaBanco')),
-            'Registro vinculado a un expediente confirmado',
+            tr('Registro vinculado a un expediente confirmado'),
           );
         }
-        if (b == null) exigir(motivo.trim().isNotEmpty, 'Indique el motivo de anulación');
+        if (b == null) exigir(motivo.trim().isNotEmpty, tr('Indique el motivo de anulación'));
         despues.registrar('Movimiento', autor, {
           'libro': l.anio,
           'tabla': tipo,
@@ -466,7 +467,7 @@ void validarGestion(Datos datos) {
   final pagos = <String>{};
   final decisiones = <String>{};
   void comprobar(bool valido) {
-    if (!valido) throw const FormatException('Expediente incompleto o vínculo inválido');
+    if (!valido) throw FormatException(tr('Expediente incompleto o vínculo inválido'));
   }
 
   bool esFecha(Object? v) => v is String && DateTime.tryParse(v) != null;

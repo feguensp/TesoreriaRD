@@ -7,6 +7,7 @@ import 'aportantes.dart';
 import 'contabilidad.dart';
 import 'formato.dart';
 import 'gestion.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 const ceroTabular = 476;
@@ -74,10 +75,10 @@ class Firmas {
   final bool diacono;
 
   List<(String nombre, String cargo)> de(Datos d) => [
-    (d.tesorero, 'Tesorero(a)'),
-    (d.anciano, 'Anciano'),
-    if (mayordomia) (d.mayordomia, 'Dir. de Mayordomía'),
-    if (diacono) (d.diacono, 'Diácono'),
+    (d.tesorero, tr('Tesorero(a)')),
+    (d.anciano, tr('Anciano')),
+    if (mayordomia) (d.mayordomia, tr('Dir. de Mayordomía')),
+    if (diacono) (d.diacono, tr('Diácono')),
   ];
 }
 
@@ -140,7 +141,7 @@ pw.Widget _membrete(Datos d, pw.ImageProvider? logo, {double k = 1}) => pw.Conta
         child: pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            _texto(nombreOficial, tamano: 12 * k, fuerte: true),
+            _texto(tr(nombreOficial), tamano: 12 * k, fuerte: true),
             _texto(d.iglesia, tamano: 20 * k, fuerte: true, color: _azul),
             pw.SizedBox(height: 2),
             if (d.ubicacion.isNotEmpty) _texto(d.ubicacion, tamano: k < 1 ? 9 : 10),
@@ -212,7 +213,7 @@ List<pw.Widget> _tabla(
   List<List<String>> filas, {
   String? titulo,
   List<String>? total,
-  String vacia = 'Sin registros.',
+  String? vacia,
 }) {
   pw.TableRow fila(List<String> f, {bool fuerte = false, pw.BoxDecoration? caja, bool repetir = false}) =>
       pw.TableRow(
@@ -230,8 +231,8 @@ List<pw.Widget> _tabla(
               child: _texto(
                 f[i],
                 tamano: 9.6,
-                fuerte: fuerte || (c.$3 && f[i].startsWith('−') && c.$1 == 'Saldo'),
-                color: c.$3 && f[i].startsWith('−') && c.$1 == 'Saldo' ? _rojo : _tinta,
+                fuerte: fuerte || (c.$3 && f[i].startsWith('−') && c.$1 == tr('Saldo')),
+                color: c.$3 && f[i].startsWith('−') && c.$1 == tr('Saldo') ? _rojo : _tinta,
                 alinear: c.$3 ? pw.TextAlign.right : pw.TextAlign.left,
               ),
             ),
@@ -249,7 +250,7 @@ List<pw.Widget> _tabla(
         child: _texto(titulo, tamano: 11.2, fuerte: true),
       ),
     if (filas.isEmpty)
-      pw.Padding(padding: const pw.EdgeInsets.only(bottom: 16), child: _texto(vacia, color: _suave))
+      pw.Padding(padding: const pw.EdgeInsets.only(bottom: 16), child: _texto(vacia ?? tr('Sin registros.'), color: _suave))
     else ...[
       pw.Table(
         columnWidths: {
@@ -273,7 +274,7 @@ List<pw.Widget> _tabla(
   ];
 }
 
-const _colConcepto = [('Concepto', 64.0, false), _rd];
+List<_Col> get _colConcepto => [(tr('Concepto'), 64.0, false), _rd];
 
 /// Dos tablas lado a lado. Una tabla muy larga no cabe así y va debajo de la otra.
 List<pw.Widget> _par(List<pw.Widget> uno, List<pw.Widget> dos, int filas) => filas > 24
@@ -333,8 +334,8 @@ pw.Widget _barra(int iglesia, int campo) {
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            _texto('De la iglesia ${cifra(iglesia)}', fuerte: true),
-            _texto('Por remitir al campo ${cifra(campo)}', fuerte: true),
+            _texto(tr('De la iglesia {0}', [cifra(iglesia)]), fuerte: true),
+            _texto(tr('Por remitir al campo {0}', [cifra(campo)]), fuerte: true),
           ],
         ),
       ],
@@ -372,8 +373,8 @@ Future<Uint8List> _documento(
         child: pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
-            _texto(pie ?? 'Generado el ${_fecha(DateTime.now())}', tamano: 9, color: _suave),
-            _texto('Página ${c.pageNumber} de ${c.pagesCount}', tamano: 9, color: _suave),
+            _texto(pie ?? tr('Generado el {0}', [_fecha(DateTime.now())]), tamano: 9, color: _suave),
+            _texto(tr('Página {0} de {1}', [c.pageNumber, c.pagesCount]), tamano: 9, color: _suave),
           ],
         ),
       ),
@@ -384,10 +385,10 @@ Future<Uint8List> _documento(
 }
 
 /// «27 de marzo de 2027» y «27 mar. 2027».
-String _fecha(DateTime f) => '${diaDelMes(f)} de ${f.year}';
-String _fechaTabla(DateTime f) => '${f.day} ${mesCorto(f.month)}. ${f.year}';
-String _mes(int mes) => meses[mes - 1].toLowerCase();
-String _hasta(int mes) => mes == 1 ? 'enero' : 'enero a ${_mes(mes)}';
+String _fecha(DateTime f) => conAnio(diaDelMes(f), f.year);
+String _fechaTabla(DateTime f) => segun(es: '${diaCorto(f)} ${f.year}', en: '${diaCorto(f)}, ${f.year}');
+String _mes(int mes) => mesEnFrase(mes);
+String _hasta(int mes) => mes == 1 ? _mes(1) : tr('{0} a {1}', [_mes(1), _mes(mes)]);
 
 List<List<String>> _montos(Map<String, int> m, String Function(String) nombre) => [
   for (final e in m.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
@@ -410,11 +411,11 @@ Future<Uint8List> pdfInformeMensual(
   final sale = _montos(calc.egresosPorCategoria(mes, mes), l.nombreCategoria);
   final deptos = calc.departamentos(mes);
   final mal = deptos.where((s) => s.saldo < 0);
-  return _documento(d, 'Informe mensual de tesorería, ${_mes(mes)} de ${l.anio}', [
+  return _documento(d, tr('Informe mensual de tesorería, {0}', [mesAnio(mes, l.anio)]), [
     _titulo(
-      'Informe mensual de tesorería',
-      '${meses[mes - 1]} de ${l.anio}',
-      etiqueta: 'Dinero en caja y bancos',
+      tr('Informe mensual de tesorería'),
+      mesAnioInicial(mes, l.anio),
+      etiqueta: tr('Dinero en caja y bancos'),
       cifraClave: r.dinero,
     ),
     _barra(r.fondos, r.pendiente),
@@ -422,7 +423,7 @@ Future<Uint8List> pdfInformeMensual(
       pw.Padding(
         padding: const pw.EdgeInsets.only(bottom: 14),
         child: _texto(
-          'El libro está descuadrado por RD\$ ${cifra(r.dinero - r.pendiente - r.fondos)}.',
+          tr('El libro está descuadrado por RD\$ {0}.', [cifra(r.dinero - r.pendiente - r.fondos)]),
           fuerte: true,
           color: _rojo,
         ),
@@ -430,49 +431,49 @@ Future<Uint8List> pdfInformeMensual(
     ..._tabla(
       _colConcepto,
       [
-        ['Dinero al iniciar el mes', cifra(calc.dineroAlIniciar(mes))],
-        ['Ingresos del mes', cifra(calc.ingresosDelMes(mes))],
-        ['Gastos del mes, con impuestos', cifra(calc.remesa(mes).remitido - calc.egresosDelMes(mes))],
-        ['Remesado al campo', cifra(-calc.remesa(mes).remitido)],
+        [tr('Dinero al iniciar el mes'), cifra(calc.dineroAlIniciar(mes))],
+        [tr('Ingresos del mes'), cifra(calc.ingresosDelMes(mes))],
+        [tr('Gastos del mes, con impuestos'), cifra(calc.remesa(mes).remitido - calc.egresosDelMes(mes))],
+        [tr('Remesado al campo'), cifra(-calc.remesa(mes).remitido)],
       ],
-      titulo: 'Cómo cambió el dinero en ${_mes(mes)}',
-      total: ['Dinero al cerrar el mes', cifra(r.dinero)],
+      titulo: tr('Cómo cambió el dinero en {0}', [_mes(mes)]),
+      total: [tr('Dinero al cerrar el mes'), cifra(r.dinero)],
     ),
     ..._par(
       _tabla(
         _colConcepto,
         entra,
-        titulo: 'Ingresos del mes',
-        total: ['Total', cifra(calc.ingresosDelMes(mes))],
+        titulo: tr('Ingresos del mes'),
+        total: [tr('Total'), cifra(calc.ingresosDelMes(mes))],
       ),
       _tabla(
-        const [('Categoría', 64, false), _rd],
+        [(tr('Categoría'), 64, false), _rd],
         sale,
-        titulo: 'Egresos del mes',
-        total: ['Total', cifra(calc.egresosDelMes(mes))],
+        titulo: tr('Egresos del mes'),
+        total: [tr('Total'), cifra(calc.egresosDelMes(mes))],
       ),
       entra.length > sale.length ? entra.length : sale.length,
     ),
     ..._tabla(
-      const [('Cuenta', 50, false), ('Tipo', 20, false), ('RD\$', 30, true)],
-      [for (final c in l.cuentas) [c.nombre, c.tipo, cifra(calc.saldoCuenta(c.id, mes))]],
-      titulo: 'Saldo de cada cuenta',
-      total: ['Total', '', cifra(r.dinero)],
+      [(tr('Cuenta'), 50, false), (tr('Tipo'), 20, false), ('RD\$', 30, true)],
+      [for (final c in l.cuentas) [c.rotulo, trDato(c.tipo), cifra(calc.saldoCuenta(c.id, mes))]],
+      titulo: tr('Saldo de cada cuenta'),
+      total: [tr('Total'), '', cifra(r.dinero)],
     ),
     ..._tabla(
-      const [
-        ('Departamento', 40, false),
-        ('Disponible', 20, true),
-        ('Gastado', 20, true),
-        ('Saldo', 20, true),
+      [
+        (tr('Departamento'), 40, false),
+        (tr('Disponible'), 20, true),
+        (tr('Gastado'), 20, true),
+        (tr('Saldo'), 20, true),
       ],
       [
         for (final s in deptos)
-          [s.depto.nombre, cifra(s.disponible), cifra(s.gastos), cifra(s.saldo)],
+          [s.depto.rotulo, cifra(s.disponible), cifra(s.gastos), cifra(s.saldo)],
       ],
-      titulo: 'Fondos por departamento',
+      titulo: tr('Fondos por departamento'),
       total: [
-        'Total',
+        tr('Total'),
         cifra(_suma(deptos.map((s) => s.disponible))),
         cifra(_suma(deptos.map((s) => s.gastos))),
         cifra(_suma(deptos.map((s) => s.saldo))),
@@ -480,9 +481,9 @@ Future<Uint8List> pdfInformeMensual(
     ),
     _texto(
       [
-        'Cifras de departamentos acumuladas de ${_hasta(mes)}.',
+        tr('Cifras de departamentos acumuladas de {0}.', [_hasta(mes)]),
         for (final s in mal)
-          '${s.depto.nombre} gastó RD\$ ${cifra(-s.saldo)} más de lo que tenía.',
+          tr('{0} gastó RD\$ {1} más de lo que tenía.', [s.depto.rotulo, cifra(-s.saldo)]),
       ].join(' '),
     ),
     _firmas(firmas.de(d)),
@@ -515,44 +516,45 @@ Future<Uint8List> pdfRemesa(
     radioT += radio;
     if (campo != 0 || mundial != 0 || radio != 0) {
       detalle.add([
-        c.nombre, cifra(campo), cifra(mundial), cifra(radio), cifra(campo + mundial + radio),
+        c.rotulo, cifra(campo), cifra(mundial), cifra(radio), cifra(campo + mundial + radio),
       ]);
     }
   }
   final antes = r.pendienteAcumulado - r.total + r.remitido;
-  return _documento(d, 'Remesa al campo, ${_mes(mes)} de ${l.anio}', [
+  return _documento(d, tr('Remesa al campo, {0}', [mesAnio(mes, l.anio)]), [
     _titulo(
-      'Remesa al campo',
-      '${d.asociacion.trim().isEmpty ? '' : '${d.asociacion.trim()}, '}'
-          '${d.asociacion.trim().isEmpty ? meses[mes - 1] : _mes(mes)} de ${l.anio}',
-      etiqueta: 'Total por enviar',
+      tr('Remesa al campo'),
+      d.asociacion.trim().isEmpty
+          ? mesAnioInicial(mes, l.anio)
+          : '${d.asociacion.trim()}, ${mesAnio(mes, l.anio)}',
+      etiqueta: tr('Total por enviar'),
       cifraClave: r.pendienteAcumulado,
     ),
     ..._tabla(
-      const [
-        ('Concepto', 32, false),
-        ('Campo', 17, true),
-        ('Misión Mundial', 17, true),
-        ('Radio Amanecer', 17, true),
-        ('Total', 17, true),
+      [
+        (tr('Concepto'), 32, false),
+        (tr('Campo'), 17, true),
+        (tr('Misión Mundial'), 17, true),
+        (tr('Radio Amanecer'), 17, true),
+        (tr('Total'), 17, true),
       ],
       detalle,
-      titulo: 'Lo recaudado en ${_mes(mes)}',
-      total: ['Total del mes', cifra(campoT), cifra(mundialT), cifra(radioT), cifra(r.total)],
-      vacia: 'No hubo ingresos para el campo.',
+      titulo: tr('Lo recaudado en {0}', [_mes(mes)]),
+      total: [tr('Total del mes'), cifra(campoT), cifra(mundialT), cifra(radioT), cifra(r.total)],
+      vacia: tr('No hubo ingresos para el campo.'),
     ),
     ..._tabla(
       _colConcepto,
       [
         [
-          mes == 1 ? 'Pendiente del año anterior' : 'Pendiente a ${_mes(mes - 1)}',
+          mes == 1 ? tr('Pendiente del año anterior') : tr('Pendiente a {0}', [_mes(mes - 1)]),
           cifra(antes),
         ],
-        ['Total de ${_mes(mes)}', cifra(r.total)],
-        ['Enviado en ${_mes(mes)}', cifra(-r.remitido)],
+        [tr('Total de {0}', [_mes(mes)]), cifra(r.total)],
+        [tr('Enviado en {0}', [_mes(mes)]), cifra(-r.remitido)],
       ],
-      titulo: 'Lo que se debe enviar',
-      total: ['Total por enviar', cifra(r.pendienteAcumulado)],
+      titulo: tr('Lo que se debe enviar'),
+      total: [tr('Total por enviar'), cifra(r.pendienteAcumulado)],
     ),
     _firmas(firmas.de(d)),
   ], logo: logo);
@@ -570,39 +572,39 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
   final egr = delMes(l.egresos, (e) => e.fecha);
   final deptos = delMes(l.trasladosDepto, (t) => t.fecha);
   final cuentas = delMes(l.trasladosCuenta, (t) => t.fecha);
-  return _documento(d, 'Movimientos, ${_mes(mes)} de ${l.anio}', [
+  return _documento(d, tr('Movimientos, {0}', [mesAnio(mes, l.anio)]), [
     _titulo(
-      'Movimientos del mes',
-      '${meses[mes - 1]} de ${l.anio}. Ingresos ${cifra(calc.ingresosDelMes(mes))}, '
-          'egresos ${cifra(calc.egresosDelMes(mes))}',
+      tr('Movimientos del mes'),
+      tr('{0}. Ingresos {1}, '
+          'egresos {2}', [mesAnioInicial(mes, l.anio), cifra(calc.ingresosDelMes(mes)), cifra(calc.egresosDelMes(mes))]),
     ),
     ..._tabla(
-      const [
-        ('Fecha', 13, false),
-        ('Sobre', 9, false),
-        ('Aportante', 24, false),
-        ('Concepto', 26, false),
-        ('Cuenta', 14, false),
+      [
+        (tr('Fecha'), 13, false),
+        (tr('Sobre'), 9, false),
+        (tr('Aportante'), 24, false),
+        (tr('Concepto'), 26, false),
+        (tr('Cuenta'), 14, false),
         ('RD\$', 14, true),
       ],
       [
         for (final i in ing)
           [
-            _fechaTabla(i.fecha), i.recibo, i.aportante.isEmpty ? 'Anónimo' : i.aportante,
+            _fechaTabla(i.fecha), i.recibo, i.aportante.isEmpty ? tr('Anónimo') : i.aportante,
             l.nombreConcepto(i.conceptoId), l.nombreCuenta(i.cuentaId), cifra(i.monto),
           ],
       ],
-      titulo: 'Ingresos',
-      total: ['Total', '', '', '', '', cifra(_suma(ing.map((i) => i.monto)))],
+      titulo: tr('Ingresos'),
+      total: [tr('Total'), '', '', '', '', cifra(_suma(ing.map((i) => i.monto)))],
     ),
     ..._tabla(
-      const [
-        ('Fecha', 12, false),
-        ('Comp.', 9, false),
-        ('Beneficiario', 21, false),
-        ('Categoría', 19, false),
-        ('Departamento', 17, false),
-        ('Impuesto', 9, true),
+      [
+        (tr('Fecha'), 12, false),
+        (tr('Comp.'), 9, false),
+        (tr('Beneficiario'), 21, false),
+        (tr('Categoría'), 19, false),
+        (tr('Departamento'), 17, false),
+        (tr('Impuesto'), 9, true),
         ('RD\$', 13, true),
       ],
       [
@@ -613,18 +615,18 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
             cifra(calc.impuesto(e)), cifra(calc.total(e)),
           ],
       ],
-      titulo: 'Gastos y remesas, con impuesto',
+      titulo: tr('Gastos y remesas, con impuesto'),
       total: [
-        'Total', '', '', '', '',
+        tr('Total'), '', '', '', '',
         cifra(_suma(egr.map(calc.impuesto))), cifra(_suma(egr.map(calc.total))),
       ],
     ),
     ..._tabla(
-      const [
-        ('Fecha', 13, false),
-        ('Desde', 23, false),
-        ('Hacia', 23, false),
-        ('Motivo', 27, false),
+      [
+        (tr('Fecha'), 13, false),
+        (tr('Desde'), 23, false),
+        (tr('Hacia'), 23, false),
+        (tr('Motivo'), 27, false),
         ('RD\$', 14, true),
       ],
       [
@@ -634,14 +636,14 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
             cifra(t.monto),
           ],
       ],
-      titulo: 'Traslados entre departamentos',
+      titulo: tr('Traslados entre departamentos'),
     ),
     ..._tabla(
-      const [
-        ('Fecha', 13, false),
-        ('Sale de', 23, false),
-        ('Entra a', 23, false),
-        ('Referencia', 27, false),
+      [
+        (tr('Fecha'), 13, false),
+        (tr('Sale de'), 23, false),
+        (tr('Entra a'), 23, false),
+        (tr('Referencia'), 27, false),
         ('RD\$', 14, true),
       ],
       [
@@ -651,7 +653,7 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
             t.referencia, cifra(t.monto),
           ],
       ],
-      titulo: 'Traslados entre cuentas',
+      titulo: tr('Traslados entre cuentas'),
     ),
   ], logo: logo, horizontal: true);
 }
@@ -667,21 +669,21 @@ Future<Uint8List> pdfDepartamentos(
   List<int> montos(SaldoDepto s) => [
     s.depto.inicial, s.asignado, s.designado, s.trasladosNetos, s.gastos, s.saldo,
   ];
-  return _documento(d, 'Balance por departamento, ${_mes(mes)} de ${d.activo}', [
-    _titulo('Balance por departamento', 'Acumulado de ${_hasta(mes)} de ${d.activo}'),
+  return _documento(d, tr('Balance por departamento, {0}', [mesAnio(mes, d.activo)]), [
+    _titulo(tr('Balance por departamento'), tr('Acumulado de {0} de {1}', [_hasta(mes), d.activo])),
     ..._tabla(
-      const [
-        ('Departamento', 26, false),
-        ('Saldo inicial', 13, true),
-        ('Asignado', 12, true),
-        ('Designado', 12, true),
-        ('Traslados', 11, true),
-        ('Gastado', 13, true),
-        ('Saldo', 13, true),
+      [
+        (tr('Departamento'), 26, false),
+        (tr('Saldo inicial'), 13, true),
+        (tr('Asignado'), 12, true),
+        (tr('Designado'), 12, true),
+        (tr('Traslados'), 11, true),
+        (tr('Gastado'), 13, true),
+        (tr('Saldo'), 13, true),
       ],
-      [for (final s in lista) [s.depto.nombre, ...montos(s).map(cifra)]],
+      [for (final s in lista) [s.depto.rotulo, ...montos(s).map(cifra)]],
       total: [
-        'Total',
+        tr('Total'),
         for (var i = 0; i < 6; i++) cifra(_suma(lista.map((s) => montos(s)[i]))),
       ],
     ),
@@ -707,7 +709,7 @@ Future<Uint8List> pdfResumenAnual(
   final sale = _montos(calc.egresosPorCategoria(1, 12), l.nombreCategoria);
   final porDepto = _montos(calc.gastosPorDepto(1, 12), l.nombreDepto);
   final mitad = (porDepto.length / 2).ceil();
-  const colDepto = [('Departamento', 64.0, false), _rd];
+  final colDepto = [(tr('Departamento'), 64.0, false), _rd];
 
   pw.Widget clave(PdfColor color, String texto) => pw.Row(
     mainAxisSize: pw.MainAxisSize.min,
@@ -719,10 +721,10 @@ Future<Uint8List> pdfResumenAnual(
     ],
   );
 
-  return _documento(d, 'Resumen anual, año ${l.anio}', [
-    _titulo('Resumen anual', 'Año ${l.anio}, de ${_hasta(hasta)}'),
+  return _documento(d, tr('Resumen anual, año {0}', [l.anio]), [
+    _titulo(tr('Resumen anual'), tr('Año {0}, de {1}', [l.anio, _hasta(hasta)])),
     if (entra.isNotEmpty) ...[
-      _texto('De lo que entró, cuánto se quedó en la iglesia', tamano: 11.2, fuerte: true),
+      _texto(tr('De lo que entró, cuánto se quedó en la iglesia'), tamano: 11.2, fuerte: true),
       pw.SizedBox(height: 6),
       for (final (i, r) in repartos.indexed)
         pw.Padding(
@@ -766,20 +768,20 @@ Future<Uint8List> pdfResumenAnual(
         padding: const pw.EdgeInsets.only(left: 62, top: 2, bottom: 16),
         child: pw.Row(
           children: [
-            clave(_jadeGrafico, 'De la iglesia ${cifra(_suma(repartos.map((r) => r.iglesia)))}'),
-            clave(_oroGrafico, 'Para el campo ${cifra(_suma(repartos.map((r) => r.campo)))}'),
+            clave(_jadeGrafico, tr('De la iglesia {0}', [cifra(_suma(repartos.map((r) => r.iglesia)))])),
+            clave(_oroGrafico, tr('Para el campo {0}', [cifra(_suma(repartos.map((r) => r.campo)))])),
           ],
         ),
       ),
     ],
     ..._tabla(
-      const [
-        ('Mes', 16, false),
-        ('Ingresos', 17, true),
-        ('Gastos', 17, true),
-        ('Remitido', 17, true),
-        ('Por remitir', 16, true),
-        ('Dinero al cierre', 17, true),
+      [
+        (tr('Mes'), 16, false),
+        (tr('Ingresos'), 17, true),
+        (tr('Gastos'), 17, true),
+        (tr('Remitido'), 17, true),
+        (tr('Por remitir'), 16, true),
+        (tr('Dinero al cierre'), 17, true),
       ],
       [
         for (var m = 1; m <= hasta; m++)
@@ -788,9 +790,9 @@ Future<Uint8List> pdfResumenAnual(
             cifra(calc.remesa(m).remitido), cifra(calc.pendiente(m)), cifra(calc.totalDinero(m)),
           ],
       ],
-      titulo: 'Por mes',
+      titulo: tr('Por mes'),
       total: [
-        'Total',
+        tr('Total'),
         cifra(_suma([for (var m = 1; m <= hasta; m++) calc.ingresosDelMes(m)])),
         cifra(_suma([for (var m = 1; m <= hasta; m++) calc.egresosDelMes(m)])),
         cifra(_suma([for (var m = 1; m <= hasta; m++) calc.remesa(m).remitido])),
@@ -801,25 +803,25 @@ Future<Uint8List> pdfResumenAnual(
       _tabla(
         _colConcepto,
         entra,
-        titulo: 'Ingresos por concepto',
-        total: ['Total', cifra(_suma(calc.ingresosPorConcepto(1, 12).values))],
+        titulo: tr('Ingresos por concepto'),
+        total: [tr('Total'), cifra(_suma(calc.ingresosPorConcepto(1, 12).values))],
       ),
       _tabla(
-        const [('Categoría', 64, false), _rd],
+        [(tr('Categoría'), 64, false), _rd],
         sale,
-        titulo: 'Gastos por categoría',
-        total: ['Total', cifra(_suma(calc.egresosPorCategoria(1, 12).values))],
+        titulo: tr('Gastos por categoría'),
+        total: [tr('Total'), cifra(_suma(calc.egresosPorCategoria(1, 12).values))],
       ),
       entra.length > sale.length ? entra.length : sale.length,
     ),
     if (porDepto.length > 1)
       ..._par(
-        _tabla(colDepto, porDepto.take(mitad).toList(), titulo: 'Gastos por departamento'),
+        _tabla(colDepto, porDepto.take(mitad).toList(), titulo: tr('Gastos por departamento')),
         _tabla(colDepto, porDepto.skip(mitad).toList(), titulo: ' '),
         mitad,
       )
     else
-      ..._tabla(colDepto, porDepto, titulo: 'Gastos por departamento'),
+      ..._tabla(colDepto, porDepto, titulo: tr('Gastos por departamento')),
     _firmas(firmas.de(d)),
   ], logo: logo);
 }
@@ -834,42 +836,42 @@ Future<Uint8List> pdfConciliacion(
   await _cargarFuentes();
   final l = d.libro;
   final c = Calculo(l).conciliacion(cuentaId, mes);
-  String o(int? v) => v == null ? 'Sin anotar' : cifra(v);
-  final sub = '${l.nombreCuenta(cuentaId)}, ${_mes(mes)} de ${l.anio}';
-  return _documento(d, 'Conciliación bancaria, $sub', [
+  String o(int? v) => v == null ? tr('Sin anotar') : cifra(v);
+  final sub = '${l.nombreCuenta(cuentaId)}, ${mesAnio(mes, l.anio)}';
+  return _documento(d, tr('Conciliación bancaria, {0}', [sub]), [
     _titulo(
-      'Conciliación bancaria',
+      tr('Conciliación bancaria'),
       sub,
-      etiqueta: 'Diferencia',
+      etiqueta: tr('Diferencia'),
       cifraClave: c.diferencia,
     ),
     ..._tabla(
       _colConcepto,
       [
-        ['Saldo según el estado de cuenta', o(c.estadoCuenta)],
-        ['Más depósitos en tránsito', cifra(c.depositos)],
-        ['Menos pagos en tránsito', cifra(-c.pagos.abs())],
-        if (c.ajuste != 0) ['Ajustes', cifra(c.ajuste)],
+        [tr('Saldo según el estado de cuenta'), o(c.estadoCuenta)],
+        [tr('Más depósitos en tránsito'), cifra(c.depositos)],
+        [tr('Menos pagos en tránsito'), cifra(-c.pagos.abs())],
+        if (c.ajuste != 0) [tr('Ajustes'), cifra(c.ajuste)],
       ],
-      titulo: 'Del banco al libro',
-      total: ['Saldo conciliado', o(c.conciliado)],
+      titulo: tr('Del banco al libro'),
+      total: [tr('Saldo conciliado'), o(c.conciliado)],
     ),
     ..._tabla(
       _colConcepto,
       [
-        ['Saldo conciliado', o(c.conciliado)],
-        ['Saldo según el libro', cifra(c.libros)],
+        [tr('Saldo conciliado'), o(c.conciliado)],
+        [tr('Saldo según el libro'), cifra(c.libros)],
       ],
-      titulo: 'Comparación con el libro',
-      total: ['Diferencia', o(c.diferencia)],
+      titulo: tr('Comparación con el libro'),
+      total: [tr('Diferencia'), o(c.diferencia)],
     ),
     ..._tabla(
-      const [('Fecha', 20, false), ('Descripción', 55, false), ('RD\$', 25, true)],
+      [(tr('Fecha'), 20, false), (tr('Descripción'), 55, false), ('RD\$', 25, true)],
       [
         for (final p in c.partidas) [_fechaTabla(p.fecha), p.descripcion.trim(), cifra(p.monto)],
       ],
-      titulo: 'Partidas en tránsito',
-      vacia: 'No hay partidas en tránsito.',
+      titulo: tr('Partidas en tránsito'),
+      vacia: tr('No hay partidas en tránsito.'),
     ),
     _firmas(firmas.de(d)),
   ], logo: logo);
@@ -883,12 +885,12 @@ Future<Uint8List> pdfConteo(
   Uint8List? logo,
 }) async {
   await _cargarFuentes();
-  final dia = '${fechaLarga(c.fecha)} de ${c.fecha.year}';
-  return _documento(d, 'Conteo de diezmos y ofrendas', [
-    _titulo('Conteo de diezmos y ofrendas', dia),
+  final dia = conAnio(fechaLarga(c.fecha), c.fecha.year);
+  return _documento(d, tr('Conteo de diezmos y ofrendas'), [
+    _titulo(tr('Conteo de diezmos y ofrendas'), dia),
     ..._par(
       _tabla(
-        const [('Valor', 34, false), ('Cantidad', 28, true), ('RD\$', 38, true)],
+        [(tr('Valor'), 34, false), (tr('Cantidad'), 28, true), ('RD\$', 38, true)],
         [
           for (final n in denominaciones)
             [
@@ -896,30 +898,30 @@ Future<Uint8List> pdfConteo(
               cifra(n * 100 * (c.cantidades[n] ?? 0)),
             ],
         ],
-        titulo: 'Efectivo',
-        total: ['Total', '${_suma(c.cantidades.values)}', cifra(c.efectivo)],
+        titulo: tr('Efectivo'),
+        total: [tr('Total'), '${_suma(c.cantidades.values)}', cifra(c.efectivo)],
       ),
       [
         ..._tabla(
           _colConcepto,
           [
-            ['Efectivo', cifra(c.efectivo)],
-            ['Transferencias', cifra(c.transferencia)],
-            ['Cheques', cifra(c.cheques)],
+            [tr('Efectivo'), cifra(c.efectivo)],
+            [tr('Transferencias'), cifra(c.transferencia)],
+            [tr('Cheques'), cifra(c.cheques)],
           ],
-          titulo: 'Total contado',
-          total: ['Contado', cifra(c.total)],
+          titulo: tr('Total contado'),
+          total: [tr('Contado'), cifra(c.total)],
         ),
         ..._tabla(
           _colConcepto,
           [
-            ['Contado', cifra(c.total)],
-            ['Según los sobres', cifra(sobres)],
+            [tr('Contado'), cifra(c.total)],
+            [tr('Según los sobres'), cifra(sobres)],
           ],
-          titulo: 'Comparación',
-          total: ['Diferencia', cifra(c.total - sobres)],
+          titulo: tr('Comparación'),
+          total: [tr('Diferencia'), cifra(c.total - sobres)],
         ),
-        if (c.testigo.isNotEmpty) _texto('Segunda persona en el conteo: ${c.testigo}'),
+        if (c.testigo.isNotEmpty) _texto(tr('Segunda persona en el conteo: {0}', [c.testigo])),
       ],
       denominaciones.length,
     ),
@@ -934,7 +936,7 @@ Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas, {Uint8List? logo}) as
   final primero = lineas.first;
   final numero = primero.recibo.trim();
   final doc = pw.Document(
-    title: 'Recibo de aporte',
+    title: tr('Recibo de aporte'),
     author: d.iglesia,
     theme: pw.ThemeData.withFont(base: _Archivo(_regular!), bold: _Archivo(_negrita!)),
   );
@@ -945,20 +947,20 @@ Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas, {Uint8List? logo}) as
       crossAxisAlignment: pw.CrossAxisAlignment.stretch,
       header: (c) => c.pageNumber == 1
           ? _membrete(d, _imagen(logo), k: 0.84)
-          : _corto(d, _imagen(logo), 'Recibo $numero'),
-      footer: (_) => _texto('Que Dios bendiga su fidelidad. Malaquías 3:10'),
+          : _corto(d, _imagen(logo), tr('Recibo {0}', [numero])),
+      footer: (_) => _texto(tr('Que Dios bendiga su fidelidad. Malaquías 3:10')),
       build: (_) => [
-        _titulo('Recibo de aporte${numero.isEmpty ? '' : ' No. $numero'}', _fecha(primero.fecha)),
-        _texto('Recibimos de'),
-        _texto(primero.aportante.isEmpty ? 'Anónimo' : primero.aportante, tamano: 15, fuerte: true),
+        _titulo(tr('Recibo de aporte{0}', [numero.isEmpty ? '' : tr(' No. {0}', [numero])]), _fecha(primero.fecha)),
+        _texto(tr('Recibimos de')),
+        _texto(primero.aportante.isEmpty ? tr('Anónimo') : primero.aportante, tamano: 15, fuerte: true),
         pw.SizedBox(height: 14),
         ..._tabla(
           _colConcepto,
           [for (final i in lineas) [l.nombreConcepto(i.conceptoId), cifra(i.monto)]],
-          total: ['Total', cifra(_suma(lineas.map((i) => i.monto)))],
+          total: [tr('Total'), cifra(_suma(lineas.map((i) => i.monto)))],
         ),
-        _texto('Forma de pago: ${primero.metodo.toLowerCase()}.'),
-        _firmas([(d.tesorero, 'Tesorero(a)')]),
+        _texto(tr('Forma de pago: {0}.', [trDato(primero.metodo).toLowerCase()])),
+        _firmas([(d.tesorero, tr('Tesorero(a)'))]),
       ],
     ),
   );
@@ -983,37 +985,37 @@ Future<Uint8List> pdfEstadoIndividual(
   }
   return _documento(
     d,
-    'Estado individual de aportes',
+    tr('Estado individual de aportes'),
     [
       _titulo(
-        'Estado individual de aportes',
+        tr('Estado individual de aportes'),
         desde == hasta
-            ? '${meses[desde - 1]} de ${d.activo}'
-            : 'De ${_mes(desde)} a ${_mes(hasta)} de ${d.activo}',
+            ? mesAnioInicial(desde, d.activo)
+            : tr('De {0} a {1}', [_mes(desde), mesAnio(hasta, d.activo)]),
       ),
-      _titulo(nombre, 'Código $codigo', etiqueta: 'Total de aportes', cifraClave: total),
+      _titulo(nombre, tr('Código {0}', [codigo]), etiqueta: tr('Total de aportes'), cifraClave: total),
       ..._tabla(
         _colConcepto,
         _montos(conceptos, l.nombreConcepto),
-        titulo: 'Por concepto',
-        total: ['Total', cifra(total)],
+        titulo: tr('Por concepto'),
+        total: [tr('Total'), cifra(total)],
       ),
       ..._tabla(
-        const [
-          ('Fecha', 24, false),
-          ('Recibo', 16, false),
-          ('Concepto', 36, false),
+        [
+          (tr('Fecha'), 24, false),
+          (tr('Recibo'), 16, false),
+          (tr('Concepto'), 36, false),
           ('RD\$', 24, true),
         ],
         [
           for (final i in filas)
             [_fechaTabla(i.fecha), i.recibo, l.nombreConcepto(i.conceptoId), cifra(i.monto)],
         ],
-        titulo: 'Detalle',
-        total: ['Total', '', '', cifra(total)],
+        titulo: tr('Detalle'),
+        total: [tr('Total'), '', '', cifra(total)],
       ),
     ],
     logo: logo,
-    pie: 'Documento personal. Entregar solo a $nombre.',
+    pie: tr('Documento personal. Entregar solo a {0}.', [nombre]),
   );
 }

@@ -7,12 +7,13 @@ import 'package:timezone/data/latest.dart' as zonas;
 import 'package:timezone/timezone.dart' as tz;
 import 'agenda.dart';
 import 'almacen.dart';
+import 'idioma.dart';
 
 final avisosAndroid = AvisosAndroid();
 
 class AvisosAndroid {
   final _plugin = FlutterLocalNotificationsPlugin();
-  final estado = ValueNotifier<String>('Agenda disponible sin conexión');
+  final estado = ValueNotifier<String>(tr('Agenda disponible sin conexión'));
   bool _listo = false;
   Future<void> _cola = Future.value();
   Timer? _pendiente;
@@ -25,7 +26,7 @@ class AvisosAndroid {
   Future<void> programar({bool pedir = false}) {
     _cola = _cola.then((_) async {
       if (!Platform.isAndroid) {
-        estado.value = 'Los avisos del sistema requieren Android';
+        estado.value = tr('Los avisos del sistema requieren Android');
         return;
       }
       try {
@@ -44,13 +45,13 @@ class AvisosAndroid {
             .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()!;
         if (p['activo'] != true) {
           await _plugin.cancelAllPendingNotifications();
-          estado.value = 'Avisos del teléfono desactivados';
+          estado.value = tr('Avisos del teléfono desactivados');
           return;
         }
         if (pedir) await android.requestNotificationsPermission();
         if (await android.areNotificationsEnabled() != true) {
           estado.value =
-              'Active el permiso de notificaciones en Android. La agenda sigue disponible.';
+              tr('Active el permiso de notificaciones en Android. La agenda sigue disponible.');
           return;
         }
         final zona = await FlutterTimezone.getLocalTimezone();
@@ -59,7 +60,7 @@ class AvisosAndroid {
         final detalles = NotificationDetails(
           android: AndroidNotificationDetails(
             sonar ? 'agenda' : 'agenda_silenciosa',
-            sonar ? 'Agenda' : 'Agenda silenciosa',
+            sonar ? tr('Agenda') : tr('Agenda silenciosa'),
             playSound: sonar,
             enableVibration: sonar,
             visibility: NotificationVisibility.private,
@@ -71,13 +72,13 @@ class AvisosAndroid {
         for (final fecha in fechas) {
           final id = fecha.millisecondsSinceEpoch ~/ 60000;
           ids.add(id);
-          final clave = '$id-$sonar';
+          final clave = '$id-$sonar-${idioma.name}';
           if (previas.any((n) => n.id == id && n.payload == clave)) continue;
           await _plugin.zonedSchedule(
             id: id,
             scheduledDate: tz.TZDateTime.from(fecha, tz.local),
             title: 'Tesorería ACD',
-            body: 'Revise las actividades de su agenda.',
+            body: tr('Revise las actividades de su agenda.'),
             notificationDetails: detalles,
             androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
             payload: clave,
@@ -86,10 +87,10 @@ class AvisosAndroid {
         for (final n in previas) {
           if (!ids.contains(n.id)) await _plugin.cancel(id: n.id);
         }
-        estado.value = 'Avisos programados: ${fechas.length}. Horas aproximadas según Android.';
+        estado.value = tr('Avisos programados: {0}. Horas aproximadas según Android.', [fechas.length]);
       } catch (e) {
         estado.value =
-            'No se actualizaron los avisos de Android. Revise los permisos y vuelva a intentar.';
+            tr('No se actualizaron los avisos de Android. Revise los permisos y vuelva a intentar.');
         debugPrint('Avisos: $e');
       }
     });

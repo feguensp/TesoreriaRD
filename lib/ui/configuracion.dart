@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../avisos_android.dart';
 import '../bloqueo.dart';
+import '../idioma.dart';
 import '../tema.dart';
 import 'agenda.dart';
 import 'comunes.dart';
@@ -18,11 +20,51 @@ class PantallaConfiguracion extends StatelessWidget {
     final tema = TemaActual.de(context);
     final oscuro = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: const Text('Aplicación')),
+      appBar: AppBar(title: Text(tr('Aplicación'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          const Titulo('Apariencia'),
+          Titulo(tr('Idioma')),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: RadioGroup<Idioma>(
+              groupValue: idioma,
+              onChanged: (nuevo) async {
+                if (nuevo == null || nuevo == idioma) return;
+                try {
+                  await tema.elegirIdioma(nuevo);
+                } catch (_) {
+                  if (context.mounted) {
+                    aviso(
+                      context,
+                      tr('El idioma se aplicó, pero no se pudo guardar en el dispositivo.'),
+                    );
+                  }
+                }
+                // Los avisos ya programados llevan el texto del idioma anterior.
+                if (almacen.listo) avisosAndroid.actualizar();
+              },
+              child: Column(
+                children: [
+                  for (final i in Idioma.values)
+                    RadioListTile<Idioma>(
+                      value: i,
+                      title: Text(i.nombre),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(
+              tr(
+                'Cambia las pantallas, los informes en PDF y el Excel. '
+                'Lo que usted escribió en el libro queda igual.',
+              ),
+            ),
+          ),
+          Titulo(tr('Apariencia')),
           Card(
             clipBehavior: Clip.antiAlias,
             child: RadioGroup<ThemeMode>(
@@ -33,7 +75,7 @@ class PantallaConfiguracion extends StatelessWidget {
                   await tema.elegir(modo);
                 } catch (_) {
                   if (context.mounted) {
-                    aviso(context, 'El tema se aplicó, pero no se pudo guardar en el dispositivo.');
+                    aviso(context, tr('El tema se aplicó, pero no se pudo guardar en el dispositivo.'));
                   }
                 }
               },
@@ -41,27 +83,27 @@ class PantallaConfiguracion extends StatelessWidget {
                 children: [
                   RadioListTile<ThemeMode>(
                     value: ThemeMode.system,
-                    title: const Text('Sistema'),
+                    title: Text(tr('Sistema')),
                     subtitle: Text(
-                      'Sigue el modo del dispositivo (ahora ${oscuro ? "oscuro" : "claro"})',
+                      tr('Sigue el modo del dispositivo (ahora {0})', [oscuro ? tr('oscuro') : tr('claro')]),
                     ),
                     secondary: const Icono(Iconos.sistema),
                   ),
-                  const RadioListTile<ThemeMode>(
+                  RadioListTile<ThemeMode>(
                     value: ThemeMode.light,
-                    title: Text('Claro'),
-                    secondary: Icono(Iconos.claro),
+                    title: Text(tr('Claro')),
+                    secondary: const Icono(Iconos.claro),
                   ),
-                  const RadioListTile<ThemeMode>(
+                  RadioListTile<ThemeMode>(
                     value: ThemeMode.dark,
-                    title: Text('Oscuro'),
-                    secondary: Icono(Iconos.oscuro),
+                    title: Text(tr('Oscuro')),
+                    secondary: const Icono(Iconos.oscuro),
                   ),
                 ],
               ),
             ),
           ),
-          const Titulo('Letra'),
+          Titulo(tr('Letra')),
           Card(
             clipBehavior: Clip.antiAlias,
             child: RadioGroup<String>(
@@ -72,7 +114,7 @@ class PantallaConfiguracion extends StatelessWidget {
                   await tema.elegirFuente(nombre);
                 } catch (_) {
                   if (context.mounted) {
-                    aviso(context, 'La letra se aplicó, pero no se pudo guardar en el dispositivo.');
+                    aviso(context, tr('La letra se aplicó, pero no se pudo guardar en el dispositivo.'));
                   }
                 }
               },
@@ -83,7 +125,7 @@ class PantallaConfiguracion extends StatelessWidget {
                       value: f,
                       title: Text(f, style: TextStyle(fontFamily: f)),
                       subtitle: Text(
-                        'Diezmo y ofrenda 12,345.67',
+                        tr('Diezmo y ofrenda 12,345.67'),
                         style: TextStyle(fontFamily: f),
                       ),
                     ),
@@ -91,20 +133,20 @@ class PantallaConfiguracion extends StatelessWidget {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
-            child: Text('Los informes en PDF usan siempre Archivo.'),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+            child: Text(tr('Los informes en PDF usan siempre Archivo.')),
           ),
           if (almacen.listo && almacen.autorizado) ...[
-            const Titulo('Seguridad'),
+            Titulo(tr('Seguridad')),
             Card(
               child: ListenableBuilder(
                 listenable: bloqueo,
                 builder: (context, _) => SwitchListTile(
                   secondary: const Icono(Iconos.huella),
-                  title: const Text('Huella o PIN al abrir'),
-                  subtitle: const Text(
-                    'Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.',
+                  title: Text(tr('Huella o PIN al abrir')),
+                  subtitle: Text(
+                    tr('Usa el bloqueo de este teléfono. También se pide tras cinco minutos fuera de la app.'),
                   ),
                   value: bloqueo.activo,
                   onChanged: (v) async {
@@ -113,18 +155,18 @@ class PantallaConfiguracion extends StatelessWidget {
                       final error = bloqueo.error;
                       if (!hecho && error != null && context.mounted) aviso(context, error);
                     } catch (_) {
-                      if (context.mounted) aviso(context, 'No se pudo guardar la preferencia.');
+                      if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
                     }
                   },
                 ),
               ),
             ),
-            const Titulo('Avisos'),
+            Titulo(tr('Avisos')),
             Card(
               child: ListTile(
                 leading: const Icono(Iconos.avisos),
-                title: const Text('Avisos de la agenda'),
-                subtitle: const Text('Pagos y tareas próximas, sonido y horario de silencio'),
+                title: Text(tr('Avisos de la agenda')),
+                subtitle: Text(tr('Pagos y tareas próximas, sonido y horario de silencio')),
                 trailing: const Icono(Iconos.siguiente),
                 onTap: () => Navigator.push(
                   context,
@@ -133,10 +175,10 @@ class PantallaConfiguracion extends StatelessWidget {
               ),
             ),
           ],
-          const Titulo('Acerca de'),
+          Titulo(tr('Acerca de')),
           Grupo([
             Renglon(
-              'Versión y licencias',
+              tr('Versión y licencias'),
               icono: Iconos.informacion,
               nota: versionApp,
               alTocar: () => showLicensePage(

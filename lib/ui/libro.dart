@@ -4,6 +4,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'conciliacion.dart';
@@ -21,13 +22,13 @@ class PantallaLibro extends StatelessWidget {
     bottom: false,
     child: Column(
       children: [
-        const CabeceraPagina('Libro', derecha: SelectorMes()),
+        CabeceraPagina(tr('Libro'), derecha: const SelectorMes()),
         Segmentos(
-          const {
-            VistaLibro.movimientos: 'Movimientos',
-            VistaLibro.fondos: 'Fondos',
-            VistaLibro.cuentas: 'Cuentas',
-            VistaLibro.cultos: 'Cultos',
+          {
+            VistaLibro.movimientos: tr('Movimientos'),
+            VistaLibro.fondos: tr('Fondos'),
+            VistaLibro.cuentas: tr('Cuentas'),
+            VistaLibro.cultos: tr('Cultos'),
           },
           navegacion.vista,
           (v) => navegacion.ir(Navegacion.libro, v),
@@ -94,12 +95,12 @@ class VistaCuentas extends StatelessWidget {
         final c = calc.conciliacion(cuenta.id, mes);
         final faltan = c.partidas.length;
         if (c.estado == 'CONCILIADO') {
-          nota = 'Conciliado en ${meses[mes - 1].toLowerCase()}';
+          nota = tr('Conciliado en {0}', [mesEnFrase(mes)]);
         } else if (c.estado == 'REVISAR') {
-          nota = 'No coincide con el banco por ${cifra(c.diferencia ?? 0)}';
+          nota = tr('No coincide con el banco por {0}', [cifra(c.diferencia ?? 0)]);
           color = colores.error;
         } else if (faltan > 0) {
-          nota = faltan == 1 ? '1 partida sin conciliar' : '$faltan partidas sin conciliar';
+          nota = faltan == 1 ? tr('1 partida sin conciliar') : tr('{0} partidas sin conciliar', [faltan]);
           color = colores.tertiary;
         }
       } else {
@@ -107,10 +108,10 @@ class VistaCuentas extends StatelessWidget {
         for (final lote in d.delAnio('Lote')) {
           if ((lote['cajas'] as Map).containsKey(cuenta.id)) falta += d.porDepositar(lote, cuenta.id);
         }
-        if (falta > 0) nota = 'Tiene ${cifra(falta)} por depositar';
+        if (falta > 0) nota = tr('Tiene {0} por depositar', [cifra(falta)]);
       }
       return Renglon(
-        cuenta.nombre,
+        cuenta.rotulo,
         icono: iconoCuenta(cuenta),
         nota: nota,
         colorNota: color,
@@ -124,8 +125,8 @@ class VistaCuentas extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
-        TotalVista('Dinero en caja y bancos', calc.totalDinero(mes)),
-        for (final (titulo, banco) in [('Efectivo', false), ('Bancos', true)])
+        TotalVista(tr('Dinero en caja y bancos'), calc.totalDinero(mes)),
+        for (final (titulo, banco) in [(tr('Efectivo'), false), (tr('Bancos'), true)])
           if (l.cuentas.any((c) => c.esBanco == banco)) ...[
             Titulo(titulo),
             Grupo([for (final c in l.cuentas.where((c) => c.esBanco == banco)) fila(c)]),
@@ -134,11 +135,11 @@ class VistaCuentas extends StatelessWidget {
         Pareja(
           FilledButton(
             onPressed: () => abrir(context, const PantallaConciliacion()),
-            child: const Text('Conciliar'),
+            child: Text(tr('Conciliar')),
           ),
           OutlinedButton(
             onPressed: () => abrir(context, const FormTrasladoCuenta()),
-            child: const Text('Mover dinero'),
+            child: Text(tr('Mover dinero')),
           ),
         ),
       ],

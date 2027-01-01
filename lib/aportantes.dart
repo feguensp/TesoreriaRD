@@ -1,5 +1,6 @@
 // Directorio de aportantes. Se guarda como registros: el último de cada código es el vigente.
 import 'gestion.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 class Aportante {
@@ -66,9 +67,9 @@ extension Directorio on Datos {
 
   void guardarAportante(String usuario, Aportante a, {bool nuevo = false}) {
     final codigo = a.codigo.trim(), nombre = a.nombre.trim();
-    exigir(codigo.isNotEmpty && nombre.isNotEmpty, 'Indique el nombre y el código');
+    exigir(codigo.isNotEmpty && nombre.isNotEmpty, tr('Indique el nombre y el código'));
     final previo = aportante(codigo);
-    exigir(!nuevo || previo == null, 'El código $codigo ya pertenece a ${previo?.nombre}');
+    exigir(!nuevo || previo == null, tr('El código {0} ya pertenece a {1}', [codigo, previo?.nombre]));
     registrar('Aportante', usuario, {
       'codigo': previo?.codigo ?? codigo,
       'nombre': nombre,
@@ -81,7 +82,7 @@ extension Directorio on Datos {
   /// persona; cualquier otro indica un código compartido por error.
   String nombreDeEstado(String codigo, List<Ingreso> filas) {
     final usados = {for (final i in filas) normal(i.aportante)};
-    exigir(usados.isNotEmpty, 'Sin aportes en el período');
+    exigir(usados.isNotEmpty, tr('Sin aportes en el período'));
     final conocidos = {
       for (final r in tipo('Aportante'))
         if (_clave(r['codigo']) == _clave(codigo))
@@ -90,7 +91,7 @@ extension Directorio on Datos {
     };
     exigir(
       usados.length == 1 || usados.every(conocidos.contains),
-      'Hay nombres distintos bajo el mismo código. Revise los sobres',
+      tr('Hay nombres distintos bajo el mismo código. Revise los sobres'),
     );
     return usados.every(conocidos.contains) ? aportante(codigo)!.nombre : filas.first.aportante;
   }

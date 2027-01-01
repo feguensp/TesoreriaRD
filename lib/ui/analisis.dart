@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'iconos.dart';
@@ -16,7 +17,7 @@ String montoCorto(int centavos) {
   final signo = p < 0 ? '−' : '';
   String n(double v) => v >= 10 || v == v.roundToDouble() ? v.round().toString() : v.toStringAsFixed(1);
   if (a >= 999500) return '$signo${n(a / 1000000)} M';
-  if (a >= 1000) return '$signo${n(a / 1000)} mil';
+  if (a >= 1000) return tr('{0}{1} mil', [signo, n(a / 1000)]);
   return '$signo${a.round()}';
 }
 
@@ -58,30 +59,30 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       final vacio = l.ingresos.isEmpty && l.egresos.isEmpty;
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Análisis'),
+          title: Text(tr('Análisis')),
           actions: [
             if (d.libros.length > 1)
               PopupMenuButton<int>(
-                tooltip: 'Cambiar de año',
+                tooltip: tr('Cambiar de año'),
                 onSelected: (a) => guardarCambio(context, () => d.activo = a),
                 itemBuilder: (_) => [
                   for (final a in d.libros.keys.toList()..sort())
-                    PopupMenuItem(value: a, child: Text('Año $a')),
+                    PopupMenuItem(value: a, child: Text(tr('Año {0}', [a]))),
                 ],
-                child: Pastilla('Año ${d.activo}'),
+                child: Pastilla(tr('Año {0}', [d.activo])),
               )
             else
-              Text('Año ${d.activo}', style: Theme.of(context).textTheme.titleSmall),
+              Text(tr('Año {0}', [d.activo]), style: Theme.of(context).textTheme.titleSmall),
             const SizedBox(width: 16),
           ],
         ),
         body: Column(
           children: [
             Segmentos(
-              const {
-                _Vista.resumen: 'Resumen',
-                _Vista.ingresos: 'Ingresos',
-                _Vista.gastos: 'Gastos',
+              {
+                _Vista.resumen: tr('Resumen'),
+                _Vista.ingresos: tr('Ingresos'),
+                _Vista.gastos: tr('Gastos'),
               },
               _vista,
               (v) => setState(() => _vista = v),
@@ -91,11 +92,11 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
                 key: ValueKey(_vista),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: vacio
-                    ? const [
+                    ? [
                         Padding(
-                          padding: EdgeInsets.all(4),
+                          padding: const EdgeInsets.all(4),
                           child: Text(
-                            'Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.',
+                            tr('Cuando registre sobres y gastos, aquí verá cómo se mueve el dinero de la iglesia.'),
                           ),
                         ),
                       ]
@@ -122,22 +123,22 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
     final total = reparto.fold(0, (a, r) => a + r.iglesia + r.campo);
     final r = reparto[mes - 1];
     final sobra = r.iglesia - gasto[mes - 1];
-    final nombre = meses[mes - 1];
+    final nombre = mesEnFrase(mes);
     final dinero = [for (var i = 0; i <= hasta; i++) i == 0 ? calc.dineroAlIniciar(1) : calc.totalDinero(i)];
     final cambio = dinero.last - dinero.first;
     void elegir(int i) => setState(() => _mes = i);
     return [
       if (total > 0)
         _Tarjeta(
-          'De cada RD\$ 100 que entran, ${(iglesia * 100 / total).round()} se quedan en la iglesia',
-          'Toque un mes para ver sus cifras',
+          tr('De cada RD\$ 100 que entran, {0} se quedan en la iglesia', [(iglesia * 100 / total).round()]),
+          tr('Toque un mes para ver sus cifras'),
           [
-            _Clave(m.iglesia, 'De la iglesia', r.iglesia),
-            _Clave(m.campo, 'Para el campo', r.campo),
+            _Clave(m.iglesia, tr('De la iglesia'), r.iglesia),
+            _Clave(m.campo, tr('Para el campo'), r.campo),
             _Columnas(
               [for (final x in reparto) [x.iglesia, x.campo]],
               [m.iglesia, m.campo],
-              nombres: const ['de la iglesia', 'para el campo'],
+              nombres: [tr('de la iglesia'), tr('para el campo')],
               apiladas: true,
               elegido: mes,
               alElegir: elegir,
@@ -146,18 +147,18 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
         ),
       _Tarjeta(
         sobra < 0
-            ? 'En ${nombre.toLowerCase()} se gastó más de lo que quedó'
-            : 'En ${nombre.toLowerCase()} se gastó menos de lo que quedó',
+            ? tr('En {0} se gastó más de lo que quedó', [nombre])
+            : tr('En {0} se gastó menos de lo que quedó', [nombre]),
         sobra < 0
-            ? 'La diferencia, ${rd(-sobra)}, salió de los fondos'
-            : 'La diferencia, ${rd(sobra)}, pasó a los fondos',
+            ? tr('La diferencia, {0}, salió de los fondos', [rd(-sobra)])
+            : tr('La diferencia, {0}, pasó a los fondos', [rd(sobra)]),
         [
-          _Clave(m.iglesia, 'Quedó en la iglesia', r.iglesia),
-          _Clave(m.gasto, 'Se gastó', gasto[mes - 1]),
+          _Clave(m.iglesia, tr('Quedó en la iglesia'), r.iglesia),
+          _Clave(m.gasto, tr('Se gastó'), gasto[mes - 1]),
           _Columnas(
             [for (var i = 0; i < hasta; i++) [reparto[i].iglesia, gasto[i]]],
             [m.iglesia, m.gasto],
-            nombres: const ['quedó en la iglesia', 'se gastó'],
+            nombres: [tr('quedó en la iglesia'), tr('se gastó')],
             elegido: mes,
             alElegir: elegir,
           ),
@@ -165,16 +166,16 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       ),
       _Tarjeta(
         cambio == 0
-            ? 'Hay el mismo dinero que al empezar el año'
-            : 'El dinero ${cambio > 0 ? 'subió' : 'bajó'} ${rd(cambio.abs())} desde enero',
-        'Caja y bancos al cierre de cada mes',
+            ? tr('Hay el mismo dinero que al empezar el año')
+            : tr('El dinero {0} {1} desde enero', [cambio > 0 ? tr('subió') : tr('bajó'), rd(cambio.abs())]),
+        tr('Caja y bancos al cierre de cada mes'),
         [_Linea(dinero)],
       ),
       Grupo([
         Renglon(
-          'Ver las cifras en tabla',
+          tr('Ver las cifras en tabla'),
           icono: Iconos.informes,
-          nota: 'Resumen anual',
+          nota: tr('Resumen anual'),
           alTocar: () => abrir(context, VistaInforme.anual()),
         ),
       ]),
@@ -182,7 +183,7 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
   }
 
   String _rango(int hasta) =>
-      hasta == 1 ? 'en enero' : 'de enero a ${meses[hasta - 1].toLowerCase()}';
+      hasta == 1 ? tr('en enero') : tr('de enero a {0}', [mesEnFrase(hasta)]);
 
   List<Widget> _ingresos(Libro l, Calculo calc, int hasta) {
     final conceptos = _ordenados(calc.ingresosPorConcepto(1, 12), l.nombreConcepto);
@@ -198,27 +199,27 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
     final sabados = dias.keys.toList()..sort();
     return [
       if (total == 0)
-        const Padding(padding: EdgeInsets.all(4), child: Text('Este año no tiene ingresos.'))
+        Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene ingresos.')))
       else
         _Tarjeta(
-          '${conceptos.first.$1} es el ${(conceptos.first.$2 * 100 / total).round()}% de lo que entra',
+          tr('{0} es el {1}% de lo que entra', [conceptos.first.$1, (conceptos.first.$2 * 100 / total).round()]),
           '${rd(total)} ${_rango(hasta)}',
-          [_Filas(_resumir(conceptos, 'conceptos'), azul)],
+          [_Filas(_resumir(conceptos, tr('conceptos')), azul)],
         ),
       if (sabados.isNotEmpty)
         _Tarjeta(
           sabados.length == 1
-              ? 'El sábado ${sabados.first.day} entraron ${rd(dias[sabados.first]!)}'
+              ? tr('El sábado {0} entraron {1}', [sabados.first.day, rd(dias[sabados.first]!)])
               : dias.values.toSet().length == 1
-              ? 'Entró lo mismo cada sábado'
-              : 'El sábado ${sabados.reduce((a, b) => dias[a]! >= dias[b]! ? a : b).day} fue el de mayor entrada',
-          'Sábados de ${meses[mes - 1].toLowerCase()}, ${rd(dias.values.fold(0, (a, b) => a + b))} en total',
+              ? tr('Entró lo mismo cada sábado')
+              : tr('El sábado {0} fue el de mayor entrada', [sabados.reduce((a, b) => dias[a]! >= dias[b]! ? a : b).day]),
+          tr('Sábados de {0}, {1} en total', [mesEnFrase(mes), rd(dias.values.fold(0, (a, b) => a + b))]),
           [
             _Columnas(
               [for (final f in sabados) [dias[f]!]],
               [azul],
-              nombres: const ['entraron'],
-              etiquetas: [for (final f in sabados) '${f.day} ${mesCorto(f.month)}.'],
+              nombres: [tr('entraron')],
+              etiquetas: [for (final f in sabados) diaCorto(f)],
               conValor: true,
             ),
           ],
@@ -238,19 +239,19 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
     );
     final total = deptos.fold(0, (a, c) => a + c.$2);
     if (total == 0) {
-      return const [Padding(padding: EdgeInsets.all(4), child: Text('Este año no tiene gastos.'))];
+      return [Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene gastos.')))];
     }
     return [
       _Tarjeta(
-        '${deptos.first.$1} usa el ${(deptos.first.$2 * 100 / total).round()}% del gasto',
-        'Gasto por departamento, ${rd(total)} ${_rango(hasta)}',
-        [_Filas(_resumir(deptos, 'departamentos'), m.gasto)],
+        tr('{0} usa el {1}% del gasto', [deptos.first.$1, (deptos.first.$2 * 100 / total).round()]),
+        tr('Gasto por departamento, {0} {1}', [rd(total), _rango(hasta)]),
+        [_Filas(_resumir(deptos, tr('departamentos')), m.gasto)],
       ),
       if (categorias.isNotEmpty)
         _Tarjeta(
-          'El mayor gasto es ${categorias.first.$1.toLowerCase()}',
-          'Gasto por categoría, sin la remesa',
-          [_Filas(_resumir(categorias, 'categorías'), m.gasto)],
+          tr('El mayor gasto es {0}', [categorias.first.$1.toLowerCase()]),
+          tr('Gasto por categoría, sin la remesa'),
+          [_Filas(_resumir(categorias, tr('categorías')), m.gasto)],
         ),
     ];
   }
@@ -267,7 +268,7 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       for (final (n, v) in lista.take(caben)) (n, v, false),
       if (caben < lista.length)
         (
-          'Otros ${lista.length - caben} $plural',
+          tr('Otros {0} {1}', [lista.length - caben, plural]),
           lista.skip(caben).fold(0, (a, x) => a + x.$2),
           true,
         ),
@@ -553,7 +554,7 @@ class _Linea extends StatelessWidget {
     final tema = Theme.of(context);
     final muchos = valores.length > 5;
     String nombre(int i) => i == 0
-        ? 'Inicio'
+        ? segun(es: 'Inicio', en: 'Start')
         : muchos
         ? mesCorto(i)
         : meses[i - 1];

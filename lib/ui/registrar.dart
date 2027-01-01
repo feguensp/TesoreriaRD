@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../formato.dart';
+import '../idioma.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'conteo.dart';
@@ -69,10 +70,10 @@ class BarraPrincipal extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(
               children: [
-                boton(Navegacion.inicio, Iconos.tablero, 'Inicio'),
-                boton(Navegacion.libro, Iconos.movimientos, 'Libro'),
+                boton(Navegacion.inicio, Iconos.tablero, tr('Inicio')),
+                boton(Navegacion.libro, Iconos.movimientos, tr('Libro')),
                 Tooltip(
-                  message: 'Registrar',
+                  message: tr('Registrar'),
                   child: Material(
                     color: tema.colorScheme.primary,
                     borderRadius: BorderRadius.circular(16),
@@ -87,8 +88,8 @@ class BarraPrincipal extends StatelessWidget {
                     ),
                   ),
                 ),
-                boton(Navegacion.informes, Iconos.informes, 'Informes'),
-                boton(Navegacion.iglesia, Iconos.iglesia, 'Iglesia'),
+                boton(Navegacion.informes, Iconos.informes, tr('Informes')),
+                boton(Navegacion.iglesia, Iconos.iglesia, tr('Iglesia')),
               ],
             ),
           ),
@@ -126,13 +127,13 @@ Future<void> registrar(BuildContext context) => showModalBottomSheet<void>(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('¿Qué va a registrar?', style: Theme.of(hoja).textTheme.headlineSmall),
+                      Text(tr('¿Qué va a registrar?'), style: Theme.of(hoja).textTheme.headlineSmall),
                       Text(fechaLarga(fechaPorDefecto()), style: Theme.of(hoja).textTheme.bodySmall),
                     ],
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Cerrar',
+                  tooltip: tr('Cerrar'),
                   icon: const Icono(Iconos.quitar),
                   onPressed: () => Navigator.pop(hoja),
                 ),
@@ -145,15 +146,15 @@ Future<void> registrar(BuildContext context) => showModalBottomSheet<void>(
                 children: [
                   _Principal(
                     Iconos.recibo,
-                    'Sobre',
-                    'Diezmo y ofrendas de una persona',
+                    tr('Sobre'),
+                    tr('Diezmo y ofrendas de una persona'),
                     () => ir(const FormIngreso()),
                   ),
                   const SizedBox(width: 10),
                   _Principal(
                     Iconos.egreso,
-                    'Gasto',
-                    'Factura, pago o compra de la iglesia',
+                    tr('Gasto'),
+                    tr('Factura, pago o compra de la iglesia'),
                     () => ir(const FormEgreso()),
                   ),
                 ],
@@ -163,44 +164,44 @@ Future<void> registrar(BuildContext context) => showModalBottomSheet<void>(
             Grupo([
               opcion(
                 Iconos.conteo,
-                'Conteo del sábado',
+                tr('Conteo del sábado'),
                 () => ir(const FormConteo()),
-                'Billetes, monedas y transferencias',
+                tr('Billetes, monedas y transferencias'),
               ),
             ]),
-            const Titulo('Mover dinero'),
+            Titulo(tr('Mover dinero')),
             Grupo([
               opcion(
                 Iconos.banco,
-                'Depositar en el banco',
+                tr('Depositar en el banco'),
                 () => irAlLibro(context, VistaLibro.cultos),
               ),
               opcion(
                 Iconos.movimientos,
-                'Pasar de una cuenta a otra',
+                tr('Pasar de una cuenta a otra'),
                 () => ir(const FormTrasladoCuenta()),
               ),
               opcion(
                 Iconos.departamentos,
-                'Pasar de un departamento a otro',
+                tr('Pasar de un departamento a otro'),
                 () => ir(const FormTrasladoDepto()),
               ),
               opcion(
                 Iconos.remesa,
-                'Pagar la remesa al campo',
+                tr('Pagar la remesa al campo'),
                 () => ir(const FormEgreso(remesa: true)),
               ),
             ]),
-            const Titulo('Pedir y planificar'),
+            Titulo(tr('Pedir y planificar')),
             Grupo([
               opcion(
                 Iconos.presupuesto,
-                'Solicitud de gasto para la junta',
+                tr('Solicitud de gasto para la junta'),
                 () => ir(const GestionLocal(Seccion.solicitudes)),
               ),
               opcion(
                 Iconos.agenda,
-                'Tarea o pago programado',
+                tr('Tarea o pago programado'),
                 () => ir(const PantallaAgenda()),
               ),
             ]),

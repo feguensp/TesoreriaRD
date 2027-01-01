@@ -6,6 +6,7 @@ import '../avisos_android.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'editar_programa.dart';
@@ -47,8 +48,8 @@ class _Agenda extends State<PantallaAgenda> {
             children: [
               for (final e in plantillas.entries)
                 ListTile(
-                  title: Text(e.key),
-                  subtitle: Text(e.value),
+                  title: Text(trDato(e.key)),
+                  subtitle: Text(trDato(e.value)),
                   onTap: () => Navigator.pop(ctx, e.key),
                 ),
             ],
@@ -75,48 +76,48 @@ class _Agenda extends State<PantallaAgenda> {
     if (!mounted || fecha == null) return;
     final sugerido = d.sugerencia(c);
     final detalle =
-        '${p['persona']}, ${l.nombreCuenta(p['cuenta'])}, ${p['metodo']}\n${ingreso ? l.nombreConcepto(p['concepto']) : l.nombreCategoria(p['concepto'])}, ${fechaBreve(fecha)}';
+        '${p['persona']}, ${l.nombreCuenta(p['cuenta'])}, ${trDato(p['metodo'])}\n${ingreso ? l.nombreConcepto(p['concepto']) : l.nombreCategoria(p['concepto'])}, ${fechaBreve(fecha)}';
     final datos = await pedir(
       context,
-      c.titulo,
+      trDato(c.titulo),
       {'Monto real': null},
       iniciales: {if (sugerido > 0) 'Monto real': montoEditable(sugerido)},
       nota: detalle,
       importes: {'Monto real'},
-      boton: 'Revisar',
+      boton: tr('Revisar'),
     );
     if (!mounted || datos == null) return;
     final monto = leerMonto(datos['Monto real']!)!;
-    exigir(monto > 0, 'Indique un monto positivo');
+    exigir(monto > 0, tr('Indique un monto positivo'));
     final coincidencias = d.similares(c, fecha, monto);
     String? existente;
     if (coincidencias.isNotEmpty) {
       final elegir = await pedir(
         context,
-        'Posible duplicado',
+        tr('Posible duplicado'),
         {
           'Registro': {
             for (final e in coincidencias) e.$1: e.$2,
-            'nuevo': 'Registrar otro movimiento',
+            'nuevo': tr('Registrar otro movimiento'),
           },
         },
         nota:
-            'Hay registros del mismo mes por ${rd(monto)}. Vincular uno existente no cambia el saldo.',
-        boton: 'Continuar',
+            tr('Hay registros del mismo mes por {0}. Vincular uno existente no cambia el saldo.', [rd(monto)]),
+        boton: tr('Continuar'),
       );
       if (elegir == null || !mounted) return;
       if (elegir['Registro'] != 'nuevo') existente = elegir['Registro'];
     }
     String referencia = '';
     if (existente == null) {
-      final etiqueta = ingreso ? 'Recibo' : 'Comprobante';
+      final etiqueta = ingreso ? tr('Recibo') : tr('Comprobante');
       final ref = await pedir(
         context,
-        'Confirmar ${c.clase.toLowerCase()}',
+        tr('Confirmar {0}', [trDato(c.clase).toLowerCase()]),
         {etiqueta: null},
         nota:
-            '$detalle\nMonto: ${rd(monto)}${ingreso ? '' : '\nImpuesto: ${rd(Calculo(l).impuestoDe(p['cuenta'], p['metodo'], monto, p['exento'] == true))}'}',
-        boton: 'Registrar',
+            tr('{0}\nMonto: {1}{2}', [detalle, rd(monto), ingreso ? '' : tr('\nImpuesto: {0}', [rd(Calculo(l).impuestoDe(p['cuenta'], p['metodo'], monto, p['exento'] == true))])]),
+        boton: tr('Registrar'),
       );
       if (ref == null) return;
       referencia = ref[etiqueta]!;
@@ -154,14 +155,14 @@ class _Agenda extends State<PantallaAgenda> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                title: Text(c.titulo),
+                title: Text(trDato(c.titulo)),
                 subtitle: Text(
                   [
-                    '${fechaBreve(c.vence)} ${c.plan['responsable']}, prioridad ${'${c.plan['prioridad']}'.toLowerCase()}',
+                    tr('{0} {1}, prioridad {2}', [fechaBreve(c.vence), trDato(c.plan['responsable']), trDato(c.plan['prioridad']).toLowerCase()]),
                     if (almacen.autorizado && (c.plan['cuenta'] ?? '') != '')
                       d.libro.nombreCuenta(c.plan['cuenta']),
                     c.plan['nota'] ?? '',
-                    c.evento?['nota'] ?? '',
+                    trDato(c.evento?['nota']),
                   ].where((t) => t != '').join('\n'),
                 ),
               ),
@@ -173,7 +174,7 @@ class _Agenda extends State<PantallaAgenda> {
                 'Omitir',
               ])
                 ListTile(
-                  title: Text(s),
+                  title: Text(trDato(s)),
                   trailing: const Icono(Iconos.siguiente),
                   onTap: () => Navigator.pop(ctx, s),
                 ),
@@ -193,13 +194,13 @@ class _Agenda extends State<PantallaAgenda> {
       estado = 'Completada';
       final v = await pedir(
         context,
-        'Completar tarea',
+        tr('Completar tarea'),
         {
           'Nota': null,
-          'Adjuntar soporte': {'no': 'No', 'si': 'Sí'},
+          'Adjuntar soporte': {'no': tr('No'), 'si': tr('Sí')},
         },
         opcionales: {'Nota'},
-        boton: 'Completar',
+        boton: tr('Completar'),
       );
       if (v == null) return;
       nota = v['Nota']!;
@@ -212,23 +213,23 @@ class _Agenda extends State<PantallaAgenda> {
     } else if (opcion == 'Posponer') {
       nueva = await fechaAgenda(context, mover(c.vence.isAfter(hoy) ? c.vence : hoy, 1));
       if (nueva == null) return;
-      exigir(nueva.isAfter(c.vence) && !nueva.isBefore(hoy), 'Elija una fecha posterior');
+      exigir(nueva.isAfter(c.vence) && !nueva.isBefore(hoy), tr('Elija una fecha posterior'));
       estado = 'Pospuesta';
     } else if (opcion == 'Omitir') {
-      final v = await pedir(context, 'Omitir esta vez', {'Motivo': null}, boton: 'Omitir');
+      final v = await pedir(context, tr('Omitir esta vez'), {'Motivo': null}, boton: tr('Omitir'));
       if (v == null) return;
       estado = 'Omitida';
       nota = v['Motivo']!;
     } else if (opcion == 'Editar esta vez') {
       final v = await pedir(
         context,
-        'Solo esta fecha',
+        tr('Solo esta fecha'),
         {'Título': null, if (c.clase != 'Tarea') 'Monto': null},
-        iniciales: {'Título': c.titulo, 'Monto': montoEditable(d.sugerencia(c))},
+        iniciales: {'Título': trDato(c.titulo), 'Monto': montoEditable(d.sugerencia(c))},
         importes: {'Monto'},
       );
       if (v == null) return;
-      titulo = v['Título'];
+      titulo = v['Título'] == trDato(c.titulo) ? c.titulo : v['Título'];
       estado = c.estado;
       if (c.clase != 'Tarea') monto = leerMonto(v['Monto']!);
       nueva = c.vence;
@@ -251,7 +252,7 @@ class _Agenda extends State<PantallaAgenda> {
     final fin = DateTime(l.anio, 12, 31);
     final desde = hoy.isBefore(inicio) ? inicio : hoy;
     if (desde.isAfter(fin))
-      return [const Text('Abra el libro vigente para consultar la proyección.')];
+      return [Text(tr('Abra el libro vigente para consultar la proyección.'))];
     final limite = mover(desde, dias - 1);
     final hasta = limite.isAfter(fin) ? fin : limite;
     final proy = Proyeccion(d, desde, hasta);
@@ -263,13 +264,13 @@ class _Agenda extends State<PantallaAgenda> {
         children: [
           for (final n in [7, 30, 90, 366])
             ChoiceChip(
-              label: Text(n == 366 ? 'Fin de año' : '$n días'),
+              label: Text(n == 366 ? tr('Fin de año') : tr('{0} días', [n])),
               selected: dias == n,
               onSelected: (_) => setState(() => dias = n),
             ),
         ],
       ),
-      Text('Del ${diaDelMes(desde)} al ${diaDelMes(hasta)}'),
+      Text(tr('Del {0} al {1}', [diaDelMes(desde), diaDelMes(hasta)])),
       for (final e in {
         'Saldo registrado del libro': real.dinero,
         'Por remitir': real.pendiente,
@@ -277,16 +278,16 @@ class _Agenda extends State<PantallaAgenda> {
         'Ingresos previstos': proy.ingresos,
         'Saldo local proyectado': base - proy.egresos + proy.ingresos,
       }.entries)
-        ListTile(title: Text(e.key), trailing: Text(rd(e.value))),
+        ListTile(title: Text(trDato(e.key)), trailing: Text(rd(e.value))),
       Text(
-        'Incluye fondos designados. Se excluyen atrasos y ${proy.sinMonto} operaciones sin monto. Es una estimación, sin efecto contable.',
+        tr('Incluye fondos designados. Se excluyen atrasos y {0} operaciones sin monto. Es una estimación, sin efecto contable.', [proy.sinMonto]),
       ),
       const Divider(),
       for (final f in Calculo(l).departamentos(12))
         if (f.designado != 0)
           ListTile(
-            title: Text(f.depto.nombre),
-            subtitle: const Text('Aportes designados registrados'),
+            title: Text(f.depto.rotulo),
+            subtitle: Text(tr('Aportes designados registrados')),
             trailing: Text(rd(f.designado)),
           ),
     ];
@@ -298,20 +299,20 @@ class _Agenda extends State<PantallaAgenda> {
       final avisos = d.pendientesAutomaticos(hoy, almacen.mes);
       return [
         SelectorMes(),
-        if (avisos.isEmpty) const Text('Sin alertas para el mes seleccionado.'),
-        for (final a in avisos) ListTile(leading: const Icono(Iconos.informacion), title: Text(a)),
+        if (avisos.isEmpty) Text(tr('Sin alertas para el mes seleccionado.')),
+        for (final a in avisos) ListTile(leading: const Icono(Iconos.informacion), title: Text(trDato(a))),
       ];
     }
     if (vista == 'Series')
       return [
-        if (d.programas.isEmpty) const Text('Cree una actividad desde el botón +.'),
+        if (d.programas.isEmpty) Text(tr('Cree una actividad desde el botón +.')),
         for (final p in d.programas.toList().reversed.where(
           (p) => !d.programas.any((r) => r['reemplaza'] == p['id']),
         ))
           ListTile(
-            title: Text(p['titulo']),
+            title: Text(trDato(p['titulo'])),
             subtitle: Text(
-              '${p['frecuencia']} desde ${p['inicio']}, ${d.pausado(p['id']) ? 'pausada' : 'activa'}',
+              tr('{0} desde {1}, {2}', [trDato(p['frecuencia']), p['inicio'], d.pausado(p['id']) ? tr('pausada') : tr('activa')]),
             ),
             trailing: PopupMenuButton<String>(
               icon: const Icono(Iconos.opciones),
@@ -323,31 +324,31 @@ class _Agenda extends State<PantallaAgenda> {
                 ejecutar(() async {
                   if (await confirmar(
                     context,
-                    v,
-                    'No se modificarán las fechas anteriores ni las que ya tienen actividad.',
-                    boton: v,
+                    trDato(v),
+                    tr('No se modificarán las fechas anteriores ni las que ya tienen actividad.'),
+                    boton: trDato(v),
                   ))
                     await almacen.operar((x, u) => x.pausar(u, p['id'], v == 'Pausar', hoy));
                 });
               },
               itemBuilder: (_) => [
                 for (final v in [d.pausado(p['id']) ? 'Reanudar' : 'Pausar', 'Editar desde hoy'])
-                  PopupMenuItem(value: v, child: Text(v)),
+                  PopupMenuItem(value: v, child: Text(trDato(v))),
               ],
             ),
           ),
       ];
     if (vista == 'Historial')
       return [
-        if (d.tipo('Actividad').isEmpty) const Text('Aún no hay actividad.'),
+        if (d.tipo('Actividad').isEmpty) Text(tr('Aún no hay actividad.')),
         for (final r in d.tipo('Actividad').toList().reversed)
           ListTile(
-            title: Text('${r['titulo']}, ${'${r['estado']}'.toLowerCase()}'),
-            subtitle: Text('${r['usuario']}, ${r['instante'].substring(0, 10)}\n${r['nota']}'),
+            title: Text('${trDato(r['titulo'])}, ${trDato(r['estado']).toLowerCase()}'),
+            subtitle: Text('${r['usuario']}, ${r['instante'].substring(0, 10)}\n${trDato(r['nota'])}'),
             trailing: r['evidencia'] == null
                 ? null
                 : IconButton(
-                    tooltip: 'Recuperar soporte',
+                    tooltip: tr('Recuperar soporte'),
                     icon: const Icono(Iconos.adjunto),
                     onPressed: () => ejecutar(() async {
                       final bytes = await almacen.adjunto(r['evidencia']);
@@ -392,17 +393,17 @@ class _Agenda extends State<PantallaAgenda> {
           lastDate: DateTime(2200, 12, 31),
           onDateChanged: (v) => setState(() => elegida = v),
         ),
-      if (vista == 'Próximas') const Text('Atrasos y próximos 12 meses'),
+      if (vista == 'Próximas') Text(tr('Atrasos y próximos 12 meses')),
       if (lista.isEmpty)
-        const Padding(
-          padding: EdgeInsets.all(20),
-          child: Text('Sin actividades pendientes en este período.'),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Text(tr('Sin actividades pendientes en este período.')),
         ),
       if (lista.isNotEmpty)
         Grupo([
           for (final c in lista)
             Renglon(
-              c.titulo,
+              trDato(c.titulo),
               icono: c.clase == 'Tarea'
                   ? Iconos.completada
                   : c.clase == 'Ingreso'
@@ -410,7 +411,7 @@ class _Agenda extends State<PantallaAgenda> {
                   : Iconos.egreso,
               color: c.vence.isBefore(hoy) ? Theme.of(context).colorScheme.error : null,
               nota:
-                  '${fechaBreve(c.vence)} ${c.situacion(hoy)}\n${c.plan['responsable']}, prioridad ${'${c.plan['prioridad']}'.toLowerCase()}',
+                  tr('{0} {1}\n{2}, prioridad {3}', [fechaBreve(c.vence), trDato(c.situacion(hoy)), trDato(c.plan['responsable']), trDato(c.plan['prioridad']).toLowerCase()]),
               monto: c.clase == 'Tarea' || d.sugerencia(c) == 0 ? null : d.sugerencia(c),
               alTocar: () => ejecutar(() => atender(c)),
             ),
@@ -425,22 +426,22 @@ class _Agenda extends State<PantallaAgenda> {
       final admin = almacen.autorizado;
       return Scaffold(
         appBar: AppBar(
-          title: const Text('Agenda'),
+          title: Text(tr('Agenda')),
           actions: [
             if (admin)
               IconButton(
-                tooltip: 'Preferencias',
+                tooltip: tr('Preferencias'),
                 onPressed: () => abrir(context, const PreferenciasAgenda()),
                 icon: const Icono(Iconos.avisos),
               ),
             if (admin)
               PopupMenuButton<String>(
-                tooltip: 'Nueva actividad',
+                tooltip: tr('Nueva actividad'),
                 icon: const Icono(Iconos.agregar),
                 onSelected: crear,
                 itemBuilder: (_) => [
                   for (final k in ['Tarea', 'Ingreso', 'Egreso', 'Plantilla'])
-                    PopupMenuItem(value: k, child: Text(k)),
+                    PopupMenuItem(value: k, child: Text(trDato(k))),
                 ],
               ),
           ],
@@ -464,7 +465,7 @@ class _Agenda extends State<PantallaAgenda> {
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: ChoiceChip(
-                        label: Text(v),
+                        label: Text(trDato(v)),
                         selected: vista == v,
                         onSelected: (_) => setState(() => vista = v),
                       ),
@@ -508,21 +509,22 @@ class _Preferencias extends State<PreferenciasAgenda> {
   );
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Preferencias')),
+    appBar: AppBar(title: Text(tr('Preferencias'))),
     body: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        opcion('activo', 'Notificaciones de Android'),
-        const Text(
-          'Los avisos solo indican que hay que revisar la agenda. Nunca incluyen nombres ni montos.',
+        opcion('activo', tr('Notificaciones de Android')),
+        Text(
+          tr('Los avisos solo indican que hay que revisar la agenda. Nunca incluyen nombres ni montos.'),
         ),
-        for (final k in ['Tarea', 'Ingreso', 'Egreso'])
-          opcion(k, 'Avisos de ${k.toLowerCase()}s', true),
-        opcion('sonido', 'Sonido y vibración', true),
-        opcion('resumen', 'Aviso a las 8:00 si hay pendientes'),
-        hora('silencio', 'Inicio de silencio', 21),
-        hora('despertar', 'Fin de silencio', 7),
-        const Text('Use la misma hora para desactivar el silencio.'),
+        opcion('Tarea', tr('Avisos de tareas'), true),
+        opcion('Ingreso', tr('Avisos de ingresos'), true),
+        opcion('Egreso', tr('Avisos de egresos'), true),
+        opcion('sonido', tr('Sonido y vibración'), true),
+        opcion('resumen', tr('Aviso a las 8:00 si hay pendientes')),
+        hora('silencio', tr('Inicio de silencio'), 21),
+        hora('despertar', tr('Fin de silencio'), 7),
+        Text(tr('Use la misma hora para desactivar el silencio.')),
         ValueListenableBuilder<String>(
           valueListenable: avisosAndroid.estado,
           builder: (_, v, _) => Text(v),
@@ -535,11 +537,11 @@ class _Preferencias extends State<PreferenciasAgenda> {
                   await intentar(context, () async {
                     await almacen.operar((x, u) => x.registrar('Avisos', u, p));
                     await avisosAndroid.programar(pedir: true);
-                    if (context.mounted) aviso(context, 'Preferencias guardadas');
+                    if (context.mounted) aviso(context, tr('Preferencias guardadas'));
                   });
                   if (mounted) setState(() => guardando = false);
                 },
-          child: const Text('Guardar preferencias'),
+          child: Text(tr('Guardar preferencias')),
         ),
       ],
     ),

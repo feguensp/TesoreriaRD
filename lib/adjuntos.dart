@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:cryptography/dart.dart';
 
+import 'idioma.dart';
 import 'modelos.dart';
 
 /// Campos de los registros que contienen un archivo.
@@ -38,11 +39,11 @@ class Adjuntos {
     if (!esAdjunto(valor)) return base64Decode(valor);
     final f = _archivo(valor);
     if (!await f.exists()) {
-      throw StateError('El archivo adjunto no está en este teléfono. Búsquelo en un respaldo.');
+      throw StateError(tr('El archivo adjunto no está en este teléfono. Búsquelo en un respaldo.'));
     }
     final bytes = await f.readAsBytes();
     if ('adjunto:${_huella(bytes)}' != valor) {
-      throw StateError('El archivo adjunto está dañado. Recupérelo de un respaldo.');
+      throw StateError(tr('El archivo adjunto está dañado. Recupérelo de un respaldo.'));
     }
     return bytes;
   }

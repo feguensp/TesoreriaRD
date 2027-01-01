@@ -11,6 +11,7 @@ import 'package:share_plus/share_plus.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'iconos.dart';
@@ -84,8 +85,8 @@ mixin AvisaAlSalir<T extends StatefulWidget> on State<T> {
       onPopInvokedWithResult: (cerrada, _) async {
         if (cerrada || guardando) return;
         if (!listEquals(_iniciales, valores) &&
-            !await confirmar(context, '¿Salir sin guardar?', 'Se perderán los cambios de esta pantalla.',
-                boton: 'Salir sin guardar', cancelar: 'Seguir editando')) {
+            !await confirmar(context, tr('¿Salir sin guardar?'), tr('Se perderán los cambios de esta pantalla.'),
+                boton: tr('Salir sin guardar'), cancelar: tr('Seguir editando'))) {
           return;
         }
         if (mounted) Navigator.pop(context);
@@ -99,7 +100,7 @@ mixin AvisaAlSalir<T extends StatefulWidget> on State<T> {
 Future<bool> guardarCambio(BuildContext context, void Function() accion,
     {String motivo = ''}) async {
   final guardado = await almacen.cambiar(accion, motivo: motivo);
-  if (!guardado && context.mounted) aviso(context, almacen.errorGuardado ?? 'No se guardó');
+  if (!guardado && context.mounted) aviso(context, almacen.errorGuardado ?? tr('No se guardó'));
   return guardado;
 }
 
@@ -115,23 +116,23 @@ Future<bool> revisarIngreso(
   if (repetidos.isNotEmpty) {
     final otros = {
       for (final i in repetidos)
-        '${fechaCorta(i.fecha)}, ${i.aportante.isEmpty ? 'Anónimo' : i.aportante}, ${rd(i.monto)}',
+        '${fechaCorta(i.fecha)}, ${i.aportante.isEmpty ? tr('Anónimo') : i.aportante}, ${rd(i.monto)}',
     };
     final seguir = await confirmar(
       context,
-      'Recibo repetido',
-      'El recibo $recibo ya está registrado:\n\n${otros.take(5).join('\n')}',
-      boton: 'Guardar de todos modos',
+      tr('Recibo repetido'),
+      tr('El recibo {0} ya está registrado:\n\n{1}', [recibo, otros.take(5).join('\n')]),
+      boton: tr('Guardar de todos modos'),
     );
     if (!seguir || !context.mounted) return false;
   }
   if (lineas.any((x) => l.designadaSinDestino(x.$1, x.$2))) {
     return confirmar(
       context,
-      'Ofrenda designada sin departamento',
-      'Si continúa, este dinero se repartirá por porcentaje entre todos los departamentos. '
-          'Para respetar la designación, cancele y elija el departamento.',
-      boton: 'Repartir por porcentaje',
+      tr('Ofrenda designada sin departamento'),
+      tr('Si continúa, este dinero se repartirá por porcentaje entre todos los departamentos. '
+          'Para respetar la designación, cancele y elija el departamento.'),
+      boton: tr('Repartir por porcentaje'),
     );
   }
   return true;
@@ -175,7 +176,7 @@ Future<({String nombre, Uint8List bytes})?> elegirArchivo({required int maximo})
   if (f == null) return null;
   try {
     final tamano = f.lengthSync() ?? await f.length();
-    exigir(tamano == null || tamano <= maximo, 'El archivo supera ${maximo ~/ 1000000} MB');
+    exigir(tamano == null || tamano <= maximo, tr('El archivo supera {0} MB', [maximo ~/ 1000000]));
     return (nombre: f.name, bytes: await f.readAsBytes());
   } finally {
     try {
@@ -188,10 +189,10 @@ Future<({String nombre, Uint8List bytes})?> elegirArchivo({required int maximo})
 Future<({String nombre, Uint8List bytes})?> elegirSoporte() async {
   final f = await elegirArchivo(maximo: 3000000);
   if (f == null) return null;
-  exigir(f.bytes.isNotEmpty, 'El archivo está vacío');
+  exigir(f.bytes.isNotEmpty, tr('El archivo está vacío'));
   exigir(
     RegExp(r'\.(pdf|jpe?g|png)$', caseSensitive: false).hasMatch(f.nombre),
-    'Adjunte un PDF, JPG o PNG',
+    tr('Adjunte un PDF, JPG o PNG'),
   );
   return (nombre: f.nombre.replaceAll(RegExp(r'[^A-Za-z0-9_.-]'), '_'), bytes: f.bytes);
 }
@@ -199,14 +200,14 @@ Future<({String nombre, Uint8List bytes})?> elegirSoporte() async {
 Future<String?> pedirMotivo(BuildContext context){
   var texto='';
   return showDialog<String>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,actualizar)=>AlertDialog(
-    title:const Text('Motivo de anulación'),
+    title:Text(tr('Motivo de anulación')),
     content:TextField(autofocus:true,onChanged:(v)=>actualizar(()=>texto=v.trim())),
-    actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),FilledButton(onPressed:texto.isEmpty?null:()=>Navigator.pop(ctx,texto),child:const Text('Anular'))]
+    actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancelar'))),FilledButton(onPressed:texto.isEmpty?null:()=>Navigator.pop(ctx,texto),child:Text(tr('Anular')))]
   )));
 }
 
 Future<bool> confirmar(BuildContext context, String titulo, String texto,
-    {String boton = 'Eliminar', String cancelar = 'Cancelar'}) async {
+    {String? boton, String? cancelar}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
@@ -214,8 +215,8 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
       scrollable: true,
       content: Text(texto),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancelar)),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(boton)),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(cancelar ?? tr('Cancelar'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(boton ?? tr('Eliminar'))),
       ],
     ),
   );
@@ -226,7 +227,7 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
 Future<bool> entregarArchivo(
     BuildContext context, String nombre, Uint8List bytes, String mime) async {
   nombre = nombreSeguro(nombre);
-  if (almacen.listo && !almacen.autorizado) {aviso(context,'Solo tesorería puede exportar archivos');return false;}
+  if (almacen.listo && !almacen.autorizado) {aviso(context,tr('Solo tesorería puede exportar archivos'));return false;}
   final accion = await showModalBottomSheet<String>(
     context: context,
     builder: (c) => SafeArea(
@@ -236,12 +237,12 @@ Future<bool> entregarArchivo(
           ListTile(title: Text(nombre, style: const TextStyle(fontWeight: FontWeight.bold))),
           ListTile(
             leading: const Icono(Iconos.compartir),
-            title: const Text('Compartir (WhatsApp, correo, Drive...)'),
+            title: Text(tr('Compartir (WhatsApp, correo, Drive...)')),
             onTap: () => Navigator.pop(c, 'compartir'),
           ),
           ListTile(
             leading: const Icono(Iconos.guardar),
-            title: const Text('Guardar en el teléfono'),
+            title: Text(tr('Guardar en el teléfono')),
             onTap: () => Navigator.pop(c, 'guardar'),
           ),
         ],
@@ -261,7 +262,7 @@ Future<bool> guardarArchivo(BuildContext context, String nombre, Uint8List bytes
       if (await FilePicker.saveFile(fileName: nombreSeguro(nombre), bytes: bytes) == null) {
         return false;
       }
-      if (context.mounted) aviso(context, 'Archivo guardado');
+      if (context.mounted) aviso(context, tr('Archivo guardado'));
       return true;
     });
 
@@ -285,13 +286,13 @@ Future<bool> compartirArchivo(
 
 Future<bool> _entregar(BuildContext context, Future<bool> Function() tarea) async {
   if (almacen.listo && !almacen.autorizado) {
-    aviso(context, 'Solo tesorería puede exportar archivos');
+    aviso(context, tr('Solo tesorería puede exportar archivos'));
     return false;
   }
   try {
     return await tarea();
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo entregar el archivo: ${mensajeError(e)}');
+    if (context.mounted) aviso(context, tr('No se pudo entregar el archivo: {0}', [mensajeError(e)]));
     return false;
   }
 }
@@ -302,7 +303,7 @@ Future<void> generarPdf(
     final bytes = await crear();
     if (context.mounted) await entregarArchivo(context, nombre, bytes, mimePdf);
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo generar el informe: ${mensajeError(e)}');
+    if (context.mounted) aviso(context, tr('No se pudo generar el informe: {0}', [mensajeError(e)]));
   }
 }
 
@@ -451,7 +452,7 @@ class BotonFecha extends StatelessWidget {
       if (elegida != null) alCambiar(elegida);
     },
     child: Semantics(
-      label: 'Cambiar la fecha',
+      label: tr('Cambiar la fecha'),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -492,14 +493,14 @@ class CampoFecha extends StatelessWidget {
           decoration: InputDecoration(
             suffixIcon: opcional && v != null
                 ? IconButton(
-                    tooltip: 'Quitar fecha',
+                    tooltip: tr('Quitar fecha'),
                     icon: const Icono(Iconos.quitar, tamano: 20),
                     onPressed: () => alCambiar(null),
                   )
                 : const Icono(Iconos.fecha, tamano: 20),
           ),
           child: Text(
-            v == null ? 'Sin fecha' : fechaBreve(v),
+            v == null ? tr('Sin fecha') : fechaBreve(v),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.bodyLarge,
@@ -531,14 +532,8 @@ DateTime fechaPorDefecto() {
   return DateTime(h.year, h.month, h.day);
 }
 
-Map<String, String> opcionesCuentas(Libro l) => {for (final c in l.cuentas) c.id: c.nombre};
-Map<String, String> opcionesDeptos(Libro l) => {for (final c in l.departamentos) c.id: c.nombre};
-Map<String, String> opcionesConceptos(Libro l) => {for (final c in l.conceptos) c.id: c.nombre};
-Map<String, String> opcionesCategorias(Libro l) => {for (final c in l.categorias) c.id: c.nombre};
-const Map<String, String> opcionesMetodos = {
-  'Efectivo': 'Efectivo',
-  'Cheque': 'Cheque',
-  'Transferencia': 'Transferencia',
-  'Depósito': 'Depósito',
-  'Tarjeta débito': 'Tarjeta débito',
-};
+Map<String, String> opcionesCuentas(Libro l) => {for (final c in l.cuentas) c.id: c.rotulo};
+Map<String, String> opcionesDeptos(Libro l) => {for (final c in l.departamentos) c.id: c.rotulo};
+Map<String, String> opcionesConceptos(Libro l) => {for (final c in l.conceptos) c.id: c.rotulo};
+Map<String, String> opcionesCategorias(Libro l) => {for (final c in l.categorias) c.id: c.rotulo};
+Map<String, String> get opcionesMetodos => {for (final m in metodosPago) m: trDato(m)};

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'formularios.dart';
@@ -62,7 +63,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
     ) => Selector(
       etiqueta: etiqueta,
       valor: valor,
-      opciones: {'': 'Todos', ...opciones},
+      opciones: {'': tr('Todos'), ...opciones},
       alCambiar: (v) {
         setState(() => cambiar(v));
         refrescar();
@@ -75,10 +76,10 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Filtrar', style: Theme.of(context).textTheme.headlineSmall),
+            Text(tr('Filtrar'), style: Theme.of(context).textTheme.headlineSmall),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: Text('Todo el año ${l.anio}'),
+              title: Text(tr('Todo el año {0}', [l.anio])),
               value: todoElAnio,
               onChanged: (v) {
                 setState(() => todoElAnio = v);
@@ -86,14 +87,14 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
               },
             ),
             const SizedBox(height: 8),
-            if (_porDepto) filtro('Departamento', depto, opcionesDeptos(l), (v) => depto = v),
+            if (_porDepto) filtro(tr('Departamento'), depto, opcionesDeptos(l), (v) => depto = v),
             if (_porConcepto)
-              filtro('Concepto', concepto, opcionesConceptos(l), (v) => concepto = v),
+              filtro(tr('Concepto'), concepto, opcionesConceptos(l), (v) => concepto = v),
             if (_porCategoria)
-              filtro('Categoría', categoria, opcionesCategorias(l), (v) => categoria = v),
+              filtro(tr('Categoría'), categoria, opcionesCategorias(l), (v) => categoria = v),
             FilledButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Ver movimientos'),
+              child: Text(tr('Ver movimientos')),
             ),
           ],
         ),
@@ -112,7 +113,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
   List<(String, VoidCallback)> get _activos {
     final l = almacen.libro;
     return [
-      if (todoElAnio) ('Todo el año', () => todoElAnio = false),
+      if (todoElAnio) (tr('Todo el año'), () => todoElAnio = false),
       if (_porDepto && depto.isNotEmpty) (l.nombreDepto(depto), () => depto = ''),
       if (_porConcepto && concepto.isNotEmpty) (l.nombreConcepto(concepto), () => concepto = ''),
       if (_porCategoria && categoria.isNotEmpty)
@@ -137,12 +138,12 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
         _Fila(
           _Clase.entro,
           s.first.fecha,
-          s.first.aportante.isEmpty ? 'Anónimo' : s.first.aportante,
-          '${s.first.recibo.isEmpty ? 'Sin recibo' : 'Sobre ${s.first.recibo}'}: '
+          s.first.aportante.isEmpty ? tr('Anónimo') : s.first.aportante,
+          '${s.first.recibo.isEmpty ? tr('Sin recibo') : tr('Sobre {0}', [s.first.recibo])}: '
               '${enumerar(s.map((i) => l.nombreConcepto(i.conceptoId).toLowerCase()).toSet())}',
           s.fold(0, (a, i) => a + i.monto),
           () => FormIngreso(original: s.first),
-          buscar: '${l.nombreCuenta(s.first.cuentaId)} ${s.first.metodo} ${s.first.nota}',
+          buscar: '${l.nombreCuenta(s.first.cuentaId)} ${trDato(s.first.metodo)} ${s.first.nota}',
         ),
       for (final e in l.egresos)
         if (visible(e.fecha))
@@ -151,9 +152,9 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
             e.fecha,
             e.beneficiario.isEmpty ? l.nombreCategoria(e.categoriaId) : e.beneficiario,
             unidos([
-              calc.esRemesa(e) ? 'Remesa al campo' : l.nombreDepto(calc.deptoDeEgreso(e)),
+              calc.esRemesa(e) ? tr('Remesa al campo') : l.nombreDepto(calc.deptoDeEgreso(e)),
               if (e.descripcion.isNotEmpty) e.descripcion,
-              if (calc.impuesto(e) > 0) 'con impuesto',
+              if (calc.impuesto(e) > 0) tr('con impuesto'),
             ]),
             -calc.total(e),
             () => FormEgreso(original: e),
@@ -167,8 +168,8 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
           _Fila(
             _Clase.traslado,
             t.fecha,
-            'De ${l.nombreDepto(t.desdeId)} a ${l.nombreDepto(t.haciaId)}',
-            unidos([t.motivo, if (t.voto.isNotEmpty) 'voto ${t.voto}']),
+            tr('De {0} a {1}', [l.nombreDepto(t.desdeId), l.nombreDepto(t.haciaId)]),
+            unidos([t.motivo, if (t.voto.isNotEmpty) tr('voto {0}', [t.voto])]),
             t.monto,
             () => FormTrasladoDepto(original: t),
             deptos: {t.desdeId, t.haciaId},
@@ -178,7 +179,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
           _Fila(
             _Clase.traslado,
             t.fecha,
-            'De ${l.nombreCuenta(t.desdeId)} a ${l.nombreCuenta(t.haciaId)}',
+            tr('De {0} a {1}', [l.nombreCuenta(t.desdeId), l.nombreCuenta(t.haciaId)]),
             unidos([t.referencia, t.descripcion]),
             t.monto,
             () => FormTrasladoCuenta(original: t),
@@ -211,10 +212,10 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
     final activos = _activos;
     final filtrado = busqueda.isNotEmpty || activos.isNotEmpty;
     final conNombre = {
-      null: 'Todos',
-      _Clase.entro: 'Entró',
-      _Clase.salio: 'Salió',
-      _Clase.traslado: 'Traslados',
+      null: tr('Todos'),
+      _Clase.entro: tr('Entró'),
+      _Clase.salio: tr('Salió'),
+      _Clase.traslado: tr('Traslados'),
     };
 
     return ListView.builder(
@@ -263,7 +264,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
                   child: TextField(
                     decoration: InputDecoration(
                       prefixIcon: const Icono(Iconos.buscar, tamano: 20),
-                      hintText: 'Nombre, recibo o concepto',
+                      hintText: tr('Nombre, recibo o concepto'),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide: BorderSide.none,
@@ -274,7 +275,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
                 ),
                 const SizedBox(width: 8),
                 IconButton(
-                  tooltip: 'Filtrar',
+                  tooltip: tr('Filtrar'),
                   style: IconButton.styleFrom(
                     backgroundColor: Theme.of(context).cardTheme.color,
                     fixedSize: const Size(48, 48),
@@ -310,7 +311,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
                     InputChip(
                       deleteIcon: const Icono(Iconos.quitar, tamano: 18),
                       label: Text(nombre),
-                      deleteButtonTooltipMessage: 'Quitar filtro',
+                      deleteButtonTooltipMessage: tr('Quitar filtro'),
                       onDeleted: () => setState(quitar),
                     ),
                 ],
@@ -319,7 +320,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
                 child: Text(
-                  '${visibles.length} ${visibles.length == 1 ? 'movimiento' : 'movimientos'}, '
+                  '${visibles.length} ${visibles.length == 1 ? tr('movimiento') : tr('movimientos')}, '
                   '${rd(suma(visibles))}',
                   style: textos.titleSmall,
                 ),
@@ -328,10 +329,10 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 24, 4, 0),
                 child: Text(
-                  busqueda.isNotEmpty || activos.any((f) => f.$1 != 'Todo el año')
-                      ? 'Nada coincide con la búsqueda o los filtros.'
-                      : 'Sin movimientos en ${todoElAnio ? l.anio : periodo(almacen.mes, l.anio)}. '
-                            'Toque + para anotar uno.',
+                  busqueda.isNotEmpty || activos.any((f) => f.$1 != tr('Todo el año'))
+                      ? tr('Nada coincide con la búsqueda o los filtros.')
+                      : tr('Sin movimientos en {0}. '
+                            'Toque + para anotar uno.', [todoElAnio ? l.anio : periodo(almacen.mes, l.anio)]),
                 ),
               ),
           ],

@@ -1,9 +1,16 @@
 // Modelos de datos. El dinero se guarda en centavos (int) para evitar errores de redondeo.
+import 'idioma.dart';
 
-const List<String> meses = [
-  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-];
+List<String> get meses => segun(
+  es: const [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+  ],
+  en: const [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December',
+  ],
+);
 
 const List<String> metodosPago = [
   'Efectivo', 'Cheque', 'Transferencia', 'Depósito', 'Tarjeta débito',
@@ -41,6 +48,7 @@ class Cuenta {
   String nombre;
   String tipo; // 'Efectivo' o 'Banco'
   int inicial;
+  String get rotulo => trDato(nombre);
   bool get esBanco => tipo == 'Banco';
 
   Map<String, dynamic> toJson() =>
@@ -64,6 +72,7 @@ class Concepto {
   double mundial;
   double radio;
   String deptoId; // departamento por defecto ('' = se distribuye)
+  String get rotulo => trDato(nombre);
   double get local => 1 - campo - mundial - radio;
 
   Map<String, dynamic> toJson() => {
@@ -92,6 +101,7 @@ class Departamento {
   int partida; // monto anual
   int inicial;
   String director;
+  String get rotulo => trDato(nombre);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'nombre': nombre, 'metodo': metodo, 'porcentaje': porcentaje,
@@ -107,6 +117,9 @@ class Categoria {
   Categoria({required this.id, required this.nombre});
   String id;
   String nombre;
+
+  /// Nombre para mostrar: los de fábrica se traducen.
+  String get rotulo => trDato(nombre);
   Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre};
   factory Categoria.fromJson(Map<String, dynamic> j) =>
       Categoria(id: _s(j['id']), nombre: _s(j['nombre']));
@@ -443,10 +456,10 @@ class Libro {
   void validarReferencias() {
     if (cuentas.isEmpty || conceptos.isEmpty || !departamentos.any((d)=>d.id==idGastosGenerales) ||
         !categorias.any((c)=>c.id!=idRemesa)) {
-      throw FormatException('Año $anio: faltan catálogos contables');
+      throw FormatException(tr('Año {0}: faltan catálogos contables', [anio]));
     }
     if (!tasaImpuesto.isFinite || tasaImpuesto < 0 || tasaImpuesto > 0.1) {
-      throw FormatException('Año $anio: tasa inválida');
+      throw FormatException(tr('Año {0}: tasa inválida', [anio]));
     }
     final fondos = departamentos.map((d) => d.id).toSet();
     final bancos = cuentas.map((c) => c.id).toSet();
@@ -454,15 +467,15 @@ class Libro {
     final gastos = categorias.map((c) => c.id).toSet();
     void revisar(Set<String> ids, String id, String origen) {
       if (id.isEmpty || !ids.contains(id)) {
-        throw FormatException('Año $anio, $origen: referencia inválida «$id»');
+        throw FormatException(tr('Año {0}, {1}: referencia inválida «{2}»', [anio, origen, id]));
       }
     }
     for (final i in ingresos) {
-      final linea = 'Recibo ${i.recibo}, línea ${i.id}';
+      final linea = tr('Recibo {0}, línea {1}', [i.recibo, i.id]);
       final regla = i.regla;
       if (regla != null && (regla.id != i.conceptoId || regla.local < -0.000000001 ||
           [regla.campo, regla.mundial, regla.radio].any((v)=> !v.isFinite || v < 0))) {
-        throw FormatException('$linea: regla inválida');
+        throw FormatException(tr('{0}: regla inválida', [linea]));
       }
       revisar(tipos, i.conceptoId, linea);
       revisar(bancos, i.cuentaId, linea);
@@ -473,14 +486,14 @@ class Libro {
     }
     for (final c in conceptos) {
       if ([c.campo,c.mundial,c.radio].any((v)=> !v.isFinite || v < 0) || c.local < -0.000000001) {
-        throw FormatException('Distribución inválida: ${c.nombre}');
+        throw FormatException(tr('Distribución inválida: {0}', [c.rotulo]));
       }
       if (c.deptoId.isNotEmpty) revisar(fondos, c.deptoId, c.nombre);
     }
     for (final e in egresos) {
       final tasa = e.tasaAplicada;
       if (tasa != null && (!tasa.isFinite || tasa < 0 || tasa > 0.1)) {
-        throw FormatException('Egreso ${e.id}: tasa inválida');
+        throw FormatException(tr('Egreso {0}: tasa inválida', [e.id]));
       }
       revisar(gastos, e.categoriaId, e.id);
       revisar(bancos, e.cuentaId, e.id);
@@ -495,7 +508,7 @@ class Libro {
       revisar(fondos, t.haciaId, t.id);
     }
     for (final t in transito) { revisar(bancos, t.cuentaId, t.id); }
-    for (final e in extractos) { revisar(bancos, e.cuentaId, 'Extracto ${e.mes}'); }
+    for (final e in extractos) { revisar(bancos, e.cuentaId, tr('Extracto {0}', [e.mes])); }
   }
 
   bool cuentaEnUso(String id) =>
@@ -509,28 +522,28 @@ class Libro {
 
   String nombreCuenta(String id) {
     for (final c in cuentas) {
-      if (c.id == id) return c.nombre;
+      if (c.id == id) return c.rotulo;
     }
     return '';
   }
 
   String nombreConcepto(String id) {
     for (final c in conceptos) {
-      if (c.id == id) return c.nombre;
+      if (c.id == id) return c.rotulo;
     }
     return '';
   }
 
   String nombreDepto(String id) {
     for (final c in departamentos) {
-      if (c.id == id) return c.nombre;
+      if (c.id == id) return c.rotulo;
     }
     return '';
   }
 
   String nombreCategoria(String id) {
     for (final c in categorias) {
-      if (c.id == id) return c.nombre;
+      if (c.id == id) return c.rotulo;
     }
     return '';
   }
@@ -624,8 +637,8 @@ class Datos {
 
   /// Tercera línea del membrete.
   String get ubicacion => [
-        if (distrito.trim().isNotEmpty) 'Distrito ${distrito.trim()}',
-        if (zona.isNotEmpty) 'Zona $zona',
+        if (distrito.trim().isNotEmpty) tr('Distrito {0}', [distrito.trim()]),
+        if (zona.isNotEmpty) tr('Zona {0}', [zona]),
         if (asociacion.trim().isNotEmpty) asociacion.trim(),
       ].join(', ');
 
@@ -662,7 +675,7 @@ class Datos {
       libros[l.anio] = l;
     }
     if (libros.isEmpty) {
-      throw const FormatException('El archivo no contiene ningún año contable.');
+      throw FormatException(tr('El archivo no contiene ningún año contable.'));
     }
     var activo = _i(j['activo']);
     if (!libros.containsKey(activo)) activo = libros.keys.last;

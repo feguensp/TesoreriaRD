@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../respaldo_seguro.dart';
 import 'comunes.dart';
@@ -18,20 +19,20 @@ Future<String?> _clave(BuildContext context, {required bool crear}) {
     context: context,
     builder: (ctx) => StatefulBuilder(builder: (ctx, actualizar) => AlertDialog(
       scrollable: true,
-      title: Text(crear ? 'Proteger respaldo' : 'Abrir respaldo'),
+      title: Text(crear ? tr('Proteger respaldo') : tr('Abrir respaldo')),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (crear) const Text('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.'),
+        if (crear) Text(tr('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.')),
         TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
-          decoration: const InputDecoration(labelText:'Clave'),
+          decoration: InputDecoration(labelText:tr('Clave')),
           onChanged: (v) => actualizar(() => clave = v)),
         if (crear) TextField(obscureText:true, enableSuggestions:false, autocorrect:false,
-          decoration: const InputDecoration(labelText:'Repita la clave'),
+          decoration: InputDecoration(labelText:tr('Repita la clave')),
           onChanged: (v) => actualizar(() => repetida = v)),
       ]),
       actions: [
-        TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancelar')),
+        TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancelar'))),
         FilledButton(onPressed: clave.isEmpty || (crear && (clave.trim().length < 12 || clave != repetida))
-          ? null : ()=>Navigator.pop(ctx,clave),child:const Text('Continuar')),
+          ? null : ()=>Navigator.pop(ctx,clave),child:Text(tr('Continuar'))),
       ],
     )));
 }
@@ -46,7 +47,7 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
     }
     nuevos = Almacen.leerRespaldo(bytes);
   } catch (e) {
-    if (context.mounted) aviso(context, e is FormatException ? e.message : 'Clave incorrecta o respaldo dañado');
+    if (context.mounted) aviso(context, e is FormatException ? e.message : tr('Clave incorrecta o respaldo dañado'));
     return;
   }
   if (!context.mounted) return;
@@ -58,20 +59,20 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
   }
   final si = await confirmar(
       context,
-      'Restaurar respaldo',
-      '${nuevos.iglesia}\nAños: ${nuevos.libros.keys.join(', ')}\n'
-          'Ingresos: $ingresos   Egresos: $egresos\n\n'
-          'Los datos actuales serán reemplazados.',
-      boton: 'Restaurar');
+      tr('Restaurar respaldo'),
+      tr('{0}\nAños: {1}\n'
+          'Ingresos: {2}   Egresos: {3}\n\n'
+          'Los datos actuales serán reemplazados.', [nuevos.iglesia, nuevos.libros.keys.join(', '), ingresos, egresos]),
+      boton: tr('Restaurar'));
   if (!si) return;
   try {
     await almacen.restaurar(nuevos);
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se restauró el respaldo: $e');
+    if (context.mounted) aviso(context, tr('No se restauró el respaldo: {0}', [e]));
     return;
   }
   if (context.mounted) {
-    aviso(context, 'Datos restaurados');
+    aviso(context, tr('Datos restaurados'));
     if (!almacen.autorizado) Navigator.popUntil(context,(route)=>route.isFirst);
   }
 }
@@ -81,7 +82,7 @@ Future<void> restaurarDeArchivo(BuildContext context) async {
     final archivo = await elegirArchivo(maximo: 500000000);
     if (archivo != null && context.mounted) await _restaurarDesde(context, archivo.bytes);
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo abrir el archivo: ${mensajeError(e)}');
+    if (context.mounted) aviso(context, tr('No se pudo abrir el archivo: {0}', [mensajeError(e)]));
   }
 }
 
@@ -91,7 +92,7 @@ Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}
   if (clave == null || !context.mounted) return;
   final mensajes = ScaffoldMessenger.of(context);
   if (alCifrar == null) {
-    mensajes.showSnackBar(const SnackBar(content: Text('Cifrando el respaldo…')));
+    mensajes.showSnackBar(SnackBar(content: Text(tr('Cifrando el respaldo…'))));
   }
   alCifrar?.call(true);
   final Uint8List cifrado;
@@ -101,7 +102,7 @@ Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}
     faltan = copia.faltan;
     cifrado = await proteger(copia.bytes, clave);
   } catch (_) {
-    if (context.mounted) aviso(context, 'No se pudo cifrar el respaldo');
+    if (context.mounted) aviso(context, tr('No se pudo cifrar el respaldo'));
     return;
   } finally {
     mensajes.hideCurrentSnackBar();
@@ -111,10 +112,10 @@ Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}
   if (faltan > 0 &&
       !await confirmar(
         context,
-        'Faltan archivos',
-        '$faltan soportes o informes no están en este teléfono y no irán en el respaldo. '
-            'Los registros y montos sí están completos.',
-        boton: 'Continuar',
+        tr('Faltan archivos'),
+        tr('{0} soportes o informes no están en este teléfono y no irán en el respaldo. '
+            'Los registros y montos sí están completos.', [faltan]),
+        boton: tr('Continuar'),
       )) {
     return;
   }
@@ -137,19 +138,19 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
   Widget build(BuildContext context) {
     final ultimo = almacen.listo ? almacen.datos.ultimoRespaldo : null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Respaldo y restauración')),
+      appBar: AppBar(title: Text(tr('Respaldo y restauración'))),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
-          const Text(
-              'Guarde el respaldo fuera de la app (Descargas, Drive o WhatsApp). '
-              'Si desinstala la app, solo ese archivo permite recuperar los datos.'),
+          Text(
+              tr('Guarde el respaldo fuera de la app (Descargas, Drive o WhatsApp). '
+              'Si desinstala la app, solo ese archivo permite recuperar los datos.')),
           const SizedBox(height: 8),
-          Text('Último respaldo: ${ultimo == null ? 'nunca' : fechaCorta(ultimo)}'),
+          Text(tr('Último respaldo: {0}', [ultimo == null ? tr('nunca') : fechaCorta(ultimo)])),
           const SizedBox(height: 12),
           FilledButton.icon(
             icon: const Icono(Iconos.respaldo),
-            label: Text(_cifrando ? 'Cifrando…' : 'Crear respaldo'),
+            label: Text(_cifrando ? tr('Cifrando…') : tr('Crear respaldo')),
             onPressed: _cifrando ? null : () async {
               await crearRespaldo(context, alCifrar: (v) {
                 if (mounted) setState(() => _cifrando = v);
@@ -160,7 +161,7 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icono(Iconos.restaurar),
-            label: const Text('Restaurar desde un archivo'),
+            label: Text(tr('Restaurar desde un archivo')),
             onPressed: () async {
               await restaurarDeArchivo(context);
               if (mounted) {
@@ -170,9 +171,9 @@ class _PantallaRespaldoState extends State<PantallaRespaldo> {
               }
             },
           ),
-          const ListTile(
-              title: Text('Copias automáticas en el teléfono'),
-              subtitle: Text('Sirven para deshacer errores. Se borran al desinstalar.')),
+          ListTile(
+              title: Text(tr('Copias automáticas en el teléfono')),
+              subtitle: Text(tr('Sirven para deshacer errores. Se borran al desinstalar.'))),
           FutureBuilder<List<File>>(
             future: _copias,
             builder: (context, s) => Column(
@@ -208,12 +209,12 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('No se pudieron leer los datos')),
+      appBar: AppBar(title: Text(tr('No se pudieron leer los datos'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('El archivo de datos no se ha modificado. Elija una copia del '
-              'teléfono, restaure un respaldo o vuelva a intentar.'),
+          Text(tr('El archivo de datos no se ha modificado. Elija una copia del '
+              'teléfono, restaure un respaldo o vuelva a intentar.')),
           const SizedBox(height: 8),
           Text(almacen.errorCarga ?? ''),
           const SizedBox(height: 16),
@@ -223,10 +224,10 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
               final lista = s.data;
               if (lista == null) {
                 return s.hasError
-                    ? const Text('No se pudieron revisar las copias.')
+                    ? Text(tr('No se pudieron revisar las copias.'))
                     : const LinearProgressIndicator();
               }
-              if (lista.isEmpty) return const Text('No hay copias legibles en el teléfono.');
+              if (lista.isEmpty) return Text(tr('No hay copias legibles en el teléfono.'));
               return Column(
                 children: [
                   for (final c in lista)
@@ -234,7 +235,7 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
                       leading: const Icono(Iconos.historial),
                       title: Text(c.nombre),
                       subtitle: Text(
-                          'Ingresos: ${c.datos.libro.ingresos.length}   Egresos: ${c.datos.libro.egresos.length}'),
+                          tr('Ingresos: {0}   Egresos: {1}', [c.datos.libro.ingresos.length, c.datos.libro.egresos.length])),
                       onTap: () => _restaurarDesde(context, c.bytes),
                     ),
                 ],
@@ -244,8 +245,8 @@ class _PantallaRecuperacionState extends State<PantallaRecuperacion> {
           const SizedBox(height: 16),
           FilledButton(
               onPressed: () => restaurarDeArchivo(context),
-              child: const Text('Restaurar un respaldo')),
-          OutlinedButton(onPressed: almacen.cargar, child: const Text('Reintentar')),
+              child: Text(tr('Restaurar un respaldo'))),
+          OutlinedButton(onPressed: almacen.cargar, child: Text(tr('Reintentar'))),
         ],
       ),
     );

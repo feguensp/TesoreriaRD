@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../almacen.dart';
 import '../formato.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../tema.dart';
 import 'iconos.dart';
@@ -328,7 +329,7 @@ class LogoIglesia extends StatelessWidget {
         height: tamano,
         fit: BoxFit.cover,
         gaplessPlayback: true,
-        semanticLabel: 'Logo de la iglesia',
+        semanticLabel: tr('Logo de la iglesia'),
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
       ),
     );
@@ -367,7 +368,7 @@ class SelectorMes extends StatelessWidget {
   final bool enAzul;
   @override
   Widget build(BuildContext context) => PopupMenuButton<int>(
-    tooltip: 'Cambiar de mes',
+    tooltip: tr('Cambiar de mes'),
     initialValue: almacen.mes,
     onSelected: almacen.cambiarMes,
     itemBuilder: (_) => [

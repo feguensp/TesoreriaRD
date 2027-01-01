@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import 'comunes.dart';
 import 'importar_banco.dart';
@@ -26,19 +27,19 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Estado de cuenta'),
+        title: Text(tr('Estado de cuenta')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Campo('Saldo según el banco', saldo, numero: true),
-              Campo('Ajustes (+/-)', ajuste, numero: true),
+              Campo(tr('Saldo según el banco'), saldo, numero: true),
+              Campo(tr('Ajustes (+/-)'), ajuste, numero: true),
             ],
           ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Guardar')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('Cancelar'))),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Guardar'))),
         ],
       ),
     );
@@ -68,23 +69,23 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
         final l = almacen.libro;
         final bancos = {
           for (final c in l.cuentas)
-            if (c.esBanco) c.id: c.nombre,
+            if (c.esBanco) c.id: c.rotulo,
         };
         if (bancos.isEmpty) {
           return Scaffold(
-              appBar: AppBar(title: const Text('Conciliación')),
-              body: const Center(child: Text('No hay cuentas de banco')));
+              appBar: AppBar(title: Text(tr('Conciliación'))),
+              body: Center(child: Text(tr('No hay cuentas de banco'))));
         }
         if (!bancos.containsKey(cuentaId)) cuentaId = bancos.keys.first;
         final mes = almacen.mes;
         final c = Calculo(l).conciliacion(cuentaId, mes);
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Conciliación'),
+            title: Text(tr('Conciliación')),
             actions: [
               const SelectorMes(),
               IconButton(
-                tooltip: 'Informe en PDF',
+                tooltip: tr('Informe en PDF'),
                 icon: const Icono(Iconos.pdf),
                 onPressed: () => abrir(context, VistaInforme.conciliacion(cuentaId, mes)),
               ),
@@ -94,33 +95,33 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               Selector(
-                  etiqueta: 'Cuenta',
+                  etiqueta: tr('Cuenta'),
                   valor: cuentaId,
                   opciones: bancos,
                   alCambiar: (v) => setState(() => cuentaId = v)),
               FilledButton(
                   onPressed: () => _editarSaldo(c),
-                  child: const Text('Anotar saldo del estado de cuenta')),
+                  child: Text(tr('Anotar saldo del estado de cuenta'))),
               const SizedBox(height: 8),
               OutlinedButton.icon(
                   onPressed: () => importarEstadoDeCuenta(context, cuentaId),
                   icon: const Icono(Iconos.subir),
-                  label: const Text('Importar estado de cuenta (CSV)')),
+                  label: Text(tr('Importar estado de cuenta (CSV)'))),
               const SizedBox(height: 16),
               Grupo([
-                Renglon('Según el banco',
-                    monto: c.estadoCuenta, nota: c.estadoCuenta == null ? 'Sin anotar' : null),
-                Renglon('Depósitos en tránsito', monto: c.depositos),
-                Renglon('Pagos en tránsito', monto: -c.pagos),
-                if (c.ajuste != 0) Renglon('Ajustes', monto: c.ajuste),
+                Renglon(tr('Según el banco'),
+                    monto: c.estadoCuenta, nota: c.estadoCuenta == null ? tr('Sin anotar') : null),
+                Renglon(tr('Depósitos en tránsito'), monto: c.depositos),
+                Renglon(tr('Pagos en tránsito'), monto: -c.pagos),
+                if (c.ajuste != 0) Renglon(tr('Ajustes'), monto: c.ajuste),
                 if (c.conciliado != null)
-                  Renglon('Saldo conciliado', fuerte: true, monto: c.conciliado),
-                Renglon('Según el libro', monto: c.libros),
+                  Renglon(tr('Saldo conciliado'), fuerte: true, monto: c.conciliado),
+                Renglon(tr('Según el libro'), monto: c.libros),
                 Renglon(
                   switch (c.estado) {
-                    'CONCILIADO' => 'Conciliado',
-                    'REVISAR' => 'No coincide',
-                    _ => 'Falta el saldo del banco',
+                    'CONCILIADO' => tr('Conciliado'),
+                    'REVISAR' => tr('No coincide'),
+                    _ => tr('Falta el saldo del banco'),
                   },
                   icono: c.estado == 'CONCILIADO' ? Iconos.listo : Iconos.advertencia,
                   color: c.estado == 'CONCILIADO'
@@ -132,15 +133,15 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                   monto: c.diferencia,
                 ),
               ]),
-              const Titulo('Partidas en tránsito'),
+              Titulo(tr('Partidas en tránsito')),
               if (c.partidas.isEmpty)
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                    child: Text('No hay partidas sin marcar.'))
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text(tr('No hay partidas sin marcar.')))
               else ...[
-                const Padding(
-                    padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-                    child: Text('Toque una para anotar la fecha en que apareció en el banco.')),
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                    child: Text(tr('Toque una para anotar la fecha en que apareció en el banco.'))),
                 Grupo([
                   for (final p in c.partidas)
                     Renglon(
@@ -157,17 +158,17 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                 ]),
               ],
               ExpansionTile(
-                title: const Text('Partidas marcadas del libro'),
+                title: Text(tr('Partidas marcadas del libro')),
                 children: [
                   for (final p in Calculo(l).marcadas(cuentaId))
                     ListTile(
                       title: Text(p.descripcion),
-                      subtitle: Text('En el banco el ${diaDelMes(p.fechaBanco!)}, ${rd(p.monto)}'),
+                      subtitle: Text(tr('En el banco el {0}, {1}', [diaDelMes(p.fechaBanco!), rd(p.monto)])),
                       trailing: IconButton(
-                        tooltip: 'Quitar fecha bancaria',
+                        tooltip: tr('Quitar fecha bancaria'),
                         icon: const Icono(Iconos.deshacer),
                         onPressed: () async {
-                          if (await confirmar(context, 'Quitar fecha bancaria', p.descripcion, boton: 'Desmarcar') &&
+                          if (await confirmar(context, tr('Quitar fecha bancaria'), p.descripcion, boton: tr('Desmarcar')) &&
                               context.mounted) {
                             await guardarCambio(context, () => p.marcar(null));
                           }

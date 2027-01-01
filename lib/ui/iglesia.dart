@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../logo.dart';
 import '../modelos.dart';
 import 'ajustes.dart';
@@ -21,7 +22,7 @@ import 'vista_informe.dart';
 
 /// «fue el 20 de marzo», con el año si no es el actual.
 String _cuando(DateTime f) =>
-    '${diaDelMes(f)}${f.year == DateTime.now().year ? '' : ' de ${f.year}'}';
+    f.year == DateTime.now().year ? diaDelMes(f) : conAnio(diaDelMes(f), f.year);
 
 class PantallaIglesia extends StatelessWidget {
   const PantallaIglesia({super.key});
@@ -33,10 +34,10 @@ class PantallaIglesia extends StatelessWidget {
     }
     final si = await confirmar(
       context,
-      'Cerrar sesión',
-      'Todavía no hay perfiles: cualquiera que abra la app puede entrar. '
-          'Cree primero un perfil con clave para poder cerrar la sesión.',
-      boton: 'Crear perfil',
+      tr('Cerrar sesión'),
+      tr('Todavía no hay perfiles: cualquiera que abra la app puede entrar. '
+          'Cree primero un perfil con clave para poder cerrar la sesión.'),
+      boton: tr('Crear perfil'),
     );
     if (si && context.mounted) abrir(context, const GestionLocal(Seccion.perfiles));
   }
@@ -49,12 +50,12 @@ class PantallaIglesia extends StatelessWidget {
     final perfiles = d.tipo('Perfil').length;
     final respaldo = d.ultimoRespaldo;
     final responsables = [
-      (d.tesorero, 'Tesorero(a), firma siempre'),
-      (d.anciano, 'Anciano, firma siempre'),
-      (d.mayordomia, 'Dir. de Mayordomía, firma si se pide'),
-      (d.diacono, 'Diácono, firma si se pide'),
-      (d.auditorLocal, 'Auditor local, entra a consultar'),
-      (d.auditorExterno, 'Auditor externo, analiza los informes'),
+      (d.tesorero, tr('Tesorero(a), firma siempre')),
+      (d.anciano, tr('Anciano, firma siempre')),
+      (d.mayordomia, tr('Dir. de Mayordomía, firma si se pide')),
+      (d.diacono, tr('Diácono, firma si se pide')),
+      (d.auditorLocal, tr('Auditor local, entra a consultar')),
+      (d.auditorExterno, tr('Auditor externo, analiza los informes')),
     ].where((r) => r.$1.trim().isNotEmpty);
     final faltan = d.tesorero.trim().isEmpty || d.anciano.trim().isEmpty;
     void editar() => abrir(context, const FormIglesia());
@@ -64,7 +65,7 @@ class PantallaIglesia extends StatelessWidget {
       children: [
         Text(nombre, style: t.bodySmall?.copyWith(color: suaveEnAzul)),
         Text(
-          valor.trim().isEmpty ? 'Sin anotar' : valor,
+          valor.trim().isEmpty ? tr('Sin anotar') : valor,
           style: t.titleSmall?.copyWith(color: Colors.white, fontSize: 15),
         ),
       ],
@@ -91,7 +92,7 @@ class PantallaIglesia extends StatelessWidget {
                           const LogoIglesia(),
                           Expanded(
                             child: Text(
-                              d.iglesia.trim().isEmpty ? 'Su iglesia' : d.iglesia,
+                              d.iglesia.trim().isEmpty ? tr('Su iglesia') : d.iglesia,
                               style: t.headlineMedium?.copyWith(
                                 color: Colors.white,
                                 fontFamily: Marca.de(context).cifras,
@@ -107,7 +108,7 @@ class PantallaIglesia extends StatelessWidget {
                               shape: const StadiumBorder(),
                             ),
                             onPressed: editar,
-                            child: const Text('Editar'),
+                            child: Text(tr('Editar')),
                           ),
                         ],
                       ),
@@ -116,9 +117,9 @@ class PantallaIglesia extends StatelessWidget {
                         spacing: 24,
                         runSpacing: 8,
                         children: [
-                          dato('Distrito', d.distrito),
-                          dato('Zona', d.zona),
-                          dato('Campo', d.asociacion),
+                          dato(tr('Distrito'), d.distrito),
+                          dato(tr('Zona'), d.zona),
+                          dato(tr('Campo'), d.asociacion),
                         ],
                       ),
                     ],
@@ -134,7 +135,7 @@ class PantallaIglesia extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Titulo('Responsables'),
+              Titulo(tr('Responsables')),
               Grupo([
                 for (final (nombre, cargo) in responsables)
                   Renglon(
@@ -145,18 +146,18 @@ class PantallaIglesia extends StatelessWidget {
                   ),
                 if (faltan)
                   Renglon(
-                    'Agregar tesorero y anciano',
+                    tr('Agregar tesorero y anciano'),
                     icono: Iconos.agregar,
-                    nota: 'Sus firmas van en todos los informes',
+                    nota: tr('Sus firmas van en todos los informes'),
                     alTocar: editar,
                   ),
                 Renglon(
-                  'Perfiles y claves de acceso',
+                  tr('Perfiles y claves de acceso'),
                   icono: Iconos.perfiles,
                   nota: switch (perfiles) {
-                    0 => 'Sin claves: cualquiera que abra la app puede entrar',
-                    1 => '1 persona puede entrar',
-                    _ => '$perfiles personas pueden entrar',
+                    0 => tr('Sin claves: cualquiera que abra la app puede entrar'),
+                    1 => tr('1 persona puede entrar'),
+                    _ => tr('{0} personas pueden entrar', [perfiles]),
                   },
                   alTocar: () => abrir(context, const GestionLocal(Seccion.perfiles)),
                 ),
@@ -164,59 +165,59 @@ class PantallaIglesia extends StatelessWidget {
               const SizedBox(height: 8),
               Grupo([
                 Renglon(
-                  'Directorio de aportantes',
+                  tr('Directorio de aportantes'),
                   icono: Iconos.directorio,
-                  nota: 'Nombres y códigos de los sobres',
+                  nota: tr('Nombres y códigos de los sobres'),
                   alTocar: () => abrir(context, const PantallaAportantes()),
                 ),
               ]),
-              const Titulo('Configuración'),
+              Titulo(tr('Configuración')),
               Grupo([
                 Renglon(
-                  'Reglas del libro',
+                  tr('Reglas del libro'),
                   icono: Iconos.porcentajes,
-                  nota: 'Cuentas, departamentos, conceptos e impuesto',
+                  nota: tr('Cuentas, departamentos, conceptos e impuesto'),
                   alTocar: () => abrir(context, const PantallaReglas()),
                 ),
                 Renglon(
-                  'Aplicación',
+                  tr('Aplicación'),
                   icono: Iconos.ajustes,
-                  nota: 'Apariencia, letra, huella y avisos',
+                  nota: tr('Idioma, apariencia, letra, huella y avisos'),
                   alTocar: () => abrir(context, const PantallaConfiguracion()),
                 ),
               ]),
-              const Titulo('Datos'),
+              Titulo(tr('Datos')),
               Grupo([
                 Renglon(
-                  'Crear un respaldo',
+                  tr('Crear un respaldo'),
                   icono: Iconos.respaldo,
                   nota: respaldo == null
-                      ? 'Todavía no ha hecho ninguno'
-                      : 'El último fue el ${_cuando(respaldo)}',
+                      ? tr('Todavía no ha hecho ninguno')
+                      : tr('El último fue el {0}', [_cuando(respaldo)]),
                   alTocar: () => crearRespaldo(context),
                 ),
                 Renglon(
-                  'Restaurar desde un respaldo',
+                  tr('Restaurar desde un respaldo'),
                   icono: Iconos.restaurar,
                   alTocar: () => abrir(context, const PantallaRespaldo()),
                 ),
                 Renglon(
-                  'Bitácora de cambios',
+                  tr('Bitácora de cambios'),
                   icono: Iconos.historial,
-                  nota: 'Quién cambió qué, y por qué',
+                  nota: tr('Quién cambió qué, y por qué'),
                   alTocar: () => abrir(context, const GestionLocal(Seccion.historial)),
                 ),
               ]),
               const SizedBox(height: 8),
               Grupo([
                 Renglon(
-                  'Cerrar sesión',
+                  tr('Cerrar sesión'),
                   icono: Iconos.salir,
-                  nota: 'Los datos se quedan en este teléfono',
+                  nota: tr('Los datos se quedan en este teléfono'),
                   alTocar: () => _salir(context),
                 ),
                 Renglon(
-                  'Eliminar todos los datos',
+                  tr('Eliminar todos los datos'),
                   icono: Iconos.eliminar,
                   color: error,
                   colorTitulo: error,
@@ -280,7 +281,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
       setState(() {
         logo = base64Encode(r.bytes);
         _vista = r.bytes;
-        _avisoLogo = r.recortada ? 'La imagen no era cuadrada. Se usó la parte del centro.' : '';
+        _avisoLogo = r.recortada ? tr('La imagen no era cuadrada. Se usó la parte del centro.') : '';
       });
     } catch (e) {
       if (mounted) setState(() => _avisoLogo = mensajeError(e));
@@ -289,12 +290,12 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
 
   Future<void> _guardar() async {
     if (iglesia.text.trim().isEmpty) {
-      aviso(context, 'Escriba el nombre de la iglesia');
+      aviso(context, tr('Escriba el nombre de la iglesia'));
       return;
     }
     final z = leerZona(zona.text);
     if (zona.text.trim().isNotEmpty && z.isEmpty) {
-      aviso(context, 'La zona es un número del 1 al 99');
+      aviso(context, tr('La zona es un número del 1 al 99'));
       return;
     }
     await guardarYCerrar(() {
@@ -329,12 +330,12 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
       ..telefono = telefono.text;
     return protegido(
       Scaffold(
-        appBar: AppBar(title: const Text('Datos de la iglesia')),
+        appBar: AppBar(title: Text(tr('Datos de la iglesia'))),
         body: CuerpoFormulario(
           campos: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 8),
-              child: Text('Así saldrá en los informes y recibos'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+              child: Text(tr('Así saldrá en los informes y recibos')),
             ),
             Papel(
               child: Membrete(
@@ -344,19 +345,19 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
                 logo: _vista,
               ),
             ),
-            const Titulo('Logo de la iglesia'),
+            Titulo(tr('Logo de la iglesia')),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text('Use una imagen cuadrada de 400 × 400 píxeles o más.'),
+                    Text(tr('Use una imagen cuadrada de 400 × 400 píxeles o más.')),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _elegirLogo,
                       icon: const Icono(Iconos.subir, tamano: 20),
-                      label: Text(_vista == null ? 'Elegir imagen' : 'Cambiar imagen'),
+                      label: Text(_vista == null ? tr('Elegir imagen') : tr('Cambiar imagen')),
                     ),
                     if (_vista != null)
                       TextButton(
@@ -365,14 +366,14 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
                           _vista = null;
                           _avisoLogo = '';
                         }),
-                        child: const Text('Quitar imagen'),
+                        child: Text(tr('Quitar imagen')),
                       ),
                     if (_avisoLogo.isNotEmpty || _vista == null) ...[
                       const SizedBox(height: 8),
                       Text(
                         _avisoLogo.isNotEmpty
                             ? _avisoLogo
-                            : 'Todavía no hay imagen. Los informes saldrán sin logo.',
+                            : tr('Todavía no hay imagen. Los informes saldrán sin logo.'),
                         style: t.bodySmall,
                       ),
                     ],
@@ -380,47 +381,47 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
                 ),
               ),
             ),
-            const Titulo('Iglesia'),
+            Titulo(tr('Iglesia')),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Nombre oficial', style: t.bodySmall),
-                  Text(nombreOficial, style: t.bodyLarge),
+                  Text(tr('Nombre oficial'), style: t.bodySmall),
+                  Text(tr(nombreOficial), style: t.bodyLarge),
                 ],
               ),
             ),
-            Campo('Nombre de la iglesia local', iglesia, alCambiar: ver),
+            Campo(tr('Nombre de la iglesia local'), iglesia, alCambiar: ver),
             Pareja(
-              Campo('Distrito', distrito, alCambiar: ver),
-              Campo('Zona', zona, numero: true, nota: 'De 1 a 99', alCambiar: ver),
+              Campo(tr('Distrito'), distrito, alCambiar: ver),
+              Campo(tr('Zona'), zona, numero: true, nota: tr('De 1 a 99'), alCambiar: ver),
               flexUno: 2,
             ),
-            Campo('Campo (asociación o misión)', asociacion, alCambiar: ver),
-            Campo('Dirección', direccion, alCambiar: ver),
-            Campo('Teléfono', telefono, alCambiar: ver),
-            const Titulo('Firman siempre'),
-            Campo('Tesorero o tesorera', tesorero),
-            Campo('Anciano', anciano),
-            const Titulo('Firman si se pide'),
-            Campo('Director o directora de Mayordomía', mayordomia),
-            Campo('Diácono', diacono),
-            const Titulo('Auditoría'),
+            Campo(tr('Campo (asociación o misión)'), asociacion, alCambiar: ver),
+            Campo(tr('Dirección'), direccion, alCambiar: ver),
+            Campo(tr('Teléfono'), telefono, alCambiar: ver),
+            Titulo(tr('Firman siempre')),
+            Campo(tr('Tesorero o tesorera'), tesorero),
+            Campo(tr('Anciano'), anciano),
+            Titulo(tr('Firman si se pide')),
+            Campo(tr('Director o directora de Mayordomía'), mayordomia),
+            Campo(tr('Diácono'), diacono),
+            Titulo(tr('Auditoría')),
             Campo(
-              'Auditor local',
+              tr('Auditor local'),
               auditorLocal,
-              nota: 'Para que entre a consultar, créele un perfil de Revisión',
+              nota: tr('Para que entre a consultar, créele un perfil de Revisión'),
             ),
             Campo(
-              'Auditor externo',
+              tr('Auditor externo'),
               auditorExterno,
-              nota: 'Analiza los informes. No entra a la app',
+              nota: tr('Analiza los informes. No entra a la app'),
             ),
           ],
           pie: SizedBox(
             width: double.infinity,
-            child: FilledButton(onPressed: _guardar, child: const Text('Guardar cambios')),
+            child: FilledButton(onPressed: _guardar, child: Text(tr('Guardar cambios'))),
           ),
         ),
       ),
@@ -454,10 +455,10 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
       await limpiarTemporales();
       navegacion.ir(Navegacion.inicio, VistaLibro.movimientos);
       if (rutas.mounted) rutas.popUntil((r) => r.isFirst);
-      mensajes.showSnackBar(const SnackBar(content: Text('Se eliminaron todos los datos')));
+      mensajes.showSnackBar(SnackBar(content: Text(tr('Se eliminaron todos los datos'))));
     } catch (e) {
       if (mounted) {
-        aviso(context, 'No se eliminó todo: ${mensajeError(e)}');
+        aviso(context, tr('No se eliminó todo: {0}', [mensajeError(e)]));
         setState(() => _ocupado = false);
       }
     }
@@ -470,44 +471,44 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
       final d = almacen.datos;
       final t = Theme.of(context).textTheme;
       final colores = Theme.of(context).colorScheme;
-      final clave = d.iglesia.trim().isEmpty ? 'ELIMINAR' : d.iglesia.trim();
+      final clave = d.iglesia.trim().isEmpty ? tr('ELIMINAR') : d.iglesia.trim();
       final coincide = normal(_texto.text) == normal(clave);
       final respaldo = d.ultimoRespaldo;
       return Scaffold(
-        appBar: AppBar(title: const Text('Eliminar todos los datos')),
+        appBar: AppBar(title: Text(tr('Eliminar todos los datos'))),
         body: CuerpoFormulario(
           campos: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
               child: Text(
-                'La app quedará vacía en este teléfono. No se puede deshacer.',
+                tr('La app quedará vacía en este teléfono. No se puede deshacer.'),
                 style: t.bodyLarge,
               ),
             ),
-            const Titulo('Se borrará'),
+            Titulo(tr('Se borrará')),
             Grupo([
-              for (final x in const [
-                'El libro de todos los años',
-                'Los datos de la iglesia y el directorio de aportantes',
-                'Los perfiles, la agenda y la bitácora',
-                'Las copias automáticas del teléfono',
+              for (final x in [
+                tr('El libro de todos los años'),
+                tr('Los datos de la iglesia y el directorio de aportantes'),
+                tr('Los perfiles, la agenda y la bitácora'),
+                tr('Las copias automáticas del teléfono'),
               ])
                 Renglon(x, icono: Iconos.quitar, color: colores.error),
             ]),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
               child: Text(
-                'Los respaldos que guardó fuera de la app no se borran. '
-                '${respaldo == null ? 'Todavía no ha hecho ninguno.' : 'El último es del ${_cuando(respaldo)}.'}',
+                tr('Los respaldos que guardó fuera de la app no se borran. '
+                '{0}', [respaldo == null ? tr('Todavía no ha hecho ninguno.') : tr('El último es del {0}.', [_cuando(respaldo)])]),
               ),
             ),
             OutlinedButton.icon(
               onPressed: _ocupado ? null : () => crearRespaldo(context),
               icon: const Icono(Iconos.respaldo, tamano: 20),
-              label: const Text('Crear un respaldo antes'),
+              label: Text(tr('Crear un respaldo antes')),
             ),
             const SizedBox(height: 20),
-            Campo('Escriba «$clave» para confirmar', _texto, alCambiar: (_) => setState(() {})),
+            Campo(tr('Escriba «{0}» para confirmar', [clave]), _texto, alCambiar: (_) => setState(() {})),
           ],
           pie: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -519,11 +520,11 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
                   foregroundColor: colores.onError,
                 ),
                 onPressed: coincide && !_ocupado ? _eliminar : null,
-                child: Text(_ocupado ? 'Eliminando…' : 'Eliminar todos los datos'),
+                child: Text(_ocupado ? tr('Eliminando…') : tr('Eliminar todos los datos')),
               ),
               TextButton(
                 onPressed: _ocupado ? null : () => Navigator.pop(context),
-                child: const Text('Cancelar'),
+                child: Text(tr('Cancelar')),
               ),
             ],
           ),

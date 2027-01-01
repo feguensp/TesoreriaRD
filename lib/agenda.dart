@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'contabilidad.dart';
 import 'gestion.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 DateTime dia(DateTime f) => DateTime(f.year, f.month, f.day);
@@ -110,24 +111,24 @@ void validarPlan(Ficha p) {
     inicio.year >= 1900 &&
         inicio.year <= 2200 &&
         ((p['fin'] ?? '') == '' || fin != null && !fin.isBefore(inicio)),
-    'Revise las fechas',
+    tr('Revise las fechas'),
   );
   exigir(
     frecuencias.containsKey(p['frecuencia']) &&
         reglas.contains(p['regla'] ?? reglas.first) &&
         (p['intervalo'] ?? 1) > 0 &&
         (p['intervalo'] ?? 1) <= 365,
-    'Revise el intervalo (1 a 365)',
+    tr('Revise el intervalo (1 a 365)'),
   );
   exigir(
     (p['titulo'] as String).trim().isNotEmpty &&
         ['Tarea', 'Ingreso', 'Egreso'].contains(p['clase']),
-    'Indique el título y el tipo',
+    tr('Indique el título y el tipo'),
   );
   exigir(
     p['avisos'] == null ||
         p['avisos'] is List && (p['avisos'] as List).every((n) => n is int && n >= 0 && n <= 365),
-    'Avisos inválidos',
+    tr('Avisos inválidos'),
   );
   if (p['clase'] != 'Tarea') {
     exigir(
@@ -135,12 +136,12 @@ void validarPlan(Ficha p) {
           p['concepto'] is String &&
           metodosPago.contains(p['metodo']) &&
           p['persona'] is String,
-      'Faltan datos de la operación',
+      tr('Faltan datos de la operación'),
     );
   }
-  exigir((p['minutos'] ?? 480) >= 0 && (p['minutos'] ?? 480) < 1440, 'Hora inválida');
+  exigir((p['minutos'] ?? 480) >= 0 && (p['minutos'] ?? 480) < 1440, tr('Hora inválida'));
   if (p['clase'] != 'Tarea')
-    exigir(p['modo'] == 'Variable' || (p['monto'] ?? 0) > 0, 'Indique un monto positivo');
+    exigir(p['modo'] == 'Variable' || (p['monto'] ?? 0) > 0, tr('Indique un monto positivo'));
 }
 
 const alertaRespaldo = 'Respaldo externo pendiente';
@@ -156,7 +157,7 @@ extension Agenda on Datos {
   bool pausado(String id) =>
       tipo('Serie').where((r) => r['plan'] == id).lastOrNull?['pausa'] == true;
   void pausar(String autor, String id, bool pausa, DateTime desde) {
-    exigir(programas.any((p) => p['id'] == id) && pausado(id) != pausa, 'Revise la programación');
+    exigir(programas.any((p) => p['id'] == id) && pausado(id) != pausa, tr('Revise la programación'));
     registrar('Serie', autor, {'plan': id, 'pausa': pausa, 'desde': fechaIso(desde)});
   }
 
@@ -194,27 +195,27 @@ extension Agenda on Datos {
     final ultimo = tipo('Actividad').where((r) => r['clave'] == cita.clave).lastOrNull;
     exigir(
       ultimo?['id'] == cita.evento?['id'] && !cita.resuelta,
-      'La actividad ya cambió. Actualice la agenda.',
+      tr('La actividad ya cambió. Actualice la agenda.'),
     );
     exigir(
       ['Completada', 'En proceso', 'Pospuesta', 'Omitida', 'Pendiente'].contains(estado),
-      'Estado desconocido',
+      tr('Estado desconocido'),
     );
-    exigir(estado != 'Omitida' || nota.trim().isNotEmpty, 'Indique el motivo');
+    exigir(estado != 'Omitida' || nota.trim().isNotEmpty, tr('Indique el motivo'));
     exigir(
       estado != 'Pospuesta' || vence != null && !vence.isBefore(cita.vence),
-      'Seleccione la nueva fecha',
+      tr('Seleccione la nueva fecha'),
     );
     if (estado == 'Completada' && cita.clase != 'Tarea') {
       exigir(
         movimiento != null && !tipo('Actividad').any((r) => r['movimiento'] == movimiento),
-        'Movimiento ausente o ya vinculado',
+        tr('Movimiento ausente o ya vinculado'),
       );
       exigir(
         cita.clase == 'Ingreso'
             ? libro.ingresos.any((i) => i.id == movimiento)
             : libro.egresos.any((e) => e.id == movimiento),
-        'El movimiento debe existir en el libro',
+        tr('El movimiento debe existir en el libro'),
       );
     }
     registrar('Actividad', autor, {
@@ -267,20 +268,20 @@ extension Agenda on Datos {
       if (ultimoRespaldo == null || hoy.difference(ultimoRespaldo!).inDays >= 7)
         alertas.add(alertaRespaldo);
     }
-    if (calc.pendiente(mes) > 0) alertas.add('Remesa pendiente');
+    if (calc.pendiente(mes) > 0) alertas.add(tr('Remesa pendiente'));
     for (final c in libro.cuentas.where((c) => c.esBanco)) {
       if (calc.conciliacion(c.id, mes).estado != 'CONCILIADO' &&
           (calc.saldoCuenta(c.id, mes) != 0 ||
               libro.extractos.any((e) => e.cuentaId == c.id && e.mes == mes)))
-        alertas.add('Conciliar ${c.nombre}');
+        alertas.add(tr('Conciliar {0}', [c.rotulo]));
     }
     for (final conteo in libro.conteos.where((c) => c.fecha.month <= mes)) {
       if (!delAnio('Lote').any((r) => r['conteo'] == conteo.id))
-        alertas.add('Conteo sin confirmar: ${fechaIso(conteo.fecha)}');
+        alertas.add(tr('Conteo sin confirmar: {0}', [fechaIso(conteo.fecha)]));
     }
     for (final i in libro.ingresos.where((i) => i.fecha.month <= mes)) {
       if (i.regla?.deptoId.isNotEmpty != true && libro.designadaSinDestino(i.conceptoId, i.deptoId))
-        alertas.add('Ofrenda designada sin departamento: recibo ${i.recibo}, ${fechaIso(i.fecha)}');
+        alertas.add(tr('Ofrenda designada sin departamento: recibo {0}, {1}', [i.recibo, fechaIso(i.fecha)]));
     }
     final sobres = <String, Set<String>>{};
     for (final i in libro.ingresos.where((i) => i.recibo.trim().isNotEmpty)) {
@@ -290,29 +291,29 @@ extension Agenda on Datos {
       );
     }
     for (final e in sobres.entries.where((e) => e.value.length > 1)) {
-      alertas.add('Recibo repetido: ${e.key} en ${e.value.length} sobres');
+      alertas.add(tr('Recibo repetido: {0} en {1} sobres', [e.key, e.value.length]));
     }
     for (final lote in tipo('Lote')) {
       if ((lote['cajas'] as Map).keys.any((k) => porDepositar(lote, k) > 0))
-        alertas.add('Efectivo por depositar: ${lote['culto']}, ${lote['fecha']}');
+        alertas.add(tr('Efectivo por depositar: {0}, {1}', [lote['culto'], lote['fecha']]));
     }
     for (final r in delAnio('Remesa')) {
       if (!tipo('Acuse').any((x) => x['pago'] == r['id']))
-        alertas.add('Falta acuse: ${r['periodo']}');
+        alertas.add(tr('Falta acuse: {0}', [r['periodo']]));
     }
     for (final s in delAnio('Solicitud')) {
       if (!tipo('Decisión').any((r) => r['solicitud'] == s['id']))
-        alertas.add('Solicitud pendiente: ${s['descripcion']}');
+        alertas.add(tr('Solicitud pendiente: {0}', [s['descripcion']]));
     }
     for (final s in calc.departamentos(mes)) {
       final limite = delAnio(
         'Presupuesto',
       ).where((r) => r['depto'] == s.depto.id).lastOrNull?['monto'];
       if (limite != null && s.gastos > limite)
-        alertas.add('Presupuesto excedido: ${s.depto.nombre}');
+        alertas.add(tr('Presupuesto excedido: {0}', [s.depto.rotulo]));
     }
     if (DateTime(activo, mes + 1).compareTo(dia(hoy)) <= 0 && !cerrado(periodoId(activo, mes)))
-      alertas.add('Mes sin cerrar: ${periodoId(activo, mes)}');
+      alertas.add(tr('Mes sin cerrar: {0}', [periodoId(activo, mes)]));
     return alertas;
   }
 }
@@ -350,29 +351,29 @@ extension Confirmacion on Datos {
     final p = c.plan;
     exigir(
       agenda(c.vence).any((x) => x.clave == c.clave && x.evento?['id'] == c.evento?['id']),
-      'La actividad ya cambió',
+      tr('La actividad ya cambió'),
     );
-    exigir(c.clase != 'Tarea' && fecha.year == activo && monto > 0, 'Revise fecha, tipo y monto');
-    exigir(!cerrado(periodoId(activo, fecha.month)), 'El mes está cerrado');
+    exigir(c.clase != 'Tarea' && fecha.year == activo && monto > 0, tr('Revise fecha, tipo y monto'));
+    exigir(!cerrado(periodoId(activo, fecha.month)), tr('El mes está cerrado'));
     final opciones = similares(c, fecha, monto);
     if (existente != null) {
-      exigir(opciones.any((x) => x.$1 == existente), 'Revise el movimiento elegido');
+      exigir(opciones.any((x) => x.$1 == existente), tr('Revise el movimiento elegido'));
       avanzar(autor, c, 'Completada', movimiento: existente, monto: monto, nota: 'Vínculo manual');
       return;
     }
     exigir(
       opciones.isEmpty || permitirDuplicado,
-      'Hay movimientos similares. Revise antes de continuar.',
+      tr('Hay movimientos similares. Revise antes de continuar.'),
     );
-    exigir(referencia.trim().isNotEmpty, 'Indique el número de recibo o comprobante');
+    exigir(referencia.trim().isNotEmpty, tr('Indique el número de recibo o comprobante'));
     final id = nuevoId();
     final cuenta = p['cuenta'] as String;
     final concepto = p['concepto'] as String;
     final depto = p['depto'] as String? ?? '';
     final metodo = p['metodo'] as String;
-    exigir(libro.cuentas.any((x) => x.id == cuenta), 'La cuenta ya no existe');
+    exigir(libro.cuentas.any((x) => x.id == cuenta), tr('La cuenta ya no existe'));
     if (c.clase == 'Ingreso') {
-      exigir(libro.conceptos.any((x) => x.id == concepto), 'Revise el concepto');
+      exigir(libro.conceptos.any((x) => x.id == concepto), tr('Revise el concepto'));
       libro.ingresos.add(
         Ingreso(
           id: id,
@@ -392,7 +393,7 @@ extension Confirmacion on Datos {
     } else {
       exigir(
         concepto != idRemesa && libro.categorias.any((x) => x.id == concepto),
-        'Revise la categoría',
+        tr('Revise la categoría'),
       );
       libro.egresos.add(
         Egreso(

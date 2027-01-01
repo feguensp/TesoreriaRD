@@ -48,6 +48,7 @@ Si Windows bloquea el script, ejecútelo así, que solo afecta esa vez:
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Estructura, datos, reglas y decisiones |
 | [docs/DESIGN.md](docs/DESIGN.md) | Pautas de diseño y auditoría de la interfaz |
+| [docs/TRANSLATING.md](docs/TRANSLATING.md) | Idiomas: agregar o corregir traducciones |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Errores conocidos y plan por fases |
 | [CHANGELOG.md](CHANGELOG.md) | Cambios por versión |
 | [LICENCE](LICENCE) | Licencia MIT |
@@ -138,6 +139,11 @@ director de Mayordomía o de un diácono. El recibo solo lleva la del tesorero.
 **Iglesia > Cerrar sesión** pide la clave la próxima vez y conserva los datos. **Eliminar todos los
 datos** vacía la app en ese teléfono, también las copias automáticas, y pide escribir el nombre de
 la iglesia. No se puede deshacer: haga antes un respaldo. Los que guardó fuera de la app no se borran.
+
+## Idioma
+
+En **Iglesia > Aplicación > Idioma**, elija **Español** (el inicial) o **English**. Cambia las pantallas,
+los avisos, los PDF y el Excel. Lo que escribió en el libro queda igual.
 
 ## Apariencia
 

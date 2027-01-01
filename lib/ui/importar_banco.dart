@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../extracto_banco.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import 'comunes.dart';
 
 /// Elige un CSV y abre la revisión. Nada cambia en el libro hasta confirmar.
@@ -18,7 +19,7 @@ Future<void> importarEstadoDeCuenta(BuildContext context, String cuentaId) async
       MaterialPageRoute<void>(builder: (_) => PantallaImportarBanco(cuentaId, filas)),
     );
   } catch (e) {
-    if (context.mounted) aviso(context, 'No se pudo leer el archivo. ${mensajeError(e)}');
+    if (context.mounted) aviso(context, tr('No se pudo leer el archivo. {0}', [mensajeError(e)]));
   }
 }
 
@@ -65,7 +66,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
       setState(() => _guardando = false);
       return;
     }
-    aviso(context, total == 1 ? '1 movimiento conciliado' : '$total movimientos conciliados');
+    aviso(context, total == 1 ? tr('1 movimiento conciliado') : tr('{0} movimientos conciliados', [total]));
     Navigator.pop(context);
   }
 
@@ -79,26 +80,26 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
       for (final f in widget.filas.skip(formato.encabezado + 1)) {
         if (i < f.length && f[i].isNotEmpty) return f[i];
       }
-      return 'vacía';
+      return tr('vacía');
     }
 
     return ExpansionTile(
-      title: const Text('Columnas del archivo'),
+      title: Text(tr('Columnas del archivo')),
       subtitle: Text(
-        _detectado ? 'Detectadas. Revíselas si algo no cuadra.' : 'Indique qué contiene cada columna.',
+        _detectado ? tr('Detectadas. Revíselas si algo no cuadra.') : tr('Indique qué contiene cada columna.'),
       ),
       initiallyExpanded: !_detectado,
       childrenPadding: const EdgeInsets.only(top: 12),
       children: [
         for (final c in Columna.values)
           Selector(
-            etiqueta: c.titulo,
+            etiqueta: trDato(c.titulo),
             valor: '${formato.columnas[c] ?? ''}',
             opciones: {
-              '': 'No aparece',
+              '': tr('No aparece'),
               for (var i = 0; i < ancho; i++)
                 '$i':
-                    '${i < titulos.length && titulos[i].isNotEmpty ? titulos[i] : 'Columna ${i + 1}'} (${ejemplo(i)})',
+                    '${i < titulos.length && titulos[i].isNotEmpty ? titulos[i] : tr('Columna {0}', [i + 1])} (${ejemplo(i)})',
             },
             alCambiar: (v) => setState(() {
               if (v.isEmpty) {
@@ -129,7 +130,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
     subtitle: Text(
       [
         for (final p in c.partidas) '${fechaCorta(p.fecha)}, ${p.descripcion.trim()}',
-        if (c.sinImpuesto) 'El banco no incluye aquí el impuesto. Búsquelo en otra línea.',
+        if (c.sinImpuesto) tr('El banco no incluye aquí el impuesto. Búsquelo en otra línea.'),
       ].join('\n'),
     ),
   );
@@ -140,44 +141,44 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
     final seguras = propuesta.coincidencias.where((c) => c.segura).toList();
     final dudosas = propuesta.coincidencias.where((c) => !c.segura).toList();
     return Scaffold(
-      appBar: AppBar(title: Text('Importar a ${almacen.libro.nombreCuenta(widget.cuentaId)}')),
+      appBar: AppBar(title: Text(tr('Importar a {0}', [almacen.libro.nombreCuenta(widget.cuentaId)]))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           _columnas(),
           const SizedBox(height: 12),
           if (!formato.completo)
-            const Text('Elija la fecha y el monto, o la fecha, el débito y el crédito.')
+            Text(tr('Elija la fecha y el monto, o la fecha, el débito y el crédito.'))
           else ...[
             Text(
               [
-                '${extraccion.lineas.length} movimientos leídos.',
-                if (propuesta.yaConciliadas > 0) '${propuesta.yaConciliadas} ya estaban conciliados.',
-                if (propuesta.otroAnio > 0) '${propuesta.otroAnio} son de otro año y no se usan.',
+                tr('{0} movimientos leídos.', [extraccion.lineas.length]),
+                if (propuesta.yaConciliadas > 0) tr('{0} ya estaban conciliados.', [propuesta.yaConciliadas]),
+                if (propuesta.otroAnio > 0) tr('{0} son de otro año y no se usan.', [propuesta.otroAnio]),
                 if (extraccion.ilegibles.isNotEmpty)
-                  'Filas sin fecha o monto claro: ${extraccion.ilegibles.take(12).join(', ')}'
-                      '${extraccion.ilegibles.length > 12 ? '…' : ''}. Suelen ser títulos o saldos.',
+                  tr('Filas sin fecha o monto claro: {0}'
+                      '{1}. Suelen ser títulos o saldos.', [extraccion.ilegibles.take(12).join(', '), extraccion.ilegibles.length > 12 ? '…' : '']),
               ].join(' '),
             ),
             if (seguras.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('Coincidencias claras (${seguras.length})', style: titulo),
+              Text(tr('Coincidencias claras ({0})', [seguras.length]), style: titulo),
               for (final c in seguras) _opcion(c),
             ],
             if (dudosas.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('Por revisar (${dudosas.length})', style: titulo),
-              const Text('Coincide el monto, pero hay otra opción igual o las fechas están lejos.'),
+              Text(tr('Por revisar ({0})', [dudosas.length]), style: titulo),
+              Text(tr('Coincide el monto, pero hay otra opción igual o las fechas están lejos.')),
               for (final c in dudosas) _opcion(c),
             ],
             if (propuesta.sinRegistro.isNotEmpty) ...[
               const SizedBox(height: 16),
-              Text('En el banco, sin registro en la app (${propuesta.sinRegistro.length})', style: titulo),
-              const Text('Anote en Registros las comisiones, los impuestos y los intereses que falten.'),
+              Text(tr('En el banco, sin registro en la app ({0})', [propuesta.sinRegistro.length]), style: titulo),
+              Text(tr('Anote en Registros las comisiones, los impuestos y los intereses que falten.')),
               for (final l in propuesta.sinRegistro)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(l.descripcion.isEmpty ? 'Sin descripción' : l.descripcion),
+                  title: Text(l.descripcion.isEmpty ? tr('Sin descripción') : l.descripcion),
                   subtitle: Text('${fechaCorta(l.fecha)} ${l.referencia}'),
                   trailing: Text(rd(l.monto)),
                 ),
@@ -190,7 +191,7 @@ class _PantallaImportarBancoState extends State<PantallaImportarBanco> {
           padding: const EdgeInsets.all(12),
           child: FilledButton(
             onPressed: elegidas.isEmpty || _guardando ? null : _aplicar,
-            child: Text('Conciliar ${elegidas.length} seleccionados'),
+            child: Text(tr('Conciliar {0} seleccionados', [elegidas.length])),
           ),
         ),
       ),

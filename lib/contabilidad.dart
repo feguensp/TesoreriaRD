@@ -1,4 +1,5 @@
 // Reglas contables (las mismas del libro de Excel). Sin dependencias de Flutter.
+import 'idioma.dart';
 import 'modelos.dart';
 
 class Reparto {
@@ -138,7 +139,7 @@ class Calculo {
     // Mantener los resultados del Excel salvo si los redondeos exceden el ingreso.
     if (local < 0) {
       if (c.campo + c.mundial + c.radio > 1.000000001) {
-        throw StateError('Distribución superior al 100 %: ${c.nombre}');
+        throw StateError(tr('Distribución superior al 100 %: {0}', [c.rotulo]));
       }
       var mayor = 0;
       for (var k = 1; k < partes.length; k++) {
@@ -412,7 +413,7 @@ class Calculo {
             fecha: i.fecha,
             monto: i.monto,
             grupo: i.sobreId,
-            descripcion: 'Ingreso ${i.recibo} ${libro.nombreConcepto(i.conceptoId)} ${i.aportante}',
+            descripcion: tr('Ingreso {0} {1} {2}', [i.recibo, libro.nombreConcepto(i.conceptoId), i.aportante]),
             marcar: (f) => i.fechaBanco = f));
       }
     }
@@ -425,7 +426,7 @@ class Calculo {
             monto: -total(e),
             referencia: e.comprobante,
             impuesto: impuesto(e),
-            descripcion: 'Egreso ${e.comprobante} ${e.beneficiario}',
+            descripcion: tr('Egreso {0} {1}', [e.comprobante, e.beneficiario]),
             marcar: (f) => e.fechaBanco = f));
       }
     }
@@ -439,7 +440,7 @@ class Calculo {
             fecha: t.fecha,
             monto: entra ? t.monto : -t.monto,
             referencia: t.referencia,
-            descripcion: 'Traslado ${t.referencia} ${t.descripcion}',
+            descripcion: tr('Traslado {0} {1}', [t.referencia, t.descripcion]),
             marcar: (f) => t.fechaBanco = f));
       }
     }

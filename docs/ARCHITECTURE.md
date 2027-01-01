@@ -22,6 +22,7 @@ lib/
   excel.dart          Exportación .xlsx
   pdf.dart            Informes y recibos
   formato.dart        Montos y fechas
+  idioma.dart         Idioma en uso y traducción; idioma_en.dart es el diccionario inglés
   ui/                 Pantallas y formularios
     navegacion.dart   Página y vista abiertas
     piezas.dart       Piezas comunes: grupo, renglón, cifra, pie, barra de cuadre
@@ -126,6 +127,7 @@ cumplan la misma igualdad.
 | --- | --- | --- |
 | JSON en un archivo | Un usuario, pocos miles de registros, respaldo simple | Guardar se vuelve lento |
 | `.xlsx` propio | Menos dependencias | Se necesitan fórmulas o estilos |
+| Traducción propia, con el español como clave | Dos idiomas, sin generar código; el libro no cambia. Ver [TRANSLATING.md](TRANSLATING.md) | Hay más idiomas o traductores externos |
 | Un libro por año | Los porcentajes de un año no alteran otro | — |
 
 ## Agenda local

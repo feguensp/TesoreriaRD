@@ -7,6 +7,7 @@ import '../almacen.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'comunes.dart';
@@ -41,16 +42,16 @@ class VistaInforme extends StatefulWidget {
     final calc = Calculo(d.libro);
     final r = calc.resumen(mes);
     return VistaInforme(
-      titulo: 'Informe mensual',
-      encabezado: 'Informe mensual de tesorería, ${_mes(mes)}',
+      titulo: tr('Informe mensual'),
+      encabezado: tr('Informe mensual de tesorería, {0}', [_mes(mes)]),
       archivo: 'Informe_${_sufijo(mes)}.pdf',
       cifras: [
-        ('Dinero al iniciar', calc.dineroAlIniciar(mes), false),
-        ('Ingresos', calc.ingresosDelMes(mes), false),
-        ('Egresos', -calc.egresosDelMes(mes), false),
-        ('Dinero al cerrar', r.dinero, true),
-        ('Fondos de la iglesia', r.fondos, false),
-        ('Por remitir al campo', r.pendiente, false),
+        (tr('Dinero al iniciar'), calc.dineroAlIniciar(mes), false),
+        (tr('Ingresos'), calc.ingresosDelMes(mes), false),
+        (tr('Egresos'), -calc.egresosDelMes(mes), false),
+        (tr('Dinero al cerrar'), r.dinero, true),
+        (tr('Fondos de la iglesia'), r.fondos, false),
+        (tr('Por remitir al campo'), r.pendiente, false),
       ],
       generar: (f, logo) => pdfInformeMensual(d, mes, firmas: f, logo: logo),
     );
@@ -60,17 +61,17 @@ class VistaInforme extends StatefulWidget {
     final d = almacen.datos;
     final r = Calculo(d.libro).remesa(mes);
     return VistaInforme(
-      titulo: 'Remesa al campo',
-      encabezado: 'Remesa al campo, ${_mes(mes)}',
+      titulo: tr('Remesa al campo'),
+      encabezado: tr('Remesa al campo, {0}', [_mes(mes)]),
       archivo: 'Remesa_${_sufijo(mes)}.pdf',
       cifras: [
-        ('Pendiente de antes', r.pendienteAcumulado - r.total + r.remitido, false),
-        ('Diezmos del mes', r.diezmos, false),
-        ('Ofrendas para el campo', r.ofrendasCampo, false),
-        ('Misión Mundial', r.mundial, false),
-        ('Radio Amanecer', r.radio, false),
-        ('Enviado en el mes', -r.remitido, false),
-        ('Total por enviar', r.pendienteAcumulado, true),
+        (tr('Pendiente de antes'), r.pendienteAcumulado - r.total + r.remitido, false),
+        (tr('Diezmos del mes'), r.diezmos, false),
+        (tr('Ofrendas para el campo'), r.ofrendasCampo, false),
+        (tr('Misión Mundial'), r.mundial, false),
+        (tr('Radio Amanecer'), r.radio, false),
+        (tr('Enviado en el mes'), -r.remitido, false),
+        (tr('Total por enviar'), r.pendienteAcumulado, true),
       ],
       generar: (f, logo) => pdfRemesa(d, mes, firmas: f, logo: logo),
     );
@@ -80,13 +81,13 @@ class VistaInforme extends StatefulWidget {
     final d = almacen.datos;
     final calc = Calculo(d.libro);
     return VistaInforme(
-      titulo: 'Movimientos del mes',
-      encabezado: 'Movimientos, ${_mes(mes)}',
+      titulo: tr('Movimientos del mes'),
+      encabezado: tr('Movimientos, {0}', [_mes(mes)]),
       archivo: 'Movimientos_${_sufijo(mes)}.pdf',
       conFirmas: false,
       cifras: [
-        ('Ingresos', calc.ingresosDelMes(mes), false),
-        ('Egresos', -calc.egresosDelMes(mes), false),
+        (tr('Ingresos'), calc.ingresosDelMes(mes), false),
+        (tr('Egresos'), -calc.egresosDelMes(mes), false),
       ],
       generar: (_, logo) => pdfMovimientos(d, mes, logo: logo),
     );
@@ -96,12 +97,12 @@ class VistaInforme extends StatefulWidget {
     final d = almacen.datos;
     final lista = Calculo(d.libro).departamentos(mes);
     return VistaInforme(
-      titulo: 'Balance por departamento',
-      encabezado: 'Balance por departamento, ${_mes(mes)}',
+      titulo: tr('Balance por departamento'),
+      encabezado: tr('Balance por departamento, {0}', [_mes(mes)]),
       archivo: 'Departamentos_${_sufijo(mes)}.pdf',
       cifras: [
-        for (final s in lista) (s.depto.nombre, s.saldo, false),
-        ('Total', lista.fold(0, (a, s) => a + s.saldo), true),
+        for (final s in lista) (s.depto.rotulo, s.saldo, false),
+        (tr('Total'), lista.fold(0, (a, s) => a + s.saldo), true),
       ],
       generar: (f, logo) => pdfDepartamentos(d, mes, firmas: f, logo: logo),
     );
@@ -113,15 +114,15 @@ class VistaInforme extends StatefulWidget {
     final hasta = calc.ultimoMes;
     int suma(int Function(int) f) => [for (var m = 1; m <= hasta; m++) f(m)].fold(0, (a, b) => a + b);
     return VistaInforme(
-      titulo: 'Resumen anual',
-      encabezado: 'Resumen anual, año ${d.activo}',
+      titulo: tr('Resumen anual'),
+      encabezado: tr('Resumen anual, año {0}', [d.activo]),
       archivo: 'Anual_${d.activo}.pdf',
       cifras: [
-        ('Ingresos', suma(calc.ingresosDelMes), false),
-        ('Egresos', -suma(calc.egresosDelMes), false),
-        ('Enviado al campo', suma((m) => calc.remesa(m).remitido), false),
-        ('Por remitir al campo', calc.pendiente(hasta), false),
-        ('Dinero en caja y bancos', calc.totalDinero(hasta), true),
+        (tr('Ingresos'), suma(calc.ingresosDelMes), false),
+        (tr('Egresos'), -suma(calc.egresosDelMes), false),
+        (tr('Enviado al campo'), suma((m) => calc.remesa(m).remitido), false),
+        (tr('Por remitir al campo'), calc.pendiente(hasta), false),
+        (tr('Dinero en caja y bancos'), calc.totalDinero(hasta), true),
       ],
       generar: (f, logo) => pdfResumenAnual(d, firmas: f, logo: logo),
     );
@@ -131,21 +132,21 @@ class VistaInforme extends StatefulWidget {
     final d = almacen.datos;
     final c = Calculo(d.libro).conciliacion(cuentaId, mes);
     return VistaInforme(
-      titulo: 'Conciliación bancaria',
-      encabezado: 'Conciliación de ${d.libro.nombreCuenta(cuentaId)}, ${_mes(mes)}',
+      titulo: tr('Conciliación bancaria'),
+      encabezado: tr('Conciliación de {0}, {1}', [d.libro.nombreCuenta(cuentaId), _mes(mes)]),
       archivo: 'Conciliacion_${_sufijo(mes)}.pdf',
       cifras: [
-        if (c.estadoCuenta != null) ('Según el banco', c.estadoCuenta!, false),
-        ('Depósitos en tránsito', c.depositos, false),
-        ('Pagos en tránsito', -c.pagos, false),
-        ('Según el libro', c.libros, false),
-        if (c.diferencia != null) ('Diferencia', c.diferencia!, true),
+        if (c.estadoCuenta != null) (tr('Según el banco'), c.estadoCuenta!, false),
+        (tr('Depósitos en tránsito'), c.depositos, false),
+        (tr('Pagos en tránsito'), -c.pagos, false),
+        (tr('Según el libro'), c.libros, false),
+        if (c.diferencia != null) (tr('Diferencia'), c.diferencia!, true),
       ],
       generar: (f, logo) => pdfConciliacion(d, cuentaId, mes, firmas: f, logo: logo),
     );
   }
 
-  static String _mes(int mes) => '${meses[mes - 1].toLowerCase()} de ${almacen.datos.activo}';
+  static String _mes(int mes) => mesAnio(mes, almacen.datos.activo);
   static String _sufijo(int mes) => '${almacen.datos.activo}_${mes.toString().padLeft(2, '0')}';
 
   @override
@@ -166,7 +167,7 @@ class _VistaInformeState extends State<VistaInforme> {
           ? compartirArchivo(context, widget.archivo, bytes, mimePdf)
           : guardarArchivo(context, widget.archivo, bytes));
     } catch (e) {
-      if (mounted) aviso(context, 'No se pudo generar el PDF: ${mensajeError(e)}');
+      if (mounted) aviso(context, tr('No se pudo generar el PDF: {0}', [mensajeError(e)]));
     } finally {
       if (mounted) setState(() => _ocupado = false);
     }
@@ -180,7 +181,7 @@ class _VistaInformeState extends State<VistaInforme> {
       body: CuerpoFormulario(
         campos: [
           if (widget.conFirmas) ...[
-            const Titulo('Firmas'),
+            Titulo(tr('Firmas')),
             SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
             const SizedBox(height: 10),
           ],
@@ -192,13 +193,13 @@ class _VistaInformeState extends State<VistaInforme> {
               child: FilledButton.icon(
                 onPressed: _ocupado ? null : () => _entregar(compartir: true),
                 icon: const Icono(Iconos.compartir, tamano: 20),
-                label: Text(_ocupado ? 'Preparando…' : 'Compartir PDF'),
+                label: Text(_ocupado ? tr('Preparando…') : tr('Compartir PDF')),
               ),
             ),
             const SizedBox(width: 12),
             OutlinedButton(
               onPressed: _ocupado ? null : () => _entregar(compartir: false),
-              child: const Text('Guardar'),
+              child: Text(tr('Guardar')),
             ),
           ],
         ),
@@ -217,13 +218,13 @@ class SelectorFirmas extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = almacen.datos;
     final faltan = [
-      if (d.tesorero.trim().isEmpty) 'el tesorero',
-      if (d.anciano.trim().isEmpty) 'el anciano',
+      if (d.tesorero.trim().isEmpty) 'tesorero',
+      if (d.anciano.trim().isEmpty) 'anciano',
     ];
     Widget opcion(String cargo, String nombre, bool valor, ValueChanged<bool> cambiar) =>
         SwitchListTile(
           title: Text(cargo),
-          subtitle: Text(nombre.trim().isEmpty ? 'Sin nombre en los datos de la iglesia' : nombre),
+          subtitle: Text(nombre.trim().isEmpty ? tr('Sin nombre en los datos de la iglesia') : nombre),
           value: valor,
           onChanged: cambiar,
         );
@@ -231,26 +232,26 @@ class SelectorFirmas extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          'Tesorero y anciano firman siempre. Agregue otra firma si se la piden.',
+          tr('Tesorero y anciano firman siempre. Agregue otra firma si se la piden.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),
       if (faltan.isNotEmpty)
         Renglon(
-          'Falta el nombre de quien firma como ${faltan.map((f) => f.substring(3)).join(' y ')}',
+          tr('Falta el nombre de quien firma como {0}', [enumerar(faltan)]),
           icono: Iconos.advertencia,
           color: Theme.of(context).colorScheme.tertiary,
-          nota: 'Agréguelo en los datos de la iglesia',
+          nota: tr('Agréguelo en los datos de la iglesia'),
           alTocar: () => abrir(context, const FormIglesia()),
         ),
       opcion(
-        'Mayordomía',
+        tr('Mayordomía'),
         d.mayordomia,
         firmas.mayordomia,
         (v) => alCambiar(Firmas(mayordomia: v, diacono: firmas.diacono)),
       ),
       opcion(
-        'Diácono',
+        tr('Diácono'),
         d.diacono,
         firmas.diacono,
         (v) => alCambiar(Firmas(mayordomia: firmas.mayordomia, diacono: v)),
@@ -290,7 +291,7 @@ class Membrete extends StatelessWidget {
               height: 60,
               fit: BoxFit.cover,
               gaplessPlayback: true,
-              semanticLabel: 'Logo de la iglesia',
+              semanticLabel: tr('Logo de la iglesia'),
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
           ),
@@ -298,9 +299,9 @@ class Membrete extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(nombreOficial, style: t.titleSmall?.copyWith(fontSize: 13, color: _tinta)),
+              Text(tr(nombreOficial), style: t.titleSmall?.copyWith(fontSize: 13, color: _tinta)),
               Text(
-                iglesia.trim().isEmpty ? 'Nombre de la iglesia' : iglesia,
+                iglesia.trim().isEmpty ? tr('Nombre de la iglesia') : iglesia,
                 style: t.titleMedium?.copyWith(fontSize: 18, color: const Color(0xFF13263F)),
               ),
               for (final linea in [ubicacion, contacto])
@@ -409,17 +410,17 @@ class InformeConteo extends StatelessWidget {
   Widget build(BuildContext context) {
     final sobres = totalSobres(c.fecha, conteo: c.id);
     return VistaInforme(
-      titulo: 'Conteo del culto',
-      encabezado: 'Conteo de diezmos y ofrendas, ${diaDelMes(c.fecha)} de ${c.fecha.year}',
+      titulo: tr('Conteo del culto'),
+      encabezado: tr('Conteo de diezmos y ofrendas, {0}', [conAnio(diaDelMes(c.fecha), c.fecha.year)]),
       archivo: 'Conteo_${fechaIso(c.fecha)}.pdf',
       firmas: const Firmas(diacono: true),
       cifras: [
-        ('Efectivo', c.efectivo, false),
-        ('Transferencias', c.transferencia, false),
-        ('Cheques', c.cheques, false),
-        ('Contado', c.total, true),
-        ('Según los sobres', sobres, false),
-        ('Diferencia', c.total - sobres, true),
+        (tr('Efectivo'), c.efectivo, false),
+        (tr('Transferencias'), c.transferencia, false),
+        (tr('Cheques'), c.cheques, false),
+        (tr('Contado'), c.total, true),
+        (tr('Según los sobres'), sobres, false),
+        (tr('Diferencia'), c.total - sobres, true),
       ],
       generar: (f, logo) => pdfConteo(almacen.datos, c, sobres, firmas: f, logo: logo),
     );

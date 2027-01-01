@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../bloqueo.dart';
+import '../idioma.dart';
 import 'iconos.dart';
 
 /// Va por encima de MaterialApp: recibe antes que él los avisos del sistema.
@@ -95,17 +96,17 @@ class _PantallaBloqueoState extends State<PantallaBloqueo> {
               children: [
                 Icono(Iconos.candado, tamano: 48, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
-                Text('Tesorería bloqueada', style: Theme.of(context).textTheme.titleLarge),
+                Text(tr('Tesorería bloqueada'), style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
                 Text(
-                  error ?? 'Use la huella o el PIN de este teléfono.',
+                  error ?? tr('Use la huella o el PIN de este teléfono.'),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: bloqueo.abrir,
                   icon: const Icono(Iconos.huella),
-                  label: const Text('Desbloquear'),
+                  label: Text(tr('Desbloquear')),
                 ),
               ],
             ),

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'contabilidad.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 class Dinero {
@@ -217,45 +218,45 @@ Uint8List exportarExcel(Datos datos) {
   final calc = Calculo(l);
   int porFecha(DateTime a, DateTime b) => a.compareTo(b);
 
-  final ing = Hoja('Ingresos', [
-    'Fecha', 'Recibo', 'Aportante', 'Concepto', 'Departamento', 'Cuenta', 'Método', 'Monto',
-    'Fecha en banco', 'Observación', 'Asociación/Misión', 'Misión Mundial', 'Radio Amanecer',
-    'Iglesia local',
+  final ing = Hoja(tr('Ingresos'), [
+    tr('Fecha'), tr('Recibo'), tr('Aportante'), tr('Concepto'), tr('Departamento'), tr('Cuenta'), tr('Método'), tr('Monto'),
+    tr('Fecha en banco'), tr('Observación'), tr('Asociación/Misión'), tr('Misión Mundial'), tr('Radio Amanecer'),
+    tr('Iglesia local'),
   ]);
   for (final i in [...l.ingresos]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
     final r = calc.reparto(i);
     ing.filas.add([
       i.fecha, i.recibo, i.aportante, l.nombreConcepto(i.conceptoId),
-      l.nombreDepto(calc.deptoDeIngreso(i)), l.nombreCuenta(i.cuentaId), i.metodo,
+      l.nombreDepto(calc.deptoDeIngreso(i)), l.nombreCuenta(i.cuentaId), trDato(i.metodo),
       Dinero(i.monto), i.fechaBanco, i.nota, Dinero(r.campo), Dinero(r.mundial),
       Dinero(r.radio), Dinero(r.local),
     ]);
   }
 
-  final egr = Hoja('Egresos', [
-    'Fecha', 'Comprobante/Cheque', 'Beneficiario', 'Descripción', 'Categoría', 'Departamento',
-    'Cuenta', 'Método', 'Monto', 'Impuesto', 'Total debitado', 'Exento', 'Voto/Acta',
-    'NCF/Factura', 'Fecha en banco',
+  final egr = Hoja(tr('Egresos'), [
+    tr('Fecha'), tr('Comprobante/Cheque'), tr('Beneficiario'), tr('Descripción'), tr('Categoría'), tr('Departamento'),
+    tr('Cuenta'), tr('Método'), tr('Monto'), tr('Impuesto'), tr('Total debitado'), tr('Exento'), tr('Voto/Acta'),
+    tr('NCF/Factura'), tr('Fecha en banco'),
   ]);
   for (final e in [...l.egresos]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
     egr.filas.add([
       e.fecha, e.comprobante, e.beneficiario, e.descripcion, l.nombreCategoria(e.categoriaId),
       calc.esRemesa(e) ? '' : l.nombreDepto(calc.deptoDeEgreso(e)), l.nombreCuenta(e.cuentaId),
-      e.metodo, Dinero(e.monto), Dinero(calc.impuesto(e)), Dinero(calc.total(e)),
-      e.exento ? 'Sí' : '', e.voto, e.ncf, e.fechaBanco,
+      trDato(e.metodo), Dinero(e.monto), Dinero(calc.impuesto(e)), Dinero(calc.total(e)),
+      e.exento ? tr('Sí') : '', e.voto, e.ncf, e.fechaBanco,
     ]);
   }
 
-  final td = Hoja('Traslados departamentos',
-      ['Fecha', 'Desde', 'Hacia', 'Monto', 'Motivo', 'Voto/Acta']);
+  final td = Hoja(tr('Traslados departamentos'),
+      [tr('Fecha'), tr('Desde'), tr('Hacia'), tr('Monto'), tr('Motivo'), tr('Voto/Acta')]);
   for (final t in [...l.trasladosDepto]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
     td.filas.add([
       t.fecha, l.nombreDepto(t.desdeId), l.nombreDepto(t.haciaId), Dinero(t.monto), t.motivo, t.voto,
     ]);
   }
 
-  final tc = Hoja('Traslados cuentas',
-      ['Fecha', 'Sale de', 'Entra a', 'Monto', 'Referencia', 'Descripción', 'Fecha en banco']);
+  final tc = Hoja(tr('Traslados cuentas'),
+      [tr('Fecha'), tr('Sale de'), tr('Entra a'), tr('Monto'), tr('Referencia'), tr('Descripción'), tr('Fecha en banco')]);
   for (final t in [...l.trasladosCuenta]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
     tc.filas.add([
       t.fecha, l.nombreCuenta(t.desdeId), l.nombreCuenta(t.haciaId), Dinero(t.monto),
@@ -263,29 +264,29 @@ Uint8List exportarExcel(Datos datos) {
     ]);
   }
 
-  final dep = Hoja('Departamentos', [
-    'Departamento', 'Director(a)', 'Método', '%', 'Saldo inicial', 'Asignado', 'Designado',
-    'Traslados', 'Gastos', 'Saldo', 'Estado',
+  final dep = Hoja(tr('Departamentos'), [
+    tr('Departamento'), tr('Director(a)'), tr('Método'), '%', tr('Saldo inicial'), tr('Asignado'), tr('Designado'),
+    tr('Traslados'), tr('Gastos'), tr('Saldo'), tr('Estado'),
   ]);
   for (final s in calc.departamentos(12)) {
     dep.filas.add([
-      s.depto.nombre, s.depto.director, s.depto.metodo, Porciento(s.porcentajeEfectivo),
+      s.depto.rotulo, s.depto.director, trDato(s.depto.metodo), Porciento(s.porcentajeEfectivo),
       Dinero(s.depto.inicial), Dinero(s.asignado), Dinero(s.designado),
-      Dinero(s.trasladosNetos), Dinero(s.gastos), Dinero(s.saldo), s.estado,
+      Dinero(s.trasladosNetos), Dinero(s.gastos), Dinero(s.saldo), trDato(s.estado),
     ]);
   }
 
-  final cue = Hoja('Cuentas', ['Cuenta', 'Tipo', 'Saldo inicial', ...meses]);
+  final cue = Hoja(tr('Cuentas'), [tr('Cuenta'), tr('Tipo'), tr('Saldo inicial'), ...meses]);
   for (final c in l.cuentas) {
     cue.filas.add([
-      c.nombre, c.tipo, Dinero(c.inicial),
+      c.rotulo, trDato(c.tipo), Dinero(c.inicial),
       for (var m = 1; m <= 12; m++) Dinero(calc.saldoCuenta(c.id, m)),
     ]);
   }
 
-  final rem = Hoja('Remesas', [
-    'Mes', 'Diezmos', 'Ofrendas al campo', 'Misión Mundial', 'Radio Amanecer', 'Total',
-    'Remitido', 'Pendiente acumulado',
+  final rem = Hoja(tr('Remesas'), [
+    tr('Mes'), tr('Diezmos'), tr('Ofrendas al campo'), tr('Misión Mundial'), tr('Radio Amanecer'), tr('Total'),
+    tr('Remitido'), tr('Pendiente acumulado'),
   ]);
   for (var m = 1; m <= 12; m++) {
     final r = calc.remesa(m);
@@ -297,7 +298,7 @@ Uint8List exportarExcel(Datos datos) {
 
   Hoja matriz(String nombre, String primera, Map<String, String> filas,
       Map<String, int> Function(int) delMes) {
-    final h = Hoja(nombre, [primera, ...meses, 'Total']);
+    final h = Hoja(nombre, [primera, ...meses, tr('Total')]);
     final porMes = [for (var m = 1; m <= 12; m++) delMes(m)];
     filas.forEach((id, n) {
       final valores = [for (final m in porMes) m[id] ?? 0];
@@ -309,12 +310,12 @@ Uint8List exportarExcel(Datos datos) {
 
   final hojas = [
     ing, egr, td, tc, dep, cue, rem,
-    matriz('Anual por concepto', 'Concepto', {for (final c in l.conceptos) c.id: c.nombre},
+    matriz(tr('Anual por concepto'), tr('Concepto'), {for (final c in l.conceptos) c.id: c.rotulo},
         (m) => calc.ingresosPorConcepto(m, m)),
-    matriz('Anual por categoría', 'Categoría', {for (final c in l.categorias) c.id: c.nombre},
+    matriz(tr('Anual por categoría'), tr('Categoría'), {for (final c in l.categorias) c.id: c.rotulo},
         (m) => calc.egresosPorCategoria(m, m)),
-    matriz('Anual por departamento', 'Departamento',
-        {for (final d in l.departamentos) d.id: d.nombre}, (m) => calc.gastosPorDepto(m, m)),
+    matriz(tr('Anual por departamento'), tr('Departamento'),
+        {for (final d in l.departamentos) d.id: d.rotulo}, (m) => calc.gastosPorDepto(m, m)),
   ];
   return crearXlsx(hojas);
 }

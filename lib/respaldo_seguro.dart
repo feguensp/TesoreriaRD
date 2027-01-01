@@ -3,7 +3,8 @@ import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:cryptography/cryptography.dart';
+import 'package:cryptography/cryptography.dart';import 'idioma.dart';
+
 
 // El formato v2 fija los parámetros para que el archivo no controle el coste.
 Future<SecretKey> _derivar(String clave, List<int> sal) => Pbkdf2(
@@ -34,7 +35,7 @@ bool protegido(List<int> bytes) {
 Future<List<int>> abrirProtegido(List<int> bytes, String clave) => Isolate.run(() async {
   final j = jsonDecode(utf8.decode(bytes)) as Map;
   final sal = base64Decode(j['sal'] as String);
-  if (sal.length != 16) throw const FormatException('Sal inválida');
+  if (sal.length != 16) throw FormatException(tr('Sal inválida'));
   final caja = SecretBox.fromConcatenation(
     base64Decode(j['caja'] as String),
     nonceLength: 12,

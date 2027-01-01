@@ -79,24 +79,29 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Aplicación'));
     await t.pumpAndSettle();
+    Future<void> elegir(String texto) async {
+      await t.ensureVisible(find.text(texto));
+      await t.pumpAndSettle();
+      await t.tap(find.text(texto));
+      await t.pumpAndSettle();
+    }
+
     Brightness brillo() => Theme.of(t.element(find.byType(PantallaConfiguracion))).brightness;
     expect(brillo(), Brightness.light);
-    await t.tap(find.text('DM Sans'));
-    await t.pumpAndSettle();
+    await elegir('DM Sans');
     expect(
       Theme.of(t.element(find.byType(PantallaConfiguracion))).textTheme.bodyLarge?.fontFamily,
       'DM Sans',
     );
-    await t.tap(find.text('Oscuro'));
+    await t.drag(find.byType(ListView).last, const Offset(0, 2000));
     await t.pumpAndSettle();
+    await elegir('Oscuro');
     expect(brillo(), Brightness.dark);
-    await t.tap(find.text('Claro'));
-    await t.pumpAndSettle();
+    await elegir('Claro');
     plataforma.platformBrightnessTestValue = Brightness.dark;
     await t.pumpAndSettle();
     expect(brillo(), Brightness.light);
-    await t.tap(find.text('Sistema'));
-    await t.pumpAndSettle();
+    await elegir('Sistema');
     expect(brillo(), Brightness.dark);
     plataforma.platformBrightnessTestValue = Brightness.light;
     await t.pumpAndSettle();

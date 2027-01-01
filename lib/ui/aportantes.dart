@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../aportantes.dart';
 import '../gestion.dart';
+import '../idioma.dart';
 import 'comunes.dart';
 import 'gestion_local.dart' show intentar, pedir;
 import 'iconos.dart';
@@ -105,11 +106,11 @@ class CampoAportante extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CampoNombre(
-    etiqueta: '¿De quién es?',
+    etiqueta: tr('¿De quién es?'),
     nombre: nombre,
     ayuda: nota,
     sugerencias: () => almacen.datos.nombresAportantes,
-    nota: (a) => a.codigo.isEmpty ? 'Sin código' : a.codigo,
+    nota: (a) => a.codigo.isEmpty ? tr('Sin código') : a.codigo,
     alElegir: (a) {
       codigo.text = a.codigo;
       alCambiar?.call();
@@ -129,7 +130,7 @@ class CampoBeneficiario extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CampoNombre(
-    etiqueta: '¿A quién?',
+    etiqueta: tr('¿A quién?'),
     nombre: nombre,
     sugerencias: () => almacen.datos.nombresBeneficiarios,
   );
@@ -147,7 +148,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
   Future<void> _agregar() => intentar(context, () async {
     final v = await pedir(
       context,
-      'Nuevo aportante',
+      tr('Nuevo aportante'),
       {'Nombre': null, 'Código': null},
       iniciales: {'Código': almacen.datos.siguienteCodigo()},
     );
@@ -159,10 +160,10 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
     if (igual != null &&
         !await confirmar(
           context,
-          'Nombre repetido',
-          '${igual.nombre} ya existe con el código ${igual.codigo}. '
-              'Continúe solo si es otra persona.',
-          boton: 'Es otra persona',
+          tr('Nombre repetido'),
+          tr('{0} ya existe con el código {1}. '
+              'Continúe solo si es otra persona.', [igual.nombre, igual.codigo]),
+          boton: tr('Es otra persona'),
         )) {
       return;
     }
@@ -174,10 +175,10 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
   Future<void> _renombrar(Aportante a) => intentar(context, () async {
     final v = await pedir(
       context,
-      'Editar ${a.codigo}',
+      tr('Editar {0}', [a.codigo]),
       {'Nombre': null},
       iniciales: {'Nombre': a.nombre},
-      nota: 'Los sobres registrados conservan el nombre con que se anotaron.',
+      nota: tr('Los sobres registrados conservan el nombre con que se anotaron.'),
     );
     if (v == null) return;
     await almacen.operar(
@@ -192,15 +193,15 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
       final todos = almacen.datos.aportantes;
       final lista = buscarAportantes(todos, texto);
       return Scaffold(
-        appBar: AppBar(title: const Text('Directorio de aportantes')),
+        appBar: AppBar(title: Text(tr('Directorio de aportantes'))),
         body: Column(
           children: [
             Padding(
               padding: const EdgeInsets.all(12),
               child: TextField(
-                decoration: const InputDecoration(
-                  prefixIcon: Icono(Iconos.buscar),
-                  hintText: 'Buscar por nombre o código',
+                decoration: InputDecoration(
+                  prefixIcon: const Icono(Iconos.buscar),
+                  hintText: tr('Buscar por nombre o código'),
                   isDense: true,
                 ),
                 onChanged: (v) => setState(() => texto = v),
@@ -212,8 +213,8 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                       padding: const EdgeInsets.all(24),
                       child: Text(
                         todos.isEmpty
-                            ? 'Aún no hay aportantes. Toque + o agréguelos al registrar un sobre.'
-                            : 'Nadie coincide con la búsqueda.',
+                            ? tr('Aún no hay aportantes. Toque + o agréguelos al registrar un sobre.')
+                            : tr('Nadie coincide con la búsqueda.'),
                       ),
                     )
                   : ListView.builder(
@@ -224,11 +225,11 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                         return ListTile(
                           title: Text(a.nombre),
                           leading: Iniciales(a.nombre),
-                          subtitle: Text(a.activo ? a.codigo : '${a.codigo}, no se sugiere'),
+                          subtitle: Text(a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo])),
                           onTap: () => _renombrar(a),
                           trailing: PopupMenuButton<bool>(
                             icon: const Icono(Iconos.opciones),
-                            tooltip: 'Opciones',
+                            tooltip: tr('Opciones'),
                             onSelected: (activo) => intentar(
                               context,
                               () => almacen.operar(
@@ -241,7 +242,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                             itemBuilder: (_) => [
                               PopupMenuItem(
                                 value: !a.activo,
-                                child: Text(a.activo ? 'Dejar de sugerir' : 'Volver a sugerir'),
+                                child: Text(a.activo ? tr('Dejar de sugerir') : tr('Volver a sugerir')),
                               ),
                             ],
                           ),
@@ -252,7 +253,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
           ],
         ),
         floatingActionButton: FloatingActionButton(
-          tooltip: 'Agregar aportante',
+          tooltip: tr('Agregar aportante'),
           onPressed: _agregar,
           child: const Icono(Iconos.agregar),
         ),

@@ -4,15 +4,16 @@ import 'dart:math';
 
 import 'contabilidad.dart';
 import 'formato.dart';
+import 'idioma.dart';
 import 'modelos.dart';
 
 /// Filas de un CSV con comillas opcionales. El separador se deduce del contenido.
 List<List<String>> leerCsv(List<int> bytes) {
   if (bytes.length > 1 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
-    throw const FormatException('Es un archivo de Excel. Ábralo y guárdelo como CSV.');
+    throw FormatException(tr('Es un archivo de Excel. Ábralo y guárdelo como CSV.'));
   }
   if (bytes.length > 3 && String.fromCharCodes(bytes.take(4)) == '%PDF') {
-    throw const FormatException('Es un PDF. Descargue el estado de cuenta en formato CSV.');
+    throw FormatException(tr('Es un PDF. Descargue el estado de cuenta en formato CSV.'));
   }
   String texto;
   try {
@@ -21,7 +22,7 @@ List<List<String>> leerCsv(List<int> bytes) {
     texto = latin1.decode(bytes); // Exportado desde Windows.
   }
   if (texto.startsWith('\uFEFF')) texto = texto.substring(1);
-  if (texto.contains('\u0000')) throw const FormatException('El archivo no es un CSV de texto.');
+  if (texto.contains('\u0000')) throw FormatException(tr('El archivo no es un CSV de texto.'));
 
   List<List<String>> separar(String sep) {
     final filas = <List<String>>[];
@@ -82,7 +83,7 @@ List<List<String>> leerCsv(List<int> bytes) {
       }
     }
   }
-  if (mejor.isEmpty) throw const FormatException('No se encontraron columnas en el archivo.');
+  if (mejor.isEmpty) throw FormatException(tr('No se encontraron columnas en el archivo.'));
   return mejor;
 }
 
@@ -361,7 +362,7 @@ void conciliar(Calculo calc, String cuentaId, Iterable<Coincidencia> elegidas) {
     for (final p in c.partidas) {
       final actual = vigentes[p.id];
       if (actual == null || actual.monto != p.monto) {
-        throw StateError('El libro cambió mientras revisaba. Vuelva a importar el archivo.');
+        throw StateError(tr('El libro cambió mientras revisaba. Vuelva a importar el archivo.'));
       }
       actual.marcar(c.linea.fecha);
     }
