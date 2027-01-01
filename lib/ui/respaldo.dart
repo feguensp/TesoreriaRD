@@ -62,8 +62,8 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
       context,
       tr('Restaurar respaldo'),
       tr('{0}\nAños: {1}\n'
-          'Ingresos: {2}   Egresos: {3}\n\n'
-          'Los datos actuales serán reemplazados.', [nuevos.iglesia, nuevos.libros.keys.join(', '), ingresos, egresos]),
+          'Ingresos: {2}   Egresos: {3}', [nuevos.iglesia, nuevos.libros.keys.join(', '), ingresos, egresos]) +
+          (almacen.nuevo ? '' : '\n\n${tr('Los datos actuales serán reemplazados.')}'),
       boton: tr('Restaurar'));
   if (!si) return;
   try {

@@ -16,6 +16,7 @@ void main() {
     addTearDown(() => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(canal, null));
     await t.runAsync(() async {
       await almacen.cargar();
+      await almacen.empezar((_) {});
       await almacen.crearPerfil('Ana', 'Tesorería', 'clave-de-prueba-1');
     });
     await t.pumpWidget(TesoreriaApp(tema: PreferenciaTema()));

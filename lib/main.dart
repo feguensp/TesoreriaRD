@@ -10,6 +10,7 @@ import 'tema.dart';
 import 'avisos_android.dart';
 import 'ui/acceso.dart';
 import 'ui/adaptable.dart';
+import 'ui/bienvenida.dart';
 import 'ui/bloqueo.dart';
 import 'ui/comunes.dart';
 import 'ui/iconos.dart';
@@ -107,7 +108,7 @@ class _InicioState extends State<Inicio> {
     return ListenableBuilder(
       listenable: Listenable.merge([almacen, navegacion]),
       builder: (context, _) => Aparecer(
-        (almacen.errorCarga != null, almacen.listo, almacen.autorizado),
+        (almacen.errorCarga != null, almacen.listo, almacen.nuevo, almacen.autorizado),
         child: _contenido(context),
       ),
     );
@@ -118,6 +119,7 @@ class _InicioState extends State<Inicio> {
     if (!almacen.listo) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (almacen.nuevo) return const PantallaBienvenida();
     if (!almacen.autorizado) return const Acceso();
     final error = almacen.errorGuardado;
     // Sin "const": así cada pantalla se redibuja cuando cambian los datos.

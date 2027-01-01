@@ -48,6 +48,13 @@ int? leerMonto(String texto) {
 }
 
 /// Un campo opcional es válido si está vacío o si se entiende como monto.
+/// «20», «20.5» o «20,5 %» como fracción. Vacío es 0; null si no es un número.
+double? leerPorcentaje(String texto) {
+  final limpio = texto.trim().replaceAll(',', '.').replaceAll('%', '').trim();
+  final valor = limpio.isEmpty ? 0.0 : double.tryParse(limpio);
+  return valor == null || !valor.isFinite ? null : valor / 100;
+}
+
 bool montoValido(String texto) => texto.trim().isEmpty || leerMonto(texto) != null;
 
 String get avisoMonto => tr('Monto no válido. Ejemplo: 1,250.50');

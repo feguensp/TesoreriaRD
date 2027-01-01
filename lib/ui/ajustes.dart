@@ -267,10 +267,8 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
 
   /// Un texto que no es un número se rechaza: leerlo como 0 cambiaría el reparto sin avisar.
   double _fraccion(TextEditingController c) {
-    final texto = c.text.trim().replaceAll(',', '.').replaceAll('%', '').trim();
-    final valor = texto.isEmpty ? 0.0 : double.tryParse(texto);
-    if (valor == null || !valor.isFinite) throw StateError(tr('Porcentaje no válido: {0}', [c.text]));
-    return valor / 100;
+    return leerPorcentaje(c.text) ??
+        (throw StateError(tr('Porcentaje no válido: {0}', [c.text])));
   }
 
   /// Lanza StateError con el motivo si los datos no son válidos.

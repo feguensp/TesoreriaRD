@@ -1,0 +1,218 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tesoreria_rd/almacen.dart';
+import 'package:tesoreria_rd/contabilidad.dart';
+import 'package:tesoreria_rd/formato.dart';
+import 'package:tesoreria_rd/idioma.dart';
+import 'package:tesoreria_rd/main.dart';
+import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/ui/bienvenida.dart';
+import 'package:tesoreria_rd/ui/comunes.dart';
+import 'package:tesoreria_rd/ui/inicio.dart';
+
+import 'ayuda.dart';
+
+void main() {
+  late Directory dir;
+
+  setUp(() => idioma = Idioma.es);
+  tearDown(() {
+    idioma = Idioma.es;
+    almacen.nuevo = false;
+  });
+
+  group('Almacén', () {
+    setUp(() async => dir = await Directory.systemTemp.createTemp('bienvenida-acd'));
+    tearDown(() => dir.delete(recursive: true));
+
+    test('La guía sale solo hasta que se guarda el primer libro', () async {
+      final a = Almacen(directorio: dir);
+      await a.cargar();
+      expect(a.nuevo, isTrue);
+      // Cerrar la app a medias no la da por vista.
+      final b = Almacen(directorio: dir);
+      await b.cargar();
+      expect(b.nuevo, isTrue);
+      await b.empezar((d) => d.iglesia = 'Central');
+      expect(b.nuevo, isFalse);
+      final c = Almacen(directorio: dir);
+      await c.cargar();
+      expect([c.nuevo, c.datos.iglesia], [false, 'Central']);
+    });
+
+    test('Saltar conserva el libro de fábrica y no vuelve a preguntar', () async {
+      final a = Almacen(directorio: dir);
+      await a.cargar();
+      await a.empezar((_) {});
+      final b = Almacen(directorio: dir);
+      await b.cargar();
+      expect(b.nuevo, isFalse);
+      final fabrica = Datos.inicial(anio: b.libro.anio).libro.toJson();
+      expect('${b.libro.toJson()}', '$fabrica');
+    });
+
+    test('Importar un respaldo termina la guía; eliminar todo la vuelve a mostrar', () async {
+      final a = Almacen(directorio: dir);
+      await a.cargar();
+      await a.restaurar(Datos.inicial()..iglesia = 'Norte');
+      expect([a.nuevo, a.datos.iglesia], [false, 'Norte']);
+      await a.eliminarTodo();
+      expect(a.nuevo, isTrue);
+    });
+  });
+
+  group('Pantalla', () {
+    Future<void> abrirApp(WidgetTester t, {double alto = 2400}) async {
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = Size(360, alto);
+      addTearDown(t.view.reset);
+      datosDePrueba();
+      almacen
+        ..datos = Datos.inicial()
+        ..nuevo = true;
+      await t.pumpWidget(TesoreriaApp(tema: TemaEnMemoria()));
+      await t.pumpAndSettle();
+    }
+
+    Finder fila(String nombre) => find.descendant(
+      of: find.byWidgetPredicate((w) => w is CampoMonto && w.etiqueta == nombre),
+      matching: find.byType(TextField),
+    );
+
+    Future<void> continuar(WidgetTester t) async {
+      await t.tap(find.widgetWithText(FilledButton, tr('Continuar')));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('No se avanza con datos mal escritos y «atrás» conserva lo escrito', (t) async {
+      await abrirApp(t);
+      expect(find.byType(PantallaBienvenida), findsOneWidget);
+      await t.tap(find.text('Configurar mi iglesia'));
+      await t.pumpAndSettle();
+      await continuar(t);
+      expect(find.text('Escriba el nombre de la iglesia'), findsOneWidget);
+      await t.enterText(campo('Nombre de la iglesia local'), 'Central');
+      await t.enterText(campo('Zona'), '120');
+      await continuar(t);
+      expect(find.text('La zona es un número del 1 al 99'), findsOneWidget);
+      await t.enterText(campo('Zona'), '4');
+      await continuar(t);
+      expect(find.text('Quiénes firman'), findsOneWidget);
+      await t.binding.handlePopRoute();
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(campo('Nombre de la iglesia local')).controller!.text, 'Central');
+      await continuar(t);
+      await continuar(t);
+      await t.enterText(fila('% Misión Mundial'), '90');
+      await t.pump();
+      expect(find.text(pct(-0.13)), findsOneWidget);
+      await continuar(t);
+      expect(find.text('La suma de los porcentajes no puede pasar de 100%'), findsOneWidget);
+    });
+
+    testWidgets('La guía completa deja el libro configurado y cuadrado', (t) async {
+      dir = Directory.systemTemp.createTempSync('bienvenida-acd');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      const canal = MethodChannel('plugins.flutter.io/path_provider');
+      final mensajes = t.binding.defaultBinaryMessenger;
+      mensajes.setMockMethodCallHandler(canal, (_) async => dir.path);
+      addTearDown(() => mensajes.setMockMethodCallHandler(canal, null));
+      await t.runAsync(almacen.cargar);
+      t.view
+        ..devicePixelRatio = 1
+        ..physicalSize = const Size(360, 2400);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(TesoreriaApp(tema: TemaEnMemoria()));
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Configurar mi iglesia'));
+      await t.pumpAndSettle();
+      await t.enterText(campo('Nombre de la iglesia local'), 'Central');
+      await continuar(t);
+      await t.enterText(campo('Anciano'), 'Ana Ruiz');
+      await continuar(t);
+      await t.enterText(fila('% Radio Amanecer'), '5');
+      await continuar(t);
+      await t.enterText(fila('Multimedia / Sonido'), '10');
+      await continuar(t);
+      await t.enterText(fila('Caja General'), '1,000.00');
+      await t.enterText(fila('Banco Popular'), '500');
+      final anterior = almacen.libro.anio - 1;
+      await t.enterText(fila('Por remitir de $anterior'), '2000');
+      await t.tap(find.text('Terminar'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('no puede ser mayor que el dinero'), findsOneWidget);
+      await t.enterText(fila('Por remitir de $anterior'), '300');
+      await t.pump();
+      expect(find.text('1,200.00'), findsOneWidget);
+      await t.runAsync(() async {
+        await t.tap(find.text('Terminar'));
+        for (var i = 0; i < 100 && almacen.nuevo; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await t.pumpAndSettle();
+
+      expect(find.byType(PantallaInicio), findsOneWidget);
+      final d = almacen.datos, l = d.libro;
+      expect([d.iglesia, d.anciano], ['Central', 'Ana Ruiz']);
+      final o = l.conceptos.firstWhere((c) => c.id == 'ofrenda');
+      expect([o.campo, o.mundial, o.radio], [0.2, 0.2, 0.05]);
+      // Lo que no se tocó queda exactamente igual.
+      final fabrica = Datos.inicial(anio: l.anio).libro;
+      expect(l.tasaImpuesto, fabrica.tasaImpuesto);
+      for (final (i, x) in l.departamentos.indexed) {
+        expect(x.porcentaje, x.id == 'multimedia' ? 0.1 : fabrica.departamentos[i].porcentaje);
+      }
+      final r = Calculo(l).resumen(1);
+      expect([r.cuadrado, r.dinero, r.pendiente], [true, 150000, 30000]);
+    });
+
+    testWidgets('Saltar a mitad guarda lo escrito y abre Inicio', (t) async {
+      dir = Directory.systemTemp.createTempSync('bienvenida-acd');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      const canal = MethodChannel('plugins.flutter.io/path_provider');
+      final mensajes = t.binding.defaultBinaryMessenger;
+      mensajes.setMockMethodCallHandler(canal, (_) async => dir.path);
+      addTearDown(() => mensajes.setMockMethodCallHandler(canal, null));
+      await t.runAsync(almacen.cargar);
+      await t.pumpWidget(TesoreriaApp(tema: TemaEnMemoria()));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Configurar mi iglesia'));
+      await t.tap(find.text('Configurar mi iglesia'));
+      await t.pumpAndSettle();
+      await t.enterText(campo('Nombre de la iglesia local'), 'Central');
+      await t.runAsync(() async {
+        await t.tap(find.text('Saltar'));
+        for (var i = 0; i < 100 && almacen.nuevo; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await t.pumpAndSettle();
+      expect(find.byType(PantallaInicio), findsOneWidget);
+      expect([almacen.datos.iglesia, almacen.datos.tesorero], ['Central', '']);
+    });
+
+    for (final i in Idioma.values) {
+      testWidgets('${i.nombre}: los seis pasos caben en un teléfono pequeño', (t) async {
+        idioma = i;
+        await abrirApp(t, alto: 640);
+        await t.ensureVisible(find.text(tr('Configurar mi iglesia')));
+        await t.pumpAndSettle();
+        await t.tap(find.text(tr('Configurar mi iglesia')));
+        await t.pumpAndSettle();
+        await t.enterText(campo(tr('Nombre de la iglesia local')), 'Central');
+        for (var n = 1; n < 5; n++) {
+          expect(find.text(tr('Paso {0} de {1}', [n, 5])), findsOneWidget);
+          await continuar(t);
+        }
+        expect(find.text(tr('Terminar')), findsOneWidget);
+        expect(t.takeException(), isNull);
+      });
+    }
+  });
+}

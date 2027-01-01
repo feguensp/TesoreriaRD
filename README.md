@@ -44,6 +44,8 @@ Si Windows bloquea el script, ejecútelo así, que solo afecta esa vez:
 
 ## Documentación
 
+[Guía de usuario de Tesorería RD](user_guide/README.md)
+
 | Archivo | Contenido |
 | --- | --- |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Estructura, datos, reglas y decisiones |
@@ -136,6 +138,10 @@ en `CHANGELOG.md`, y se detiene si faltan los secretos de la firma.
 
 ## Primeros pasos en la app
 
+Al instalarla, una guía de cinco pasos pide los datos de la iglesia, quiénes firman, el reparto de la
+ofrenda, los porcentajes de los departamentos y los saldos iniciales. Se puede saltar en cualquier
+momento. Si ya usaba la app, elija **importar un respaldo**. Después puede completar o cambiar todo:
+
 1. **Iglesia > Editar**: escriba el nombre, el distrito, la zona, el campo y quiénes firman.
    Puede subir el logo de la iglesia local.
 2. **Iglesia > Reglas del libro**: revise el impuesto (0.20%) y lo pendiente por remitir, y escriba
@@ -144,7 +150,7 @@ en `CHANGELOG.md`, y se detiene si faltan los secretos de la firma.
 3. Registre con el botón `+`.
 4. **Iglesia > Crear un respaldo**: haga uno cada semana y guárdelo fuera de la app.
 
-La app empieza en el año 2027. No importa el libro de Excel: los movimientos se escriben en la app.
+El primer libro es el del año en curso, desde 2027. No importa el libro de Excel: los movimientos se escriben en la app.
 
 ## Informes, membrete y logo
 

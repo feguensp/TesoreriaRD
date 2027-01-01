@@ -7,6 +7,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ### Añadido
 
+- Guía de bienvenida al instalar: iglesia, firmas, reparto, departamentos y saldos. Se puede saltar o importar un respaldo.
+- El primer libro es el del año en curso.
 - Política de privacidad y documento de seguridad.
 - Publicación automática: al subir una versión a `main` se crean la etiqueta y la publicación, con su APK y sus cambios.
 - Animaciones suaves al cambiar de página, vista, mes o tema. Se desactivan en **Iglesia > Aplicación > Animaciones**.

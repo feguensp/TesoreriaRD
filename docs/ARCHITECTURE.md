@@ -29,6 +29,7 @@ lib/
     piezas.dart       Piezas comunes: grupo, renglón, cifra, pie, barra de cuadre
     comunes.dart      Campos, avisos y confirmaciones
     adaptable.dart    Márgenes y columnas en pantallas anchas, y tamaño de la interfaz
+    bienvenida.dart   Guía del primer arranque
     registrar.dart    Barra inferior y hoja «¿Qué va a registrar?»
     inicio, libro (movimientos, departamentos, cultos), informes, iglesia
     cierre.dart       Cierre del mes en cinco pasos

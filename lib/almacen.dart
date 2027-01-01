@@ -1,6 +1,7 @@
 // Almacenamiento local en un archivo JSON, respaldo y restauración.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 // ignore: unnecessary_import
 import 'dart:typed_data';
 
@@ -33,6 +34,9 @@ class Almacen extends ChangeNotifier {
   late Datos datos;
   late Directory _dir;
   bool listo = false;
+
+  /// Todavía no hay ningún libro guardado: se muestra la guía de bienvenida.
+  bool nuevo = false;
   String? errorCarga;
   String? errorGuardado;
   int mes = 1;
@@ -68,7 +72,8 @@ class Almacen extends ChangeNotifier {
       } else if (await File('${_archivo.path}.bak').exists()) {
         datos = leerRespaldo(await File('${_archivo.path}.bak').readAsBytes());
       } else {
-        datos = Datos.inicial();
+        datos = _libroNuevo();
+        nuevo = true;
       }
       _ajustarMes();
       errorCarga = null;
@@ -108,6 +113,16 @@ class Almacen extends ChangeNotifier {
       // Solo ahorra espacio.
     }
   });
+
+  /// El primer libro es el del año en curso. La app no lleva años anteriores a 2027.
+  static Datos _libroNuevo() => Datos.inicial(anio: max(2027, DateTime.now().year));
+
+  /// Guarda el primer libro y termina la bienvenida.
+  Future<void> empezar(void Function(Datos) preparar) async {
+    await operar((d, _) => preparar(d));
+    nuevo = false;
+    notifyListeners();
+  }
 
   void _ajustarMes() {
     final hoy = DateTime.now();
@@ -414,6 +429,7 @@ class Almacen extends ChangeNotifier {
     await _escribir(jsonEncode(_envoltura(validado)), restaurando: true);
     _sesion = null;
     datos = validado;
+    nuevo = false;
     listo = true;
     errorCarga = null;
     errorGuardado = null;
@@ -437,7 +453,8 @@ class Almacen extends ChangeNotifier {
     for (final f in libros) {
       await f.delete();
     }
-    datos = Datos.inicial();
+    datos = _libroNuevo();
+    nuevo = true;
     _sesion = null;
     _oculta = null;
     errorGuardado = null;
