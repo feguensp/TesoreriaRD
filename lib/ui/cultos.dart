@@ -5,6 +5,7 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
@@ -129,7 +130,7 @@ class VistaCultos extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
+        if (almacen.puede(Permiso.registrar)) Padding(
           padding: margen(context, arriba: 8, abajo: 8),
           child: OutlinedButton.icon(
             onPressed: () => abrir(context, const FormConteo()),
@@ -151,6 +152,7 @@ class _Culto extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = almacen.datos;
     final textos = Theme.of(context).textTheme;
+    final registra = almacen.puede(Permiso.registrar);
     final lote = loteConfirmado(c.id);
     final depositos = lote == null
         ? const <Ficha>[]
@@ -205,13 +207,16 @@ class _Culto extends StatelessWidget {
                           : tr('Diferencia {0}', [cifra(diferencia)]),
                       style: textos.bodyMedium,
                     ),
-                    Enlace(tr('Editar conteo'), () => abrir(context, FormConteo(original: c))),
+                    if (registra)
+                      Enlace(tr('Editar conteo'), () => abrir(context, FormConteo(original: c))),
                   ],
                 ),
-                FilledButton(
-                  onPressed: () => cuadrarConteo(context, c),
-                  child: Text(tr('Cuadrar')),
-                ),
+                registra
+                    ? FilledButton(
+                        onPressed: () => cuadrarConteo(context, c),
+                        child: Text(tr('Cuadrar')),
+                      )
+                    : Enlace(tr('Ver'), () => abrir(context, InformeConteo(c))),
               )
             else ...[
               for (final caja in faltan)
@@ -225,10 +230,12 @@ class _Culto extends StatelessWidget {
                         Text(d.libro.nombreCuenta(caja), style: textos.bodySmall),
                     ],
                   ),
-                  FilledButton(
-                    onPressed: () => depositarLote(context, lote, caja),
-                    child: Text(tr('Depositar')),
-                  ),
+                  registra
+                      ? FilledButton(
+                      onPressed: () => depositarLote(context, lote, caja),
+                      child: Text(tr('Depositar')),
+                    )
+                      : const SizedBox.shrink(),
                 ),
               linea(
                 faltan.isNotEmpty

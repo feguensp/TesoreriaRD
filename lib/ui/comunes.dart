@@ -10,9 +10,11 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../almacen.dart';
+import '../bloqueo.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../plataforma.dart';
 import '../modelos.dart';
 import '../tema.dart';
@@ -214,7 +216,7 @@ Future<({String nombre, Uint8List bytes})?> elegirArchivo({
 }) async {
   final tipo = imagenes == null ? FileType.any : await origenDeImagen(imagenes);
   if (tipo == null) return null;
-  final f = await FilePicker.pickFile(type: tipo);
+  final f = await bloqueo.alSistema(() => FilePicker.pickFile(type: tipo));
   if (f == null) return null;
   try {
     final tamano = f.lengthSync() ?? await f.length();
@@ -265,11 +267,17 @@ Future<bool> confirmar(BuildContext context, String titulo, String texto,
   return r == true;
 }
 
+bool _puedeExportar(BuildContext context) {
+  if (!almacen.listo || almacen.puede(Permiso.exportar)) return true;
+  aviso(context, tr('Su perfil no puede exportar archivos'));
+  return false;
+}
+
 /// Ofrece compartir o guardar un archivo. Devuelve true si se entregó.
 Future<bool> entregarArchivo(
     BuildContext context, String nombre, Uint8List bytes, String mime) async {
   nombre = nombreSeguro(nombre);
-  if (almacen.listo && !almacen.autorizado) {aviso(context,tr('Solo tesorería puede exportar archivos'));return false;}
+  if (!_puedeExportar(context)) return false;
   final accion = await showModalBottomSheet<String>(
     context: context,
     builder: (c) => SafeArea(
@@ -300,7 +308,7 @@ Future<bool> entregarArchivo(
 
 /// Guarda donde la persona elija. True si se guardó.
 Future<bool> guardarArchivo(BuildContext context, String nombre, Uint8List bytes) =>
-    _entregar(context, () async {
+    _entregar(context, nombre, () async {
       if (await FilePicker.saveFile(fileName: nombreSeguro(nombre), bytes: bytes) == null) {
         return false;
       }
@@ -310,7 +318,7 @@ Future<bool> guardarArchivo(BuildContext context, String nombre, Uint8List bytes
 
 Future<bool> compartirArchivo(
         BuildContext context, String nombre, Uint8List bytes, String mime) =>
-    _entregar(context, () async {
+    _entregar(context, nombre, () async {
       nombre = nombreSeguro(nombre);
       final dir = await getTemporaryDirectory();
       final archivo = File('${dir.path}/$_carpetaEntregas/$nombre');
@@ -326,13 +334,18 @@ Future<bool> compartirArchivo(
       }
     });
 
-Future<bool> _entregar(BuildContext context, Future<bool> Function() tarea) async {
-  if (almacen.listo && !almacen.autorizado) {
-    aviso(context, tr('Solo tesorería puede exportar archivos'));
-    return false;
-  }
+Future<bool> _entregar(
+  BuildContext context,
+  String nombre,
+  Future<bool> Function() tarea,
+) async {
+  if (!_puedeExportar(context)) return false;
   try {
-    return await tarea();
+    // Antes de entregar: si no se puede anotar, no sale.
+    if (almacen.listo && !almacen.puede(Permiso.registrar)) {
+      await almacen.anotarExportacion(nombreSeguro(nombre));
+    }
+    return await bloqueo.alSistema(tarea);
   } catch (e) {
     if (context.mounted) aviso(context, tr('No se pudo entregar el archivo: {0}', [mensajeError(e)]));
     return false;
@@ -602,7 +615,7 @@ class BotonFecha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => TextButton(
-    onPressed: () async {
+    onPressed: !almacen.puede(Permiso.registrar) ? null : () async {
       final elegida = await elegirFecha(context, fecha);
       if (elegida != null) alCambiar(elegida);
     },

@@ -72,6 +72,12 @@ String get avisoMonto => tr('Monto no válido. Ejemplo: 1,250.50');
 
 String montoEditable(int centavos) => (centavos / 100).toStringAsFixed(2);
 
+/// «0:28», para una cuenta atrás. Redondea hacia arriba.
+String minutosYSegundos(Duration d) {
+  final s = (d.inMilliseconds / 1000).ceil();
+  return '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
+}
+
 /// «Marzo 2027», para títulos y selectores.
 String periodo(int mes, int anio) => '${meses[mes - 1]} $anio';
 

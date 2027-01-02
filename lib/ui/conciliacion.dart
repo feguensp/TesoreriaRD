@@ -5,6 +5,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'importar_banco.dart';
@@ -80,6 +81,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
         if (!bancos.containsKey(cuentaId)) cuentaId = bancos.keys.first;
         final mes = almacen.mes;
         final c = Calculo(l).conciliacion(cuentaId, mes);
+        final registra = almacen.puede(Permiso.registrar);
         return Scaffold(
           appBar: AppBar(
             title: Text(tr('Conciliación')),
@@ -100,11 +102,11 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                   valor: cuentaId,
                   opciones: bancos,
                   alCambiar: (v) => setState(() => cuentaId = v)),
-              FilledButton(
+              if (registra) FilledButton(
                   onPressed: () => _editarSaldo(c),
                   child: Text(tr('Anotar saldo del estado de cuenta'))),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
+              if (registra) const SizedBox(height: 8),
+              if (registra) OutlinedButton.icon(
                   onPressed: () => importarEstadoDeCuenta(context, cuentaId),
                   icon: const Icono(Iconos.subir),
                   label: Text(tr('Importar estado de cuenta (CSV)'))),
@@ -140,7 +142,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                     child: Text(tr('No hay partidas sin marcar.')))
               else ...[
-                Padding(
+                if (registra) Padding(
                     padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                     child: Text(tr('Toque una para anotar la fecha en que apareció en el banco.'))),
                 Grupo([
@@ -149,7 +151,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                       p.descripcion,
                       nota: fechaBreve(p.fecha),
                       monto: p.monto,
-                      alTocar: () async {
+                      alTocar: !registra ? null : () async {
                         final f = await elegirFecha(context, p.fecha, permiteSiguiente: true);
                         if (f != null && context.mounted) {
                           await guardarCambio(context, () => p.marcar(f));
@@ -165,7 +167,7 @@ class _PantallaConciliacionState extends State<PantallaConciliacion> {
                     ListTile(
                       title: Text(p.descripcion),
                       subtitle: Text(tr('En el banco el {0}, {1}', [diaDelMes(p.fechaBanco!), rd(p.monto)])),
-                      trailing: IconButton(
+                      trailing: !registra ? null : IconButton(
                         tooltip: tr('Quitar fecha bancaria'),
                         icon: const Icono(Iconos.deshacer),
                         onPressed: () async {

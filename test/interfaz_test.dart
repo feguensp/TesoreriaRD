@@ -368,7 +368,7 @@ void main() {
     for (final x in [
       'Responsables',
       'Agregar tesorero y primer anciano',
-      'Perfiles y claves de acceso',
+      'Perfiles y PIN',
       'Directorio de aportantes',
       'Reglas del libro',
       'Aplicación',

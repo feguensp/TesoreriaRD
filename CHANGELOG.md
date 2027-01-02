@@ -19,9 +19,16 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Nombre y apellido por separado y fecha de registro. «Revisar apellidos» propone la división de los nombres ya guardados y solo cambia los que usted marque.
 - El directorio se ordena por nombre, apellido, código o fecha, y se filtra.
 - El tesorero y el primer anciano entran al directorio al guardar sus nombres.
+- Roles nuevos: asistente de tesorería, primer anciano, director de Mayordomía, pastor y auditor. Todos ven y exportan. Solo el tesorero y el asistente registran, y solo el tesorero anula, cierra meses, cambia reglas y administra perfiles.
+- Lo que exporta quien solo consulta queda en la bitácora.
+- Los perfiles se editan y se eliminan, con sus tareas a salvo, y siempre queda un tesorero.
+- Límite de intentos al entrar: tras cinco fallos hay que esperar, cada vez más, hasta 15 minutos.
+- Se elige cuánto tarda la app en volver a pedir acceso, desde «al salir» hasta 4 horas.
 
 ### Cambiado
 
+- Los perfiles entran con un PIN de 4 dígitos. Las claves de la 1.0.0 siguen sirviendo hasta cambiarlas. La clave del respaldo no cambia.
+- La huella y los perfiles vuelven a pedir acceso tras el mismo tiempo, 30 minutos de fábrica. Antes eran 5 minutos y 1 hora.
 - Al guardar un sobre, el formulario queda listo para el siguiente, con la misma fecha, cuenta y método. El recibo se comparte desde el aviso.
 - El departamento solo se pide en los conceptos que no tienen destino.
 - Los sobres se muestran como S-0001, para no confundirlos con los aportantes (A001). El número guardado no cambia.

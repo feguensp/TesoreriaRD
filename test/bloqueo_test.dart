@@ -8,7 +8,7 @@ import 'package:tesoreria_rd/tema.dart';
 import 'package:tesoreria_rd/ui/bloqueo.dart';
 
 void main() {
-  test('La preferencia exige identidad, persiste y vuelve a bloquear tras cinco minutos', () async {
+  test('La preferencia exige identidad, persiste y vuelve a bloquear tras el tiempo elegido', () async {
     final dir = await Directory.systemTemp.createTemp('bloqueo');
     addTearDown(() => dir.delete(recursive: true));
     var permitir = false;
@@ -22,6 +22,7 @@ void main() {
     expect(await b.cambiar(true), isTrue);
 
     final t = DateTime(2027, 1, 2, 9);
+    await b.elegirEspera(5);
     b.ocultar(t);
     b.mostrar(t.add(const Duration(minutes: 4)));
     expect(b.bloqueado, isFalse);

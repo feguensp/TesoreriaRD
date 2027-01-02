@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'formularios.dart';
@@ -96,7 +97,7 @@ class _VistaFondosState extends State<VistaFondos> {
         TotalVista(
           tr('Fondos de la iglesia'),
           lista.fold(0, (a, s) => a + s.saldo),
-          accion: Enlace(tr('Trasladar'), () => abrir(context, const FormTrasladoDepto())),
+          accion: !almacen.puede(Permiso.registrar) ? null : Enlace(tr('Trasladar'), () => abrir(context, const FormTrasladoDepto())),
         ),
         if (esperan.isNotEmpty)
           Grupo([
@@ -157,7 +158,7 @@ class DetalleDepto extends StatelessWidget {
               TotalVista(
                 tr('Saldo a {0}', [periodoEnFrase(mes, l.anio)]),
                 s.saldo,
-                accion: Enlace(
+                accion: !almacen.puede(Permiso.registrar) ? null : Enlace(
                   tr('Trasladar'),
                   () => abrir(
                     context,

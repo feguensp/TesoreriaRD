@@ -6,6 +6,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
@@ -111,6 +112,7 @@ class _FormCalculosState extends State<FormCalculos> with GuardarUnaVez, AvisaAl
   Widget build(BuildContext context) => protegido(Scaffold(
     appBar: AppBar(title: Text(tr('Cálculos'))),
     body: CuerpoFormulario(
+      permiso: Permiso.reglas,
       campos: [
         Campo(tr('Impuesto a cheques y transferencias (%)'), tasa, numero: true),
         Campo(tr('Por remitir al campo de {0}', [almacen.libro.anio - 1]), pendiente, numero: true, negativo: true,
@@ -178,7 +180,7 @@ class ListaConfig extends StatelessWidget {
                   padding: margen(context, abajo: 96),
                   children: [Grupo([for (final f in filas) _renglon(context, tipo, f)])],
                 ),
-          floatingActionButton: FloatingActionButton(
+          floatingActionButton: !almacen.puede(Permiso.reglas) ? null : FloatingActionButton(
             tooltip: tr('Agregar'),
             onPressed: () => abrir(context, FormConfig(tipo)),
             child: const Icono(Iconos.agregar),
@@ -528,10 +530,11 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       appBar: AppBar(
         title: Text(trDato(_titulos[t])),
         actions: [
-          if (id != null) IconButton(tooltip: tr('Eliminar'), icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
+          if (id != null && almacen.puede(Permiso.reglas)) IconButton(tooltip: tr('Eliminar'), icon: const Icono(Iconos.eliminar), onPressed: () => _borrar(id)),
         ],
       ),
       body: CuerpoFormulario(
+        permiso: Permiso.reglas,
         pie: SizedBox(
           width: double.infinity,
           child: FilledButton(
@@ -685,8 +688,8 @@ class PantallaAnios extends StatelessWidget {
                       cola: a == d.activo ? const Icono(Iconos.listo) : const SizedBox.shrink(),
                       alTocar: () => guardarCambio(context, () => d.activo = a)),
               ]),
-              const SizedBox(height: 12),
-              FilledButton(
+              if (almacen.puede(Permiso.reglas)) const SizedBox(height: 12),
+              if (almacen.puede(Permiso.reglas)) FilledButton(
                 onPressed: () async {
                   final si = await confirmar(context, tr('Abrir {0}', [ultimo + 1]),
                       tr('Se crea el año {0} con los saldos de cierre de {1}.', [ultimo + 1, ultimo]),
@@ -701,8 +704,8 @@ class PantallaAnios extends StatelessWidget {
                 },
                 child: Text(tr('Abrir el año {0}', [ultimo + 1])),
               ),
-              if (anterior != null) const SizedBox(height: 8),
-              if (anterior != null)
+              if (anterior != null && almacen.puede(Permiso.reglas)) const SizedBox(height: 8),
+              if (anterior != null && almacen.puede(Permiso.reglas))
                 OutlinedButton(
                   onPressed: () async {
                     final actual = d.libro;

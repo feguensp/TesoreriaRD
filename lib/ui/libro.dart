@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'ajustes.dart';
 import 'comunes.dart';
@@ -158,7 +159,7 @@ class VistaCuentas extends StatelessWidget {
             ]),
           ],
         const SizedBox(height: 12),
-        Pareja(
+        if (almacen.puede(Permiso.registrar)) Pareja(
           FilledButton(
             onPressed: () => abrir(context, const PantallaConciliacion()),
             child: Text(tr('Conciliar')),

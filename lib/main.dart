@@ -6,6 +6,7 @@ import 'animaciones.dart';
 import 'bloqueo.dart';
 import 'datos_app.dart';
 import 'idioma.dart';
+import 'permisos.dart';
 import 'tema.dart';
 import 'avisos.dart';
 import 'ui/acceso.dart';
@@ -86,7 +87,7 @@ class _InicioState extends State<Inicio> {
       onHide: almacen.ocultar,
       onShow: () {
         // Las pantallas abiertas encima de Inicio no vuelven a comprobar el permiso.
-        if (almacen.reanudar() && mounted) {
+        if (almacen.reanudar(bloqueo.espera) && mounted) {
           Navigator.of(context).popUntil((ruta) => ruta.isFirst);
         }
       },
@@ -108,7 +109,7 @@ class _InicioState extends State<Inicio> {
     return ListenableBuilder(
       listenable: Listenable.merge([almacen, navegacion]),
       builder: (context, _) => Aparecer(
-        (almacen.errorCarga != null, almacen.listo, almacen.nuevo, almacen.autorizado),
+        (almacen.errorCarga != null, almacen.listo, almacen.nuevo, almacen.rol),
         child: _contenido(context),
       ),
     );
@@ -120,7 +121,7 @@ class _InicioState extends State<Inicio> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (almacen.nuevo) return const PantallaBienvenida();
-    if (!almacen.autorizado) return const Acceso();
+    if (!almacen.puede(Permiso.ver)) return const Acceso();
     final error = almacen.errorGuardado;
     // Sin "const": así cada pantalla se redibuja cuando cambian los datos.
     final paginas = <Widget>[

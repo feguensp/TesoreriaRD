@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:local_auth/local_auth.dart';
@@ -28,18 +29,24 @@ class Bloqueo extends ChangeNotifier {
   final Directory? _directorio;
   final Future<bool> Function() _autenticar;
 
-  /// Tiempo fuera de la app tras el cual se vuelve a pedir la huella.
-  static const espera = Duration(minutes: 5);
+  /// Minutos fuera de la app tras los cuales se vuelve a pedir acceso. 0 es siempre, al salir.
+  static const esperas = [0, 1, 5, 15, 30, 60, 240];
+  static const personal = 60, compartido = 1;
+
+  /// El mismo tiempo vale para la huella y para el PIN del perfil.
+  int minutos = 30;
 
   bool activo = false;
   bool bloqueado = false;
   String? error;
   bool _ocupado = false;
+  int _fuera = 0; // selectores del sistema abiertos por la app
+  bool _tregua = false;
   DateTime? _oculta;
 
-  Future<File> _archivo() async {
+  Future<File> _archivo([String nombre = 'bloqueo']) async {
     final dir = _directorio ?? await getApplicationSupportDirectory();
-    return File('${dir.path}/bloqueo.txt');
+    return File('${dir.path}/$nombre.txt');
   }
 
   Future<void> cargar() async {
@@ -48,11 +55,38 @@ class Bloqueo extends ChangeNotifier {
     } catch (_) {
       activo = false;
     }
+    try {
+      final guardado = int.tryParse(await (await _archivo('espera')).readAsString());
+      if (esperas.contains(guardado)) minutos = guardado!;
+    } catch (_) {
+      // Sin elegir: se queda el de fábrica.
+    }
     bloqueado = activo;
     notifyListeners();
   }
 
-  Future<bool> _confirmarIdentidad() async {
+  Future<void> elegirEspera(int nueva) async {
+    minutos = nueva;
+    notifyListeners();
+    await (await _archivo('espera')).writeAsString('$nueva', flush: true);
+  }
+
+  /// Abre algo del sistema, como elegir un archivo o compartir. Al volver no se pide acceso
+  /// enseguida: se perdería el formulario a medias.
+  Future<T> alSistema<T>(Future<T> Function() tarea) async {
+    _fuera++;
+    try {
+      return await tarea();
+    } finally {
+      _fuera--;
+    }
+  }
+
+  /// Lo que puede durar la ausencia que acaba de terminar.
+  Duration get espera => Duration(minutes: _tregua ? max(minutos, 5) : minutos);
+
+  /// Pide la huella o el bloqueo del dispositivo.
+  Future<bool> confirmarIdentidad() async {
     if (_ocupado) return false;
     _ocupado = true;
     error = null;
@@ -79,13 +113,13 @@ class Bloqueo extends ChangeNotifier {
   }
 
   Future<void> abrir() async {
-    if (await _confirmarIdentidad()) bloqueado = false;
+    if (await confirmarIdentidad()) bloqueado = false;
     notifyListeners();
   }
 
   /// Activar o desactivar exige la huella: así se sabe que funciona antes de depender de ella.
   Future<bool> cambiar(bool valor) async {
-    if (!await _confirmarIdentidad()) return false;
+    if (!await confirmarIdentidad()) return false;
     final f = await _archivo();
     if (valor) {
       await f.writeAsString('activo', flush: true);
@@ -97,7 +131,10 @@ class Bloqueo extends ChangeNotifier {
     return true;
   }
 
-  void ocultar([DateTime? ahora]) => _oculta = ahora ?? DateTime.now();
+  void ocultar([DateTime? ahora]) {
+    _oculta = ahora ?? DateTime.now();
+    _tregua = _ocupado || _fuera > 0;
+  }
 
   void mostrar([DateTime? ahora]) {
     final desde = _oculta;

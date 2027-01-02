@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../almacen.dart';
 import '../formato.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import '../gestion.dart';
 import 'comunes.dart';
@@ -128,7 +129,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
                 abrir(context, InformeConteo(_leer()));
               },
             ),
-          if (o != null)
+          if (o != null && almacen.puede(Permiso.anular))
             IconButton(
               tooltip: tr('Eliminar'),
               icon: const Icono(Iconos.eliminar),
@@ -148,6 +149,7 @@ class _FormConteoState extends State<FormConteo> with AvisaAlSalir {
         ],
       ),
       body: CuerpoFormulario(
+        permiso: widget.auxiliar ? Permiso.contar : Permiso.registrar,
         campos: [
           if (widget.auxiliar) Campo(tr('Culto'), culto),
           Pareja(

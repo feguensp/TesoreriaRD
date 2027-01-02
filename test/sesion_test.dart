@@ -17,7 +17,7 @@ void main() {
     await t.runAsync(() async {
       await almacen.cargar();
       await almacen.empezar((_) {});
-      await almacen.crearPerfil('Ana', 'Tesorería', 'clave-de-prueba-1');
+      await almacen.crearPerfil('Ana', 'Tesorería', '2468');
     });
     await t.pumpWidget(TesoreriaApp(tema: PreferenciaTema()));
     await t.pumpAndSettle();
@@ -40,9 +40,9 @@ void main() {
       await t.pumpAndSettle();
     }
 
-    await ausentarse(const Duration(minutes: 59));
+    await ausentarse(const Duration(minutes: 29));
     expect(find.text('Anotar saldo del estado de cuenta'), findsOneWidget);
-    await ausentarse(const Duration(minutes: 61));
+    await ausentarse(const Duration(minutes: 31));
     expect(find.text('Anotar saldo del estado de cuenta'), findsNothing);
     expect(find.text('¿Quién va a entrar?'), findsOneWidget);
   });

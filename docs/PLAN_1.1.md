@@ -8,8 +8,8 @@ Si no se dice otra cosa, se aplica la propuesta.
 
 | # | Pregunta | Propuesta |
 | --- | --- | --- |
-| D1 | ¿Qué puede hacer cada rol? | La [tabla de permisos](#permisos-por-rol): los seis ven toda la información; solo Tesorero y Asistente registran |
-| D2 | ¿Qué pasa si se olvida el PIN? | El tesorero pone uno nuevo a los demás. Si lo olvida el único tesorero, se restablece con el bloqueo del dispositivo y queda en la bitácora |
+| D1 | ¿Qué puede hacer cada rol? | **Decidido:** la [tabla de permisos](#permisos-por-rol): los seis ven toda la información; solo Tesorero y Asistente registran |
+| D2 | ¿Qué pasa si se olvida el PIN? | **Decidido:** el tesorero pone uno nuevo a los demás. Si lo olvida el único tesorero, se restablece con el bloqueo del dispositivo y queda en la bitácora |
 | D3 | ¿A dónde va el Fondo de Inversión? | **Decidido:** se queda en la iglesia local y va a gastos generales. Solo en libros nuevos |
 | D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | **Decidido:** a un fondo temporal de Construcción, que se abre solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
 | D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | Sí, solo en libros nuevos |
@@ -100,11 +100,11 @@ Los perfiles actuales de Conteo y Revisión siguen con su acceso limitado. No se
 
 | ID | Cambio | Se acepta cuando |
 | --- | --- | --- |
-| P1 | Permisos por acción en un solo lugar, comprobados al guardar y no solo en los botones. Modo de solo consulta para las pantallas principales | Una prueba por rol intenta cada acción prohibida y se rechaza |
-| P2 | PIN de 4 dígitos con teclado numérico. Las claves de la 1.0.0 siguen entrando hasta cambiarlas. La clave del **respaldo** sigue siendo de 12 caracteres, porque ese archivo sale del dispositivo | Un perfil antiguo entra con su clave y puede pasar a PIN |
-| P3 | Límite de intentos: tras 5 fallos espera 30 segundos, y cada fallo siguiente duplica la espera hasta 15 minutos. Se mantiene al reiniciar. Cuatro dígitos son solo 10 000 combinaciones | Cerrar la app no reinicia la espera |
-| P4 | Editar nombre, rol y PIN, o eliminar un perfil. No se puede quitar al último tesorero. La bitácora conserva el nombre y las tareas asignadas siguen a la persona | Al renombrar no se pierde ninguna tarea |
-| P5 | Tiempo para volver a pedir acceso: al salir, 1, 5, 15 o 30 minutos, 1 o 4 horas. Dos ajustes rápidos: «Dispositivo personal» (1 hora) y «Dispositivo compartido» (1 minuto). De fábrica, 30 minutos. El mismo tiempo vale para la huella y el perfil, que hoy usan 5 minutos y 1 hora | La app siempre pide acceso si el sistema la cerró |
+| P1 | **Hecha.** Permisos por acción en un solo lugar, comprobados al guardar y no solo en los botones. Modo de solo consulta para las pantallas principales | Una prueba por rol intenta cada acción prohibida y se rechaza |
+| P2 | **Hecha.** PIN de 4 dígitos con teclado numérico. Las claves de la 1.0.0 siguen entrando hasta cambiarlas. La clave del **respaldo** sigue siendo de 12 caracteres, porque ese archivo sale del dispositivo | Un perfil antiguo entra con su clave y puede pasar a PIN |
+| P3 | **Hecha.** Límite de intentos: tras 5 fallos espera 30 segundos, y cada fallo siguiente duplica la espera hasta 15 minutos. Se mantiene al reiniciar. Cuatro dígitos son solo 10 000 combinaciones | Cerrar la app no reinicia la espera |
+| P4 | **Hecha.** Editar nombre, rol y PIN, o eliminar un perfil. No se puede quitar al último tesorero. La bitácora conserva el nombre y las tareas asignadas siguen a la persona | Al renombrar no se pierde ninguna tarea |
+| P5 | **Hecha.** Tiempo para volver a pedir acceso: al salir, 1, 5, 15 o 30 minutos, 1 o 4 horas. Dos ajustes rápidos: «Dispositivo personal» (1 hora) y «Dispositivo compartido» (1 minuto). De fábrica, 30 minutos. El mismo tiempo vale para la huella y el perfil, que hoy usan 5 minutos y 1 hora | La app siempre pide acceso si el sistema la cerró |
 
 ## Entrega 6 · Configuración, perfil de la iglesia y Acerca de
 

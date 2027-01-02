@@ -8,6 +8,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'agenda.dart';
 import 'ajustes.dart';
@@ -49,7 +50,7 @@ class PantallaInicio extends StatelessWidget {
     }) => Renglon(texto, icono: icono, nota: nota, color: color, alTocar: alTocar);
 
     final porHacer = [
-      if (d.iglesia.trim().isEmpty)
+      if (d.iglesia.trim().isEmpty && almacen.puede(Permiso.reglas))
         pendiente(
           Iconos.iglesia,
           tr('Completar los datos de la iglesia'),
@@ -70,7 +71,9 @@ class PantallaInicio extends StatelessWidget {
           pendiente(
             Iconos.advertencia,
             tr('{0} está sobregirado', [s.depto.rotulo]),
-            () => abrir(context, FormTrasladoDepto(hacia: s.depto.id)),
+            () => almacen.puede(Permiso.registrar)
+                ? abrir(context, FormTrasladoDepto(hacia: s.depto.id))
+                : irAlLibro(context, VistaLibro.fondos),
             nota: tr('Le faltan {0}', [rd(-s.saldo)]),
             color: colores.error,
           ),
@@ -90,7 +93,7 @@ class PantallaInicio extends StatelessWidget {
             tr('Revisar la conciliación de {0}', [c.rotulo]),
             () => abrir(context, PantallaConciliacion(cuentaId: c.id)),
           ),
-      if (hayDatos && (respaldo == null || dias >= 7))
+      if (almacen.puede(Permiso.administrar) && hayDatos && (respaldo == null || dias >= 7))
         pendiente(
           Iconos.respaldo,
           tr('Hacer un respaldo'),

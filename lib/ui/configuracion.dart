@@ -8,6 +8,7 @@ import '../bloqueo.dart';
 import '../datos_app.dart';
 import '../formato.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../plataforma.dart';
 import '../tema.dart';
 import 'adaptable.dart';
@@ -168,20 +169,18 @@ class PantallaConfiguracion extends StatelessWidget {
               },
             ),
           ),
-          if (almacen.listo && almacen.autorizado) ...[
+          if (almacen.listo && almacen.puede(Permiso.administrar)) ...[
             Titulo(tr('Seguridad')),
             Card(
               child: ListenableBuilder(
                 listenable: bloqueo,
-                builder: (context, _) => SwitchListTile(
+                builder: (context, _) => Column(children: [SwitchListTile(
                   secondary: const Icono(Iconos.huella),
                   title: Text(
                     esIOS ? tr('Face ID, Touch ID o código al abrir') : tr('Huella o PIN al abrir'),
                   ),
                   subtitle: Text(
-                    tr(
-                      'Usa el bloqueo de este dispositivo. También se pide tras cinco minutos fuera de la app.',
-                    ),
+                    tr('Usa el bloqueo de este dispositivo.'),
                   ),
                   value: bloqueo.activo,
                   onChanged: (v) async {
@@ -194,8 +193,18 @@ class PantallaConfiguracion extends StatelessWidget {
                     }
                   },
                 ),
+                ListTile(
+                  leading: const Icono(Iconos.hora),
+                  title: Text(tr('Volver a pedir acceso')),
+                  subtitle: Text(textoEspera(bloqueo.minutos)),
+                  trailing: const Icono(Iconos.siguiente),
+                  onTap: () => _elegirEspera(context),
+                ),
+                ]),
               ),
             ),
+          ],
+          if (almacen.listo && almacen.puede(Permiso.registrar)) ...[
             Titulo(tr('Avisos')),
             Card(
               child: ListTile(
@@ -226,6 +235,79 @@ class PantallaConfiguracion extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+String textoEspera(int minutos) => switch (minutos) {
+  0 => tr('Siempre, al salir de la app'),
+  1 => tr('Tras 1 minuto fuera de la app'),
+  60 => tr('Tras 1 hora fuera de la app'),
+  < 60 => tr('Tras {0} minutos fuera de la app', [minutos]),
+  _ => tr('Tras {0} horas fuera de la app', [minutos ~/ 60]),
+};
+
+/// El mismo tiempo vale para la huella y para el PIN del perfil.
+Future<void> _elegirEspera(BuildContext context) async {
+  final elegida = await showModalBottomSheet<int>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (hoja) {
+      void elegir(int? v) => Navigator.pop(hoja, v);
+      return SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(tr('Volver a pedir acceso'), style: Theme.of(hoja).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              Grupo([
+                Renglon(
+                  tr('Dispositivo personal'),
+                  icono: Iconos.persona,
+                  nota: textoEspera(Bloqueo.personal),
+                  alTocar: () => elegir(Bloqueo.personal),
+                ),
+                Renglon(
+                  tr('Dispositivo compartido'),
+                  icono: Iconos.perfiles,
+                  nota: textoEspera(Bloqueo.compartido),
+                  alTocar: () => elegir(Bloqueo.compartido),
+                ),
+              ]),
+              const SizedBox(height: 12),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: RadioGroup<int>(
+                  groupValue: bloqueo.minutos,
+                  onChanged: elegir,
+                  child: Column(
+                    children: [
+                      for (final m in Bloqueo.esperas)
+                        RadioListTile<int>(value: m, title: Text(textoEspera(m))),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                tr('Vale para la huella y para el PIN de los perfiles. Si el sistema cierra la app, siempre se pide.'),
+                style: Theme.of(hoja).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  if (elegida == null) return;
+  try {
+    await bloqueo.elegirEspera(elegida);
+  } catch (_) {
+    if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
   }
 }
 

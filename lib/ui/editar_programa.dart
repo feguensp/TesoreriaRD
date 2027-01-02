@@ -6,6 +6,7 @@ import '../almacen.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import 'adaptable.dart';
 import 'aportantes.dart';
@@ -205,7 +206,11 @@ class _Editor extends State<EditarPrograma> with AvisaAlSalir {
             lista('responsable', tr('Responsable'), {
               'Tesorería',
               for (final perfil in almacen.datos.tipo('Perfil'))
-                if (perfil['rol'] != 'Revisión') perfil['nombre'] as String,
+                // Quien solo consulta no puede completarlas.
+                if (permisosDeRol[perfil['rol']]!.contains(Permiso.contar))
+                  perfil['nombre'] as String,
+              // Puede ser de alguien que después cambió de rol.
+              p['responsable'] as String,
             }),
             selector('cuenta', tr('Cuenta relacionada'), {
               '': tr('Ninguna'),

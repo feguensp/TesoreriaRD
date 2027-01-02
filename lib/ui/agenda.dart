@@ -8,6 +8,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'editar_programa.dart';
@@ -145,6 +146,13 @@ class _Agenda extends State<PantallaAgenda> {
     );
   }
 
+  /// Quien cuenta atiende solo sus tareas; quien consulta, ninguna.
+  bool _atiende(Cita c) =>
+      almacen.puede(Permiso.registrar) ||
+      almacen.puede(Permiso.contar) &&
+          c.clase == 'Tarea' &&
+          c.plan['responsable'] == almacen.usuario;
+
   Future<void> atender(Cita c) async {
     final opcion = await showModalBottomSheet<String>(
       context: context,
@@ -160,7 +168,7 @@ class _Agenda extends State<PantallaAgenda> {
                 subtitle: Text(
                   [
                     tr('{0} {1}, prioridad {2}', [fechaBreve(c.vence), trDato(c.plan['responsable']), trDato(c.plan['prioridad']).toLowerCase()]),
-                    if (almacen.autorizado && (c.plan['cuenta'] ?? '') != '')
+                    if (almacen.puede(Permiso.ver) && (c.plan['cuenta'] ?? '') != '')
                       d.libro.nombreCuenta(c.plan['cuenta']),
                     c.plan['nota'] ?? '',
                     trDato(c.evento?['nota']),
@@ -168,11 +176,13 @@ class _Agenda extends State<PantallaAgenda> {
                 ),
               ),
               for (final s in [
-                if (c.clase == 'Tarea') 'Completar' else 'Confirmar movimiento',
-                'En proceso',
-                'Posponer',
-                if (almacen.autorizado) 'Editar esta vez',
-                'Omitir',
+                if (_atiende(c)) ...[
+                  if (c.clase == 'Tarea') 'Completar' else 'Confirmar movimiento',
+                  'En proceso',
+                  'Posponer',
+                  if (almacen.puede(Permiso.registrar)) 'Editar esta vez',
+                  'Omitir',
+                ],
               ])
                 ListTile(
                   title: Text(trDato(s)),
@@ -315,7 +325,7 @@ class _Agenda extends State<PantallaAgenda> {
             subtitle: Text(
               tr('{0} desde {1}, {2}', [trDato(p['frecuencia']), p['inicio'], d.pausado(p['id']) ? tr('pausada') : tr('activa')]),
             ),
-            trailing: PopupMenuButton<String>(
+            trailing: !almacen.puede(Permiso.registrar) ? null : PopupMenuButton<String>(
               icon: const Icono(Iconos.opciones),
               onSelected: (v) {
                 if (v == 'Editar desde hoy') {
@@ -375,8 +385,7 @@ class _Agenda extends State<PantallaAgenda> {
       _ => mover(hoy, 366),
     };
     final lista = d.agenda(hasta).where((c) {
-      if (!almacen.autorizado && (c.clase != 'Tarea' || c.plan['responsable'] != almacen.usuario))
-        return false;
+      if (!almacen.puede(Permiso.ver) && !_atiende(c)) return false;
       return switch (vista) {
         'Calendario' => c.vence == elegida,
         'Hoy' => c.vence == hoy,
@@ -424,7 +433,7 @@ class _Agenda extends State<PantallaAgenda> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: almacen,
     builder: (context, _) {
-      final admin = almacen.autorizado;
+      final admin = almacen.puede(Permiso.registrar);
       return Scaffold(
         appBar: AppBar(
           title: Text(tr('Agenda')),
@@ -461,7 +470,7 @@ class _Agenda extends State<PantallaAgenda> {
                     'Mes',
                     'Vencidas',
                     'Calendario',
-                    if (admin) ...['Alertas', 'Series', 'Historial', 'Proyección'],
+                    if (almacen.puede(Permiso.ver)) ...['Alertas', 'Series', 'Historial', 'Proyección'],
                   ])
                     Padding(
                       padding: const EdgeInsets.only(right: 6),

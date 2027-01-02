@@ -12,6 +12,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import '../pdf.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'conciliacion.dart';
@@ -188,6 +189,7 @@ class _PantallaCierreState extends State<PantallaCierre> {
               cola: _listo(x) ? const Icono(Iconos.listo, tamano: 20) : null,
               alTocar: () => abrir(context, PantallaConciliacion(cuentaId: c.id)),
             ),
+          if (almacen.puede(Permiso.registrar))
           for (final (c, _) in bancos.where((b) => !_listo(b.$2)).take(1))
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -207,11 +209,13 @@ class _PantallaCierreState extends State<PantallaCierre> {
         ];
       case 3:
         return [
-          FilledButton(
-            onPressed: () => abrir(context, const FormEgreso(remesa: true)),
-            child: Text(tr('Registrar el pago')),
-          ),
-          const SizedBox(height: 8),
+          if (almacen.puede(Permiso.registrar)) ...[
+            FilledButton(
+              onPressed: () => abrir(context, const FormEgreso(remesa: true)),
+              child: Text(tr('Registrar el pago')),
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton(
             onPressed: () => abrir(context, const GestionLocal(Seccion.remesas)),
             child: Text(tr('Pagos y acuses del campo')),
@@ -219,16 +223,20 @@ class _PantallaCierreState extends State<PantallaCierre> {
         ];
       default:
         return [
-          SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
+          if (almacen.puede(Permiso.cerrar))
+            SelectorFirmas(_firmas, (f) => setState(() => _firmas = f)),
           OutlinedButton(
             onPressed: () => abrir(context, VistaInforme.mensual(mes)),
             child: Text(tr('Revisar el informe')),
           ),
           const SizedBox(height: 8),
-          FilledButton(
-            onPressed: _ocupado ? null : _cerrar,
-            child: Text(tr('Cerrar {0}', [mesEnFrase(mes)])),
-          ),
+          if (almacen.puede(Permiso.cerrar))
+            FilledButton(
+              onPressed: _ocupado ? null : _cerrar,
+              child: Text(tr('Cerrar {0}', [mesEnFrase(mes)])),
+            )
+          else
+            Text(tr('Solo el tesorero puede cerrar o reabrir el mes.')),
         ];
     }
   }
@@ -263,12 +271,12 @@ class _PantallaCierreState extends State<PantallaCierre> {
                     : tr('Al terminar, nadie podrá cambiar los registros de {0} sin reabrir el mes.', [nombre]),
               ),
             ),
-            if (cerrado)
+            if (cerrado && almacen.puede(Permiso.cerrar))
               OutlinedButton(
                 onPressed: _ocupado ? null : _reabrir,
                 child: Text(tr('Reabrir {0}', [nombre])),
-              )
-            else
+              ),
+            if (!cerrado)
               for (final (i, paso) in pasos.indexed)
                 _Paso(
                   numero: i + 1,

@@ -3,6 +3,7 @@ import 'adjuntos.dart';
 import 'contabilidad.dart';
 import 'idioma.dart';
 import 'modelos.dart';
+import 'permisos.dart';
 
 typedef Ficha = Map<String, dynamic>;
 
@@ -473,6 +474,8 @@ void validarGestion(Datos datos) {
     'Solicitud',
     'Decisión',
     'Movimiento',
+    'Acceso',
+    'Exportación',
   };
   final ids = <String>{};
   final perfiles = <String>{};
@@ -499,7 +502,8 @@ void validarGestion(Datos datos) {
       case 'Perfil':
         comprobar(
           perfiles.add(normal(r['nombre'])) &&
-              ['Tesorería', 'Conteo', 'Revisión'].contains(r['rol']) &&
+              permisosDeRol.containsKey(r['rol']) &&
+              r['pin'] is bool? &&
               base64Decode(r['prueba']).isNotEmpty,
         );
       case 'Lote':
@@ -575,5 +579,5 @@ void validarGestion(Datos datos) {
         }
     }
   }
-  comprobar(perfiles.isEmpty || datos.tipo('Perfil').any((r) => r['rol'] == 'Tesorería'));
+  comprobar(perfiles.isEmpty || datos.tipo('Perfil').any((r) => r['rol'] == rolTesorero));
 }

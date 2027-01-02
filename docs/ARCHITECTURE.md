@@ -115,7 +115,10 @@ cumplan la misma igualdad.
 - El libro v3 agrega códigos de aportante y registros de gestión. Los lectores admiten v1 y
   v2 sin expedientes. La envoltura cifrada externa conserva su versión independiente.
 - Los perfiles opcionales restringen las pantallas y operaciones de la app. La sesión se
-  mantiene en memoria y se cierra tras una hora en segundo plano. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
+  mantiene en memoria y se cierra tras el tiempo elegido en segundo plano (30 minutos de fábrica,
+  el mismo de la huella). `lib/permisos.dart` dice qué puede cada rol y compara el libro antes y después
+  de cada cambio, así que una pantalla no puede saltárselo. `lib/intentos.dart` limita los intentos de PIN
+  y guarda la cuenta en `intentos.json`, fuera del libro y de los respaldos. Al restaurar se vuelve a pedir acceso si la copia contiene perfiles.
   El libro guarda una prueba cifrada por perfil. El almacenamiento local sigue legible para
   quien tenga acceso directo a los archivos. La bitácora forma parte del libro restaurable.
 - Desde v5, los adjuntos e informes están en `adjuntos/`, con su SHA-256 como nombre. El libro guarda

@@ -8,6 +8,7 @@ import '../animaciones.dart';
 import '../formato.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import '../tema.dart';
 import 'adaptable.dart';
 import 'iconos.dart';
@@ -524,21 +525,45 @@ class PieAccion extends StatelessWidget {
 
 /// Formulario con su barra fija.
 class CuerpoFormulario extends StatelessWidget {
-  const CuerpoFormulario({super.key, required this.campos, this.pie, this.pagina = false});
+  const CuerpoFormulario({
+    super.key,
+    required this.campos,
+    this.pie,
+    this.pagina = false,
+    this.permiso,
+  });
+
+  /// Sin este permiso, los datos se ven pero no se cambian.
+  final Permiso? permiso;
 
   /// Usa todo el ancho de una página en dos columnas.
   final bool pagina;
   final List<Widget> campos;
   final Widget? pie;
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      Expanded(
-        child: ListView(padding: margen(context, abajo: 20, pagina: pagina), children: campos),
-      ),
-      if (pie != null) PieAccion(child: pie!),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final necesario = permiso;
+    final soloVer = necesario != null && !almacen.puede(necesario);
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: margen(context, abajo: 20, pagina: pagina),
+            children: soloVer
+                ? [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 14),
+                      child: Text(tr('Solo consulta: su perfil no puede cambiar estos datos.')),
+                    ),
+                    for (final c in campos) IgnorePointer(child: ExcludeFocus(child: c)),
+                  ]
+                : campos,
+          ),
+        ),
+        if (pie != null && !soloVer) PieAccion(child: pie!),
+      ],
+    );
+  }
 }
 
 /// Etiqueta con un monto debajo, para los pies de los formularios.

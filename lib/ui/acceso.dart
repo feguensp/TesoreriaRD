@@ -8,20 +8,15 @@ import '../datos_app.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'configuracion.dart';
 import 'conteo.dart';
-import 'gestion_local.dart';
 import 'iconos.dart';
 import 'libro.dart';
-
-String _papel(String rol) => switch (rol) {
-  'Conteo' => tr('Conteo del sábado'),
-  'Revisión' => tr('Solo consulta'),
-  _ => trDato(rol),
-};
+import 'perfiles.dart';
 
 class Acceso extends StatelessWidget {
   const Acceso({super.key});
@@ -35,15 +30,6 @@ class Acceso extends StatelessWidget {
 
 class _Entrada extends StatelessWidget {
   const _Entrada();
-
-  Future<void> _entrar(BuildContext context, String nombre) async {
-    final v = await pedir(context, nombre, {
-      'Clave': null,
-    }, claves: {'Clave'}, boton: tr('Entrar'));
-    if (v != null && context.mounted) {
-      await intentar(context, () => almacen.entrar(nombre, v['Clave']!));
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -119,14 +105,14 @@ class _Entrada extends StatelessWidget {
                       Renglon(
                         p['nombre'],
                         inicial: Iniciales(p['nombre']),
-                        nota: _papel(p['rol']),
-                        alTocar: () => _entrar(context, p['nombre']),
+                        nota: describirRol(p['rol']).nombre,
+                        alTocar: () => entrarEnPerfil(context, p),
                       ),
                   ]),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                     child: Text(
-                      tr('Cada persona entra con su clave. La app no usa internet.'),
+                      tr('Cada persona entra con su PIN. La app no usa internet.'),
                       style: t.bodySmall?.copyWith(color: suaveEnAzul),
                     ),
                   ),
@@ -145,6 +131,11 @@ List<Widget> _acciones(BuildContext context) => [
     tooltip: tr('Ajustes'),
     onPressed: () => abrir(context, const PantallaConfiguracion()),
     icon: const Icono(Iconos.ajustes),
+  ),
+  IconButton(
+    tooltip: tr('Cambiar mi PIN'),
+    onPressed: () => cambiarMiPin(context),
+    icon: const Icono(Iconos.llave),
   ),
   IconButton(
     tooltip: tr('Cerrar sesión'),

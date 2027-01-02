@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tesoreria_rd/almacen.dart';
 import 'package:tesoreria_rd/gestion.dart';
 import 'package:tesoreria_rd/modelos.dart';
+import 'package:tesoreria_rd/permisos.dart';
 import 'package:tesoreria_rd/ui/comunes.dart';
 import 'package:tesoreria_rd/ui/formularios.dart';
 
@@ -81,29 +82,30 @@ void main() {
     );
   });
 
-  test('La sesión se cierra tras una hora fuera de la app', () async {
+  test('La sesión se cierra tras el tiempo elegido fuera de la app', () async {
     final dir = await Directory.systemTemp.createTemp('sesion');
     addTearDown(() => dir.delete(recursive: true));
     final a = Almacen(directorio: dir);
     await a.cargar();
     final t = DateTime(2027, 1, 2, 9);
+    const hora = Duration(hours: 1);
 
     // Sin perfiles no hay clave que pedir.
     a.ocultar(t);
-    expect(a.reanudar(t.add(const Duration(hours: 1))), isFalse);
-    expect(a.autorizado, isTrue);
+    expect(a.reanudar(hora, t.add(const Duration(hours: 1))), isFalse);
+    expect(a.puede(Permiso.registrar), isTrue);
 
-    await a.crearPerfil('Ana', 'Tesorería', 'clave-de-prueba-1');
+    await a.crearPerfil('Ana', 'Tesorería', '2468');
     a.ocultar(t);
-    expect(a.reanudar(t.add(const Duration(minutes: 59))), isFalse);
-    expect(a.autorizado, isTrue);
+    expect(a.reanudar(hora, t.add(const Duration(minutes: 59))), isFalse);
+    expect(a.puede(Permiso.registrar), isTrue);
     a.ocultar(t);
-    expect(a.reanudar(t.add(const Duration(hours: 1))), isTrue);
-    expect(a.autorizado, isFalse);
+    expect(a.reanudar(hora, t.add(const Duration(hours: 1))), isTrue);
+    expect(a.puede(Permiso.registrar), isFalse);
 
-    await a.entrar('Ana', 'clave-de-prueba-1');
+    await a.entrar('Ana', '2468');
     a.ocultar(t);
-    expect(a.reanudar(t.subtract(const Duration(hours: 1))), isTrue, reason: 'reloj atrasado');
+    expect(a.reanudar(hora, t.subtract(const Duration(hours: 1))), isTrue, reason: 'reloj atrasado');
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   test('El nombre de un archivo entregado no puede salir de su carpeta', () {

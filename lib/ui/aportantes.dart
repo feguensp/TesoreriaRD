@@ -5,6 +5,7 @@ import '../aportantes.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../tema.dart';
 import 'adaptable.dart';
 import 'agregar_varios.dart';
@@ -361,7 +362,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                     ),
                 ],
               ),
-            if (porRevisar > 0)
+            if (porRevisar > 0 && almacen.puede(Permiso.registrar))
               Padding(
                 padding: margen(context, lado: 12, arriba: 4, abajo: 4),
                 child: Grupo([
@@ -405,7 +406,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                             ].join(', '),
                           ),
                           onTap: () => abrir(context, PantallaAportante(a.codigo)),
-                          trailing: PopupMenuButton<String>(
+                          trailing: !almacen.puede(Permiso.registrar) ? null : PopupMenuButton<String>(
                             icon: const Icono(Iconos.opciones),
                             tooltip: tr('Opciones'),
                             onSelected: (v) => v == 'editar'
@@ -432,7 +433,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
             ),
           ],
         ),
-        floatingActionButton: FloatingActionButton(
+        floatingActionButton: !almacen.puede(Permiso.registrar) ? null : FloatingActionButton(
           tooltip: tr('Agregar aportante'),
           onPressed: _elegirComo,
           child: const Icono(Iconos.agregar),

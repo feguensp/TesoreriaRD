@@ -8,6 +8,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import '../respaldo_seguro.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
@@ -116,7 +117,7 @@ Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {
   }
   if (context.mounted) {
     aviso(context, tr('Datos restaurados'));
-    if (!almacen.autorizado) Navigator.popUntil(context,(route)=>route.isFirst);
+    if (!almacen.puede(Permiso.ver)) Navigator.popUntil(context,(route)=>route.isFirst);
   }
 }
 

@@ -119,7 +119,7 @@ void main() {
   });
 
   test('Solo tesorería puede eliminar los datos', () async {
-    await a.crearPerfil('Ana', 'Tesorería', 'clave-de-prueba-1');
+    await a.crearPerfil('Ana', 'Tesorería', '2468');
     a.salir();
     await expectLater(a.eliminarTodo(), throwsStateError);
     expect(File('${dir.path}/tesoreria.json').existsSync(), isTrue);

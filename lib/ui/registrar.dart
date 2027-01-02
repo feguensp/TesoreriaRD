@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../almacen.dart';
 import '../animaciones.dart';
 import '../formato.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'conteo.dart';
@@ -25,6 +27,7 @@ class BarraPrincipal extends StatelessWidget {
   Widget _barra(BuildContext context) {
     final tema = Theme.of(context);
     final m = Marca.de(context);
+    final registra = almacen.puede(Permiso.registrar);
     Widget boton(int pagina, Dibujo icono, String texto) {
       final activa = navegacion.pagina == pagina;
       final color = activa ? tema.colorScheme.onSurface : m.suave;
@@ -103,8 +106,7 @@ class BarraPrincipal extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(child: agregar),
-                    const SizedBox(height: 12),
+                    if (registra) ...[Center(child: agregar), const SizedBox(height: 12)],
                     inicio,
                     libro,
                     informes,
@@ -127,7 +129,7 @@ class BarraPrincipal extends StatelessWidget {
           top: false,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Row(children: [inicio, libro, agregar, informes, iglesia]),
+            child: Row(children: [inicio, libro, if (registra) agregar, informes, iglesia]),
           ),
         ),
       ),

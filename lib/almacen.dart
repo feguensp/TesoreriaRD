@@ -12,10 +12,13 @@ import 'package:path_provider/path_provider.dart';
 import 'adjuntos.dart';
 import 'aportantes.dart';
 import 'contabilidad.dart';
+import 'formato.dart';
 import 'idioma.dart';
 import 'modelos.dart';
 import 'gestion.dart';
 import 'agenda.dart';
+import 'intentos.dart';
+import 'permisos.dart';
 import 'respaldo_seguro.dart';
 
 /// Una copia interna que se puede leer.
@@ -28,11 +31,15 @@ class CopiaRecuperable {
 
 class Almacen extends ChangeNotifier {
   /// [directorio] solo se indica en las pruebas.
-  Almacen({Directory? directorio}) : _directorio = directorio;
+  Almacen({Directory? directorio, DateTime Function()? reloj})
+    : _directorio = directorio,
+      _ahora = reloj ?? DateTime.now;
   final Directory? _directorio;
+  final DateTime Function() _ahora;
 
   late Datos datos;
   late Directory _dir;
+  late Intentos _intentos;
   bool listo = false;
 
   /// Todavía no hay ningún libro guardado: se muestra la guía de bienvenida.
@@ -67,6 +74,8 @@ class Almacen extends ChangeNotifier {
   Future<void> cargar() async {
     try {
       _dir = _directorio ?? await getApplicationDocumentsDirectory();
+      _intentos = Intentos(File('${_dir.path}/intentos.json'));
+      await _intentos.cargar();
       if (await _archivo.exists()) {
         datos = leerRespaldo(await _archivo.readAsBytes());
       } else if (await File('${_archivo.path}.bak').exists()) {
@@ -140,15 +149,19 @@ class Almacen extends ChangeNotifier {
     notifyListeners();
   }
 
-  String? _sesion;
-  bool get conPerfiles => datos.tipo('Perfil').isNotEmpty;
+  String? _sesion; // id del perfil: el nombre se puede cambiar
+  Iterable<Ficha> get perfiles => datos.tipo('Perfil');
+  bool get conPerfiles => perfiles.isNotEmpty;
+
+  /// El perfil que entró.
+  Ficha? get perfil =>
+      _sesion == null ? null : perfiles.where((p) => p['id'] == _sesion).firstOrNull;
   String get usuario =>
-      _sesion ?? (datos.tesorero.trim().isEmpty ? 'Tesorería local' : datos.tesorero);
-  String get rol => !conPerfiles
-      ? 'Tesorería'
-      : datos.tipo('Perfil').where((p) => p['nombre'] == _sesion).firstOrNull?['rol'] ??
-            'Bloqueado';
-  bool get autorizado => rol == 'Tesorería';
+      perfil?['nombre'] ?? (datos.tesorero.trim().isEmpty ? 'Tesorería local' : datos.tesorero);
+  String get rol => !conPerfiles ? rolTesorero : perfil?['rol'] ?? 'Bloqueado';
+
+  bool puede(Permiso p) => permisosDeRol[rol]?.contains(p) ?? false;
+  void exigirPermiso(Permiso p) => exigir(puede(p), tr('Su perfil no tiene permiso para esto'));
 
   void salir() {
     _sesion = null;
@@ -156,20 +169,18 @@ class Almacen extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Tiempo fuera de la app tras el cual se vuelve a pedir la clave del perfil.
-  static const esperaSesion = Duration(hours: 1);
   DateTime? _oculta;
 
   void ocultar([DateTime? ahora]) => _oculta = ahora ?? DateTime.now();
 
-  /// Cierra la sesión si la app estuvo oculta demasiado tiempo. Devuelve true si la cerró.
-  bool reanudar([DateTime? ahora]) {
+  /// Cierra la sesión si la app estuvo oculta [espera] o más. Devuelve true si la cerró.
+  bool reanudar(Duration espera, [DateTime? ahora]) {
     final desde = _oculta;
     _oculta = null;
     if (_sesion == null || desde == null) return false;
     final fuera = (ahora ?? DateTime.now()).difference(desde);
     // Negativo: se atrasó el reloj mientras la app estaba oculta.
-    if (!fuera.isNegative && fuera < esperaSesion) return false;
+    if (!fuera.isNegative && fuera < espera) return false;
     salir();
     return true;
   }
@@ -179,50 +190,202 @@ class Almacen extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> entrar(String nombre, String clave) async {
-    final p = datos.tipo('Perfil').firstWhere((r) => r['nombre'] == nombre);
+  /// Entra sin comprobar la clave, que es lenta a propósito.
+  @visibleForTesting
+  void abrirSesionDePrueba(String id) => _sesion = id;
+
+  bool _comprobando = false;
+
+  /// Lo que falta para volver a probar la clave de un perfil.
+  Duration esperaDe(Ficha perfil) => _intentos.falta(perfil['id'], _ahora());
+
+  Future<void> _verificar(Ficha p, String clave) async {
+    exigir(!_comprobando, tr('Espere un momento'));
+    _comprobando = true;
     try {
-      await abrirProtegido(base64Decode(p['prueba']), clave);
-    } catch (_) {
-      throw StateError(tr('Clave incorrecta'));
+      final falta = esperaDe(p);
+      exigir(falta == Duration.zero, tr('Demasiados intentos. Espere {0}.', [minutosYSegundos(falta)]));
+      await _intentos.anotar(p['id'], _ahora());
+      try {
+        await abrirProtegido(base64Decode(p['prueba']), clave);
+      } catch (_) {
+        throw StateError(p['pin'] == true ? tr('PIN incorrecto') : tr('Clave incorrecta'));
+      }
+      await _intentos.olvidar(p['id']);
+    } finally {
+      _comprobando = false;
     }
-    exigir(datos.tipo('Perfil').any((x) => x['id'] == p['id']), tr('Perfil no disponible'));
-    _sesion = nombre;
+  }
+
+  Future<void> entrar(String nombre, String clave) async {
+    final p = perfiles.firstWhere((r) => r['nombre'] == nombre);
+    await _verificar(p, clave);
+    exigir(perfiles.any((x) => x['id'] == p['id']), tr('Perfil no disponible'));
+    _sesion = p['id'];
+    _oculta = null;
     notifyListeners();
   }
 
-  Future<void> crearPerfil(String nombre, String perfil, String clave) async {
+  static final _formaPin = RegExp(r'^\d{4}$');
+
+  static void _exigirForma(String pin) =>
+      exigir(_formaPin.hasMatch(pin), tr('El PIN tiene 4 dígitos'));
+
+  /// Lo que se guarda en lugar del PIN. La clave del respaldo es otra, y más larga.
+  Future<Ficha> _guardarPin(String pin) async {
+    _exigirForma(pin);
+    return {'prueba': base64Encode(await proteger(utf8.encode('ACD'), pin)), 'pin': true};
+  }
+
+  /// Un cambio de acceso ya comprobado por quien llama.
+  Future<void> _cambiarAcceso(String autor, void Function(Datos) cambio) async {
+    final copia = Datos.fromJson(datos.toJson());
+    cambio(copia);
     exigir(
-      autorizado && (conPerfiles || perfil == 'Tesorería'),
-      tr('Primero cree la cuenta de tesorería'),
+      copia.tipo('Perfil').any((p) => p['rol'] == rolTesorero),
+      tr('Debe quedar al menos un tesorero'),
     );
-    exigir(
-      nombre.trim().isNotEmpty &&
-          clave.trim().length >= 12 &&
-          ['Tesorería', 'Conteo', 'Revisión'].contains(perfil),
-      tr('Revise nombre, rol y clave de 12 caracteres'),
-    );
-    final prueba = await proteger(utf8.encode('ACD'), clave);
-    final primero = !conPerfiles;
-    await operar((d, u) {
-      exigir(
-        !d.tipo('Perfil').any((r) => normal(r['nombre']) == normal(nombre)),
-        tr('Nombre ya registrado'),
-      );
-      d.registrar('Perfil', u, {
-        'nombre': nombre.trim(),
-        'rol': perfil,
-        'prueba': base64Encode(prueba),
+    await _confirmar(datos, copia, autor, '', comprobado: true);
+  }
+
+  static void _anotarAcceso(Datos d, String autor, String accion, Ficha perfil, [String? antes]) =>
+      d.registrar('Acceso', autor, {
+        'accion': accion,
+        'perfil': perfil['nombre'],
+        'rol': perfil['rol'],
+        if (antes != null && antes != perfil['nombre']) 'anterior': antes,
       });
+
+  Future<void> crearPerfil(String nombre, String rol, String pin) async {
+    exigirPermiso(Permiso.administrar);
+    final guardado = await _guardarPin(pin);
+    await _encolar(() async {
+      exigirPermiso(Permiso.administrar);
+      exigir(conPerfiles || rol == rolTesorero, tr('Cree primero el perfil del tesorero'));
+      final autor = usuario, primero = !conPerfiles;
+      late final Ficha nuevo;
+      await _cambiarAcceso(autor, (d) {
+        _validarPerfil(d, nombre, rol);
+        nuevo = d.registrar('Perfil', autor, {'nombre': nombre.trim(), 'rol': rol, ...guardado});
+        _anotarAcceso(d, autor, 'Perfil creado', nuevo);
+      });
+      if (primero) {
+        _sesion = nuevo['id'];
+        notifyListeners();
+      }
     });
-    if (primero) {
-      _sesion = nombre.trim();
-      notifyListeners();
+  }
+
+  static void _validarPerfil(Datos d, String nombre, String rol, {String? id}) {
+    exigir(nombre.trim().isNotEmpty, tr('Escriba el nombre'));
+    exigir(permisosDeRol.containsKey(rol), tr('Elija un rol'));
+    // «Tesorería» es el responsable común de la agenda.
+    exigir(
+      normal(nombre) != normal(rolTesorero) &&
+          !d.tipo('Perfil').any((r) => r['id'] != id && normal(r['nombre']) == normal(nombre)),
+      tr('Nombre ya registrado'),
+    );
+  }
+
+  /// Cambia el nombre, el rol o el PIN de un perfil. Las tareas siguen a la persona.
+  Future<void> editarPerfil(String id, {required String nombre, required String rol, String? pin}) async {
+    exigirPermiso(Permiso.administrar);
+    final guardado = pin == null ? null : await _guardarPin(pin);
+    await _encolar(() async {
+      exigirPermiso(Permiso.administrar);
+      final autor = usuario;
+      await _cambiarAcceso(autor, (d) {
+        final p = d.tipo('Perfil').firstWhere((r) => r['id'] == id);
+        _validarPerfil(d, nombre, rol, id: id);
+        final String antes = p['nombre'], rolAntes = p['rol'];
+        p
+          ..['nombre'] = nombre.trim()
+          ..['rol'] = rol;
+        _pasarTareas(d, antes, p['nombre']);
+        if (antes != p['nombre'] || rolAntes != rol) {
+          _anotarAcceso(d, autor, 'Perfil editado', p, antes);
+        }
+        if (guardado != null) {
+          p.addAll(guardado);
+          _anotarAcceso(d, autor, 'PIN nuevo', p);
+        }
+      });
+      if (guardado != null) await _intentos.olvidar(id);
+    });
+  }
+
+  static void _pasarTareas(Datos d, String de, String a) {
+    for (final t in d.programas) {
+      if (t['responsable'] == de) t['responsable'] = a;
     }
   }
 
+  /// La bitácora conserva el nombre. Sus tareas pasan a Tesorería.
+  Future<void> eliminarPerfil(String id) => _encolar(() async {
+    exigirPermiso(Permiso.administrar);
+    final autor = usuario;
+    await _cambiarAcceso(autor, (d) {
+      final p = d.tipo('Perfil').firstWhere((r) => r['id'] == id);
+      _pasarTareas(d, p['nombre'], rolTesorero);
+      _anotarAcceso(d, autor, 'Perfil eliminado', p);
+      d.registros.removeWhere((r) => r['id'] == id);
+    });
+    await _intentos.olvidar(id);
+    if (_sesion == id) salir();
+  });
+
+  /// Comprueba la clave de quien tiene la sesión abierta, con el mismo límite de intentos.
+  Future<void> comprobarMiClave(String clave) => _verificar(perfil!, clave);
+
+  /// Cualquier rol puede cambiar su propio PIN.
+  Future<void> cambiarMiPin(String actual, String nuevo) async {
+    final id = perfil!['id'];
+    _exigirForma(nuevo);
+    await _verificar(perfil!, actual);
+    final guardado = await _guardarPin(nuevo);
+    await _encolar(() async {
+      exigir(_sesion == id, tr('Perfil no disponible'));
+      await _ponerPin(id, guardado, 'PIN nuevo');
+    });
+  }
+
+  Future<void> _ponerPin(String id, Ficha guardado, String accion) async {
+    final autor = perfiles.firstWhere((p) => p['id'] == id)['nombre'] as String;
+    await _cambiarAcceso(autor, (d) {
+      final p = d.tipo('Perfil').firstWhere((r) => r['id'] == id)..addAll(guardado);
+      _anotarAcceso(d, autor, accion, p);
+    });
+    await _intentos.olvidar(id);
+  }
+
+  /// Solo el único tesorero recupera su acceso con el bloqueo del dispositivo.
+  bool puedeRestablecer(Ficha p) =>
+      p['rol'] == rolTesorero && perfiles.where((x) => x['rol'] == rolTesorero).length == 1;
+
+  /// [identidad] pide la huella o el PIN del dispositivo. Devuelve false si no se confirmó.
+  Future<bool> restablecerPin(String id, String pin, Future<bool> Function() identidad) async {
+    bool permitido() => perfiles.any((p) => p['id'] == id && puedeRestablecer(p));
+    exigir(permitido(), tr('Pida un PIN nuevo a otro tesorero'));
+    final guardado = await _guardarPin(pin);
+    if (!await identidad()) return false;
+    await _encolar(() async {
+      exigir(permitido(), tr('Pida un PIN nuevo a otro tesorero'));
+      await _ponerPin(id, guardado, 'PIN restablecido con el bloqueo del dispositivo');
+    });
+    return true;
+  }
+
+  /// Quien solo consulta también puede exportar, pero queda anotado.
+  Future<void> anotarExportacion(String archivo) => _encolar(() async {
+    exigirPermiso(Permiso.exportar);
+    if (puede(Permiso.registrar)) return;
+    final autor = usuario;
+    final copia = Datos.fromJson(datos.toJson())..registrar('Exportación', autor, {'archivo': archivo});
+    await _confirmar(datos, copia, autor, '');
+  });
+
   Future<void> registrarConteo(Conteo c, String culto) => _encolar(() async {
-    exigir(rol == 'Conteo' || autorizado, tr('Sin permiso de conteo'));
+    exigirPermiso(Permiso.contar);
     exigir(
       culto.trim().isNotEmpty &&
           c.fecha.year == datos.activo &&
@@ -235,7 +398,7 @@ class Almacen extends ChangeNotifier {
     final copia = Datos.fromJson(datos.toJson());
     copia.libro.conteos.add(c);
     copia.registrar('Conteo', usuario, {'conteoId': c.id, 'culto': culto});
-    await _confirmar(datos, copia, usuario, '');
+    await _confirmar(datos, copia, usuario, '', comprobado: true);
   });
 
   Future<void> atender(
@@ -250,8 +413,8 @@ class Almacen extends ChangeNotifier {
   }) => _encolar(() async {
     final plan = datos.programas.firstWhere((p) => p['id'] == cita.plan['id']);
     exigir(
-      autorizado ||
-          rol == 'Conteo' &&
+      puede(Permiso.registrar) ||
+          puede(Permiso.contar) &&
               plan['clase'] == 'Tarea' &&
               plan['responsable'] == usuario &&
               titulo == null &&
@@ -270,19 +433,34 @@ class Almacen extends ChangeNotifier {
       archivo: archivo,
       evidencia: evidencia,
     );
-    await _confirmar(datos, copia, usuario, '');
+    await _confirmar(datos, copia, usuario, '', comprobado: true);
   });
 
   Future<void> operar(void Function(Datos, String) accion, {String motivo = ''}) =>
       _encolar(() async {
-        exigir(autorizado, tr('Solo tesorería puede realizar esta operación'));
+        exigirPermiso(Permiso.ver);
         final copia = Datos.fromJson(datos.toJson());
         final autor = usuario;
         accion(copia, autor);
         await _confirmar(datos, copia, autor, motivo);
       });
 
-  Future<void> _confirmar(Datos antes, Datos propuesta, String autor, String motivo) async {
+  /// Compara los dos libros: así ninguna pantalla puede saltarse los permisos.
+  void _comprobarPermisos(Datos antes, Datos propuesta) {
+    final tengo = permisosDeRol[rol] ?? const {};
+    if (tengo.length == Permiso.values.length) return;
+    permisosNecesarios(antes, propuesta).forEach(exigirPermiso);
+  }
+
+  /// [comprobado] si quien llama ya revisó el permiso de una acción que otros roles no tienen.
+  Future<void> _confirmar(
+    Datos antes,
+    Datos propuesta,
+    String autor,
+    String motivo, {
+    bool comprobado = false,
+  }) async {
+    if (!comprobado) _comprobarPermisos(antes, propuesta);
     for (final cierre
         in propuesta.registros
             .skip(antes.registros.length)
@@ -310,7 +488,7 @@ class Almacen extends ChangeNotifier {
     final antes = Datos.fromJson(datos.toJson());
     final autor = usuario;
     try {
-      exigir(autorizado, tr('Solo tesorería puede realizar esta operación'));
+      exigirPermiso(Permiso.ver);
       accion();
       await _confirmar(antes, datos, autor, motivo);
       return true;
@@ -340,7 +518,7 @@ class Almacen extends ChangeNotifier {
     Aportante? alDirectorio,
   }) =>
       _encolar(() async {
-        exigir(autorizado, tr('Acceso restringido'));
+        exigirPermiso(Permiso.registrar);
         final copia = Datos.fromJson(datos.toJson());
         // Antes que los sobres: sus códigos también cuentan como ocupados.
         if (alDirectorio != null) copia.guardarAportante(usuario, alDirectorio, nuevo: true);
@@ -349,6 +527,7 @@ class Almacen extends ChangeNotifier {
         ingresos.addAll(nuevos);
         copia.libro.validarReferencias();
         Calculo(copia.libro).fijarReglas();
+        _comprobarPermisos(datos, copia);
         verificarCambios(datos, copia, usuario, 'Edición del sobre');
         await _adjuntos.separar(copia);
         await _escribir(jsonEncode(_envoltura(copia)));
@@ -381,7 +560,7 @@ class Almacen extends ChangeNotifier {
 
   /// Copia completa, con los adjuntos dentro.
   Future<({Uint8List bytes, int faltan})> prepararRespaldo() async {
-    exigir(autorizado, tr('Solo tesorería puede exportar el libro'));
+    exigirPermiso(Permiso.administrar);
     final r = await _adjuntos.incluir(datos);
     return (
       bytes: Uint8List.fromList(utf8.encode(jsonEncode(_envoltura(r.datos)))),
@@ -421,7 +600,7 @@ class Almacen extends ChangeNotifier {
   }
 
   Future<void> restaurar(Datos nuevos) => _encolar(() async {
-    if (listo) exigir(autorizado, tr('Acceso restringido'));
+    if (listo) exigirPermiso(Permiso.administrar);
     final validado = leerRespaldo(utf8.encode(jsonEncode(_envoltura(nuevos))));
     await _adjuntos.separar(validado);
     if (listo) {
@@ -444,11 +623,12 @@ class Almacen extends ChangeNotifier {
 
   /// Deja la tesorería como recién instalada. Solo borra archivos que creó la app.
   Future<void> eliminarTodo() => _encolar(() async {
-    exigir(autorizado, tr('Solo tesorería puede eliminar los datos'));
+    exigirPermiso(Permiso.administrar);
     for (final f in await copias()) {
       if (RegExp(r'^(auto_.*|antes_de_restaurar)\.json$').hasMatch(_nombre(f))) await f.delete();
     }
     await _adjuntos.eliminar();
+    await _intentos.eliminar();
     // El libro va al final: si algo falla antes, los registros siguen ahí.
     final libros = [
       await for (final f in _dir.list())

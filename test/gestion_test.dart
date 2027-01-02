@@ -98,13 +98,13 @@ void main() {
     expect(Calculo(nuevo).pendiente(1), 6000);
   });
   test('N05 sesión de conteo y revisor no pueden modificar el libro', () async {
-    const clave = 'Prueba de perfil';
+    const clave = '2468';
     await a.crearPerfil('Juana', 'Tesorería', clave);
     await a.crearPerfil('Ana', 'Conteo', clave);
     await a.crearPerfil('Luis', 'Revisión', clave);
     a.salir();
     expect(a.rol, 'Bloqueado');
-    await expectLater(a.entrar('Ana', 'incorrecta'), throwsStateError);
+    await expectLater(a.entrar('Ana', '0000'), throwsStateError);
     await a.entrar('Ana', clave);
     await expectLater(a.bytesRespaldo(), throwsStateError);
     await a.registrarConteo(conteo('c'), 'Culto');

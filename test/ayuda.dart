@@ -26,6 +26,7 @@ import 'package:tesoreria_rd/ui/inicio.dart';
 import 'package:tesoreria_rd/ui/libro.dart';
 import 'package:tesoreria_rd/ui/movimientos.dart';
 import 'package:tesoreria_rd/ui/navegacion.dart';
+import 'package:tesoreria_rd/ui/perfiles.dart';
 import 'package:tesoreria_rd/ui/persona.dart';
 import 'package:tesoreria_rd/ui/registrar.dart';
 import 'package:tesoreria_rd/ui/respaldo.dart';
@@ -134,6 +135,9 @@ Map<String, Widget> pantallasDePrueba() => <String, Widget>{
   'configuración': const PantallaConfiguracion(),
   'respaldo': const PantallaRespaldo(),
   'acceso': const Acceso(),
+  'perfiles': const PantallaPerfiles(),
+  'perfil nuevo': const FormPerfil(),
+  'PIN nuevo': PantallaPin(titulo: 'PIN', nuevo: true, alCompletar: (_) async {}),
   'cierre': const PantallaCierre(),
   'análisis': const PantallaAnalisis(),
   'aportantes': const PantallaAportantes(),

@@ -6,6 +6,7 @@ import '../aportantes.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'adaptable.dart';
@@ -102,7 +103,8 @@ class _PantallaAportanteState extends State<PantallaAportante> {
         appBar: AppBar(
           title: Text(tr('Aportante')),
           actions: [
-            TextButton(onPressed: () => editarAportante(context, a), child: Text(tr('Editar'))),
+            if (almacen.puede(Permiso.registrar))
+              TextButton(onPressed: () => editarAportante(context, a), child: Text(tr('Editar'))),
             const SizedBox(width: 8),
           ],
         ),

@@ -8,6 +8,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'adaptable.dart';
@@ -256,7 +257,9 @@ class SelectorFirmas extends StatelessWidget {
           icono: Iconos.advertencia,
           color: Theme.of(context).colorScheme.tertiary,
           nota: tr('Agréguelo en los datos de la iglesia'),
-          alTocar: () => abrir(context, const FormIglesia()),
+          alTocar: almacen.puede(Permiso.reglas)
+              ? () => abrir(context, const FormIglesia())
+              : null,
         ),
       opcion(
         tr('Mayordomía'),

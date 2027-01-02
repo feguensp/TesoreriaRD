@@ -12,6 +12,7 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../logo.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'ajustes.dart';
 import 'aportantes.dart';
@@ -20,6 +21,7 @@ import 'configuracion.dart';
 import 'gestion_local.dart';
 import 'iconos.dart';
 import 'navegacion.dart';
+import 'perfiles.dart';
 import 'respaldo.dart';
 import 'vista_informe.dart';
 
@@ -40,11 +42,11 @@ class PantallaIglesia extends StatelessWidget {
       tr('Cerrar sesión'),
       tr(
         'Todavía no hay perfiles: cualquiera que abra la app puede entrar. '
-        'Cree primero un perfil con clave para poder cerrar la sesión.',
+        'Cree primero un perfil con PIN para poder cerrar la sesión.',
       ),
       boton: tr('Crear perfil'),
     );
-    if (si && context.mounted) abrir(context, const GestionLocal(Seccion.perfiles));
+    if (si && context.mounted) abrir(context, const PantallaPerfiles());
   }
 
   @override
@@ -63,7 +65,10 @@ class PantallaIglesia extends StatelessWidget {
       (d.auditorExterno, tr('Auditor externo, analiza los informes')),
     ].where((r) => r.$1.trim().isNotEmpty);
     final faltan = d.tesorero.trim().isEmpty || d.anciano.trim().isEmpty;
-    void editar() => abrir(context, const FormIglesia());
+    final administra = almacen.puede(Permiso.administrar);
+    final editar = almacen.puede(Permiso.reglas)
+        ? () => abrir(context, const FormIglesia())
+        : null;
 
     Widget dato(String nombre, String valor) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +112,7 @@ class PantallaIglesia extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          OutlinedButton(
+                          if (editar != null) OutlinedButton(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.white,
                               side: const BorderSide(color: Color(0xFF54687F)),
@@ -145,22 +150,22 @@ class PantallaIglesia extends StatelessWidget {
               Grupo([
                 for (final (nombre, cargo) in responsables)
                   Renglon(nombre, inicial: Iniciales(nombre), nota: cargo, alTocar: editar),
-                if (faltan)
+                if (faltan && editar != null)
                   Renglon(
                     tr('Agregar tesorero y primer anciano'),
                     icono: Iconos.agregar,
                     nota: tr('Sus firmas van en todos los informes'),
                     alTocar: editar,
                   ),
-                Renglon(
-                  tr('Perfiles y claves de acceso'),
+                if (administra) Renglon(
+                  tr('Perfiles y PIN'),
                   icono: Iconos.perfiles,
                   nota: switch (perfiles) {
-                    0 => tr('Sin claves: cualquiera que abra la app puede entrar'),
+                    0 => tr('Sin perfiles: cualquiera que abra la app puede entrar'),
                     1 => tr('1 persona puede entrar'),
                     _ => tr('{0} personas pueden entrar', [perfiles]),
                   },
-                  alTocar: () => abrir(context, const GestionLocal(Seccion.perfiles)),
+                  alTocar: () => abrir(context, const PantallaPerfiles()),
                 ),
               ]),
               const SizedBox(height: 8),
@@ -191,7 +196,7 @@ class PantallaIglesia extends StatelessWidget {
               ]),
               Titulo(tr('Datos')),
               Grupo([
-                Renglon(
+                if (administra) Renglon(
                   tr('Crear un respaldo'),
                   icono: Iconos.respaldo,
                   nota: respaldo == null
@@ -199,7 +204,7 @@ class PantallaIglesia extends StatelessWidget {
                       : tr('El último fue el {0}', [_cuando(respaldo)]),
                   alTocar: () => crearRespaldo(context),
                 ),
-                Renglon(
+                if (administra) Renglon(
                   tr('Restaurar desde un respaldo'),
                   icono: Iconos.restaurar,
                   alTocar: () => abrir(context, const PantallaRespaldo()),
@@ -213,13 +218,20 @@ class PantallaIglesia extends StatelessWidget {
               ]),
               const SizedBox(height: 8),
               Grupo([
+                if (almacen.conPerfiles)
+                  Renglon(
+                    tr('Cambiar mi PIN'),
+                    icono: Iconos.llave,
+                    nota: '${almacen.usuario}, ${describirRol(almacen.rol).nombre}',
+                    alTocar: () => cambiarMiPin(context),
+                  ),
                 Renglon(
                   tr('Cerrar sesión'),
                   icono: Iconos.salir,
                   nota: tr('Los datos se quedan en este dispositivo'),
                   alTocar: () => _salir(context),
                 ),
-                Renglon(
+                if (administra) Renglon(
                   tr('Eliminar todos los datos'),
                   icono: Iconos.eliminar,
                   color: error,
@@ -361,6 +373,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
       Scaffold(
         appBar: AppBar(title: Text(tr('Datos de la iglesia'))),
         body: CuerpoFormulario(
+          permiso: Permiso.reglas,
           campos: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
@@ -498,6 +511,7 @@ class _PantallaEliminarState extends State<PantallaEliminar> {
       return Scaffold(
         appBar: AppBar(title: Text(tr('Eliminar todos los datos'))),
         body: CuerpoFormulario(
+          permiso: Permiso.administrar,
           campos: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),

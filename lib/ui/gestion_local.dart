@@ -7,6 +7,7 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
+import '../permisos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'acceso.dart';
@@ -138,7 +139,6 @@ Future<void> intentar(BuildContext context, Future<void> Function() tarea) async
 enum Seccion {
   cotejo('Cotejo con el campo', Iconos.cotejo),
   remesas('Pagos y acuses de la remesa', Iconos.remesa),
-  perfiles('Perfiles y claves', Iconos.perfiles),
   historial('Bitácora de cambios', Iconos.historial),
   presupuesto('Presupuesto y ejecución', Iconos.presupuesto),
   solicitudes('Solicitudes de gasto', Iconos.recibo),
@@ -172,7 +172,11 @@ class _GestionLocalState extends State<GestionLocal> {
     }
   }
 
-  Widget accion(String nombre, Future<void> Function() fn) => Padding(
+  Widget accion(
+    String nombre,
+    Future<void> Function() fn, [
+    Permiso permiso = Permiso.registrar,
+  ]) => !almacen.puede(permiso) ? const SizedBox.shrink() : Padding(
     padding: const EdgeInsets.symmetric(vertical: 5),
     child: OutlinedButton(onPressed: ocupado ? null : () => ejecutar(fn), child: Text(nombre)),
   );
@@ -180,7 +184,7 @@ class _GestionLocalState extends State<GestionLocal> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: almacen,
     builder: (context, _) {
-      if (!almacen.autorizado) return const Acceso();
+      if (!almacen.puede(Permiso.ver)) return const Acceso();
       return Scaffold(
         appBar: AppBar(title: Text(trDato(widget.seccion.titulo))),
         body: ListView(
@@ -190,7 +194,6 @@ class _GestionLocalState extends State<GestionLocal> {
             ...switch (widget.seccion) {
               Seccion.cotejo => cotejo(),
               Seccion.remesas => remesas(),
-              Seccion.perfiles => perfiles(),
               Seccion.historial => historial(),
               Seccion.presupuesto => presupuesto(),
               Seccion.solicitudes => solicitudes(),
@@ -201,38 +204,6 @@ class _GestionLocalState extends State<GestionLocal> {
       );
     },
   );
-
-  List<Widget> perfiles() => [
-    Text(
-      tr('Cree primero un perfil de tesorería. Al reiniciar se solicitará la clave. Guárdela fuera del dispositivo. Cierre sesión antes de entregar el equipo.'),
-    ),
-    accion(tr('Crear perfil'), () async {
-      final v = await pedir(
-        context,
-        tr('Nuevo perfil'),
-        {
-          'Nombre': null,
-          'Rol': {
-            'Tesorería': tr('Tesorería'),
-            if (almacen.conPerfiles) ...{'Conteo': tr('Conteo'), 'Revisión': tr('Revisión')},
-          },
-          'Clave': null,
-          'Repetir clave': null,
-        },
-        nota: tr('Mínimo 12 caracteres'),
-        claves: {'Clave', 'Repetir clave'},
-      );
-      if (v == null) return;
-      exigir(v['Clave'] == v['Repetir clave'], tr('Las claves no coinciden'));
-      await almacen.crearPerfil(v['Nombre']!, v['Rol']!, v['Clave']!);
-    }),
-    const SizedBox(height: 12),
-    if (almacen.conPerfiles)
-      Grupo([
-        for (final p in d.tipo('Perfil'))
-          Renglon(p['nombre'], inicial: Iniciales(p['nombre']), nota: trDato(p['rol'])),
-      ]),
-  ];
 
   List<Widget> historial() => [
     if (d.registros.isEmpty) Text(tr('Sin operaciones registradas')),
@@ -299,7 +270,7 @@ class _GestionLocalState extends State<GestionLocal> {
           utf8.encode('\uFEFF$texto'),
           'text/csv',
         );
-      }),
+      }, Permiso.exportar),
       for (final r in ultimos(semana))
         Renglon(
           '${r['codigo']} ${l.nombreConcepto(r['concepto'])}',
@@ -449,7 +420,7 @@ class _GestionLocalState extends State<GestionLocal> {
                   bytes,
                   'application/octet-stream',
                 );
-              }),
+              }, Permiso.exportar),
               if (decision == null)
                 for (final aprobar in [true, false])
                   accion(aprobar ? tr('Aprobar y pagar en efectivo') : tr('Rechazar'), () async {

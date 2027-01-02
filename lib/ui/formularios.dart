@@ -11,6 +11,7 @@ import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../permisos.dart';
 import '../modelos.dart';
 import '../pdf.dart';
 import 'adaptable.dart';
@@ -29,7 +30,7 @@ Widget _botonGuardar(String texto, VoidCallback alPulsar) => ConstrainedBox(
 );
 
 List<Widget> _accionBorrar(BuildContext context, bool visible, Future<void> Function(String) borrar, {String? titulo}) => [
-      if (visible)
+      if (visible && almacen.puede(Permiso.anular))
         IconButton(
           tooltip: titulo ?? tr('Anular registro'),
           icon: const Icono(Iconos.eliminar),
@@ -453,6 +454,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
         ],
       ),
       body: CuerpoFormulario(
+        permiso: Permiso.registrar,
         key: ValueKey(sobreId),
         campos: [
           if (o != null && l.ambiguo(o))
@@ -789,6 +791,12 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
       appBar: AppBar(
         title: Text(remesa ? tr('Pago de remesa') : tr('Gasto')),
         actions: [
+          if (soporte.isNotEmpty && !almacen.puede(Permiso.registrar))
+            IconButton(
+              tooltip: tr('Ver el comprobante'),
+              icon: const Icono(Iconos.adjunto),
+              onPressed: _verSoporte,
+            ),
           ..._accionBorrar(context, o != null,
             (m) => almacen.operar((d,u) => d.libro.egresos.removeWhere((x) => x.id == o?.id),motivo:m), titulo: tr('Anular gasto')),
           BotonFecha(fecha, (v) => setState(() => fecha = v)),
@@ -796,6 +804,7 @@ class _FormEgresoState extends State<FormEgreso> with GuardarUnaVez, AvisaAlSali
         ],
       ),
       body: CuerpoFormulario(
+        permiso: Permiso.registrar,
         campos: [
           Etiquetado(
             tr('¿Cuánto se pagó?'),
@@ -994,6 +1003,7 @@ class _FormTrasladoDeptoState extends State<FormTrasladoDepto> with GuardarUnaVe
         ],
       ),
       body: CuerpoFormulario(
+        permiso: Permiso.registrar,
         pie: Row(
           children: [
             Expanded(child: TotalPie(tr('Se mueve'), leerMonto(monto.text) ?? 0)),
@@ -1097,6 +1107,7 @@ class _FormTrasladoCuentaState extends State<FormTrasladoCuenta> with GuardarUna
         ],
       ),
       body: CuerpoFormulario(
+        permiso: Permiso.registrar,
         pie: Row(
           children: [
             Expanded(child: TotalPie(tr('Se mueve'), leerMonto(monto.text) ?? 0)),
