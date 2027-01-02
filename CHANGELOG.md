@@ -5,6 +5,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.1.0] - 2027-01-01
+
 ### Añadido
 
 - El campo se elige en una lista con los seis de la Unión Dominicana, o se escribe otro.

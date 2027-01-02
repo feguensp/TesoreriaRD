@@ -12,7 +12,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 | D2 | ¿Qué pasa si se olvida el PIN? | **Decidido:** el tesorero pone uno nuevo a los demás. Si lo olvida el único tesorero, se restablece con el bloqueo del dispositivo y queda en la bitácora |
 | D3 | ¿A dónde va el Fondo de Inversión? | **Decidido:** se queda en la iglesia local y va a gastos generales. Solo en libros nuevos |
 | D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | **Decidido:** a un fondo temporal de Construcción, que se abre solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
-| D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | Sí, solo en libros nuevos |
+| D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | **Decidido.** Sí, solo en libros nuevos |
 | D6 | ¿Qué pasa con Radio Amanecer en otros campos? | **Decidido:** se muestra siempre, con 3 % en la Asociación Central Dominicana y 0 % en los demás. Ahí se queda el 60 % en la iglesia |
 | D7 | ¿Quiénes figuran como colaboradores? | **Decidido.** Solo el desarrollador. Si hay nombres más adelante, se añade la fila |
 
