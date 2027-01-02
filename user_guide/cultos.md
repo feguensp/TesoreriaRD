@@ -17,7 +17,7 @@ Para volver a compartir un recibo, abra el sobre en **Libro → Movimientos**. S
 
 ## Cuente y cuadre cada culto
 
-1. Toque **+ → Conteo del sábado**. Indique la fecha y el culto. Haga un conteo separado para cada culto del día.
+1. Toque **+ → Conteo del sábado**, o **Registrar conteo** en **Libro → Cultos**. Indique la fecha y el culto. Haga un conteo separado para cada culto del día.
 2. En **Cantidad**, escriba cuántos billetes o monedas hay de cada valor. Por ejemplo, para tres billetes de RD$ 500 escriba **3**. Anote por separado los importes de cheques y transferencias.
 3. Revise **Contado** y toque **Guardar conteo**. Puede consultar el documento con **Informe en PDF**.
 4. Abra **Libro → Cultos** y toque **Cuadrar** en el conteo correspondiente. Complete **Contado por** y **Revisado por** con dos personas distintas.

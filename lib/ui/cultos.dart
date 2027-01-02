@@ -112,7 +112,7 @@ class VistaCultos extends StatelessWidget {
     final lista =
         l.conteos.where((c) => c.fecha.month == almacen.mes || pendiente(c)).toList()
           ..sort((a, b) => b.fecha.compareTo(a.fecha));
-    return ListView(
+    final cultos = ListView(
       padding: margen(context),
       children: [
         if (lista.isEmpty)
@@ -123,12 +123,21 @@ class VistaCultos extends StatelessWidget {
             ),
           ),
         for (final c in lista) _Culto(c),
-        const SizedBox(height: 4),
-        OutlinedButton.icon(
-          onPressed: () => abrir(context, const FormConteo()),
-          icon: const Icono(Iconos.conteo, tamano: 20),
-          label: Text(tr('Contar un culto')),
+      ],
+    );
+    // El botón queda fuera de la lista: se alcanza aunque haya muchos cultos.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: margen(context, arriba: 8, abajo: 8),
+          child: OutlinedButton.icon(
+            onPressed: () => abrir(context, const FormConteo()),
+            icon: const Icono(Iconos.conteo, tamano: 20),
+            label: Text(tr('Registrar conteo')),
+          ),
         ),
+        Expanded(child: cultos),
       ],
     );
   }

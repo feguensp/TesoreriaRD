@@ -131,7 +131,7 @@ Use siempre el mismo término. Si su campo usa otro, cámbielo en todo el diccio
 | Cuadrado | Balanced | Équilibré |
 | Junta | Board | Comité |
 | Acta | Minutes | Procès-verbal (PV) |
-| Anciano | Elder | Ancien |
+| Primer anciano | Head elder | Premier ancien |
 | Diácono | Deacon | Diacre |
 | Mayordomía | Stewardship | Gestion chrétienne |
 | Club de Conquistadores | Pathfinder Club | Club des Éclaireurs |

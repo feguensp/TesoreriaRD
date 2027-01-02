@@ -102,7 +102,7 @@ List<PasoCierre> pasosDelCierre(Datos d, int mes, {DateTime? hoy}) {
     ),
     PasoCierre(
       tr('Revisar el informe y cerrar'),
-      cerrado ? tr('El mes está cerrado.') : tr('Lo firman el tesorero y el anciano. Puede pedir otra firma.'),
+      cerrado ? tr('El mes está cerrado.') : tr('Lo firman el tesorero y el primer anciano. Puede pedir otra firma.'),
       cerrado,
       tr('revisar el informe y cerrar'),
     ),

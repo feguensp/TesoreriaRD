@@ -76,7 +76,7 @@ class Firmas {
 
   List<(String nombre, String cargo)> de(Datos d) => [
     (d.tesorero, tr('Tesorero(a)')),
-    (d.anciano, tr('Anciano')),
+    (d.anciano, tr('Primer anciano')),
     if (mayordomia) (d.mayordomia, tr('Dir. de Mayordomía')),
     if (diacono) (d.diacono, tr('Diácono')),
   ];

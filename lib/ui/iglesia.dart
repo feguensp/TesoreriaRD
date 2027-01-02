@@ -54,7 +54,7 @@ class PantallaIglesia extends StatelessWidget {
     final respaldo = d.ultimoRespaldo;
     final responsables = [
       (d.tesorero, tr('Tesorero(a), firma siempre')),
-      (d.anciano, tr('Anciano, firma siempre')),
+      (d.anciano, tr('Primer anciano, firma siempre')),
       (d.mayordomia, tr('Dir. de Mayordomía, firma si se pide')),
       (d.diacono, tr('Diácono, firma si se pide')),
       (d.auditorLocal, tr('Auditor local, entra a consultar')),
@@ -145,7 +145,7 @@ class PantallaIglesia extends StatelessWidget {
                   Renglon(nombre, inicial: Iniciales(nombre), nota: cargo, alTocar: editar),
                 if (faltan)
                   Renglon(
-                    tr('Agregar tesorero y anciano'),
+                    tr('Agregar tesorero y primer anciano'),
                     icono: Iconos.agregar,
                     nota: tr('Sus firmas van en todos los informes'),
                     alTocar: editar,
@@ -398,7 +398,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
             Campo(tr('Nombre de la iglesia local'), iglesia, alCambiar: ver),
             Pareja(
               Campo(tr('Distrito'), distrito, alCambiar: ver),
-              Campo(tr('Zona'), zona, teclado: TextInputType.number, nota: tr('De 1 a 99'), alCambiar: ver),
+              Campo(tr('Zona'), zona, teclado: TextInputType.number, alCambiar: ver),
               flexUno: 2,
             ),
             Campo(tr('Campo (asociación o misión)'), asociacion, alCambiar: ver),
@@ -406,21 +406,13 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
             Campo(tr('Teléfono'), telefono, teclado: TextInputType.phone, alCambiar: ver),
             Titulo(tr('Firman siempre')),
             Campo(tr('Tesorero o tesorera'), tesorero),
-            Campo(tr('Anciano'), anciano),
+            Campo(tr('Primer anciano'), anciano),
             Titulo(tr('Firman si se pide')),
             Campo(tr('Director o directora de Mayordomía'), mayordomia),
             Campo(tr('Diácono'), diacono),
             Titulo(tr('Auditoría')),
-            Campo(
-              tr('Auditor local'),
-              auditorLocal,
-              nota: tr('Para que entre a consultar, créele un perfil de Revisión'),
-            ),
-            Campo(
-              tr('Auditor externo'),
-              auditorExterno,
-              nota: tr('Analiza los informes. No entra a la app'),
-            ),
+            Campo(tr('Auditor local'), auditorLocal),
+            Campo(tr('Auditor externo'), auditorExterno),
           ],
           pie: SizedBox(
             width: double.infinity,

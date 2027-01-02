@@ -8,13 +8,16 @@ import 'package:tesoreria_rd/formato.dart';
 import 'package:tesoreria_rd/modelos.dart';
 import 'package:tesoreria_rd/tema.dart';
 import 'package:tesoreria_rd/ui/ajustes.dart';
+import 'package:tesoreria_rd/ui/comunes.dart';
 import 'package:tesoreria_rd/ui/conteo.dart';
+import 'package:tesoreria_rd/ui/cultos.dart';
 import 'package:tesoreria_rd/ui/editar_programa.dart';
 import 'package:tesoreria_rd/ui/formularios.dart';
 import 'package:tesoreria_rd/ui/gestion_local.dart';
 import 'package:tesoreria_rd/ui/movimientos.dart';
 import 'package:tesoreria_rd/ui/iglesia.dart';
 import 'package:tesoreria_rd/ui/inicio.dart';
+import 'package:tesoreria_rd/ui/respaldo.dart';
 
 import 'ayuda.dart';
 
@@ -108,6 +111,85 @@ void main() {
       expect(find.text('Cuadrado'), r.cuadrado ? findsOneWidget : findsNothing);
       expect(find.textContaining('Descuadrado'), r.cuadrado ? findsNothing : findsOneWidget);
       expect(t.takeException(), isNull);
+    }
+  });
+
+  testWidgets('La barra del balance lleva margen y esquinas redondeadas, con datos o sin ellos', (t) async {
+    for (final fondos in [0, 500, 1000]) {
+      final r = Resumen()
+        ..dinero = 1000
+        ..fondos = fondos
+        ..pendiente = 1000 - fondos;
+      await telefono(t, Scaffold(body: SingleChildScrollView(child: BarraCuadre(r))));
+      final barra = find.byType(BarraDosColores);
+      expect(t.getSize(barra), const Size(320, 32));
+      final corte = t.widget<ClipRRect>(find.descendant(of: barra, matching: find.byType(ClipRRect)));
+      expect(corte.borderRadius, BorderRadius.circular(8));
+    }
+    await telefono(t, Scaffold(body: SingleChildScrollView(child: BarraCuadre(Resumen()))));
+    expect(find.byType(BarraDosColores), findsNothing);
+  });
+
+  testWidgets('Registrar conteo sigue a la vista con muchos cultos', (t) async {
+    for (var i = 0; i < 30; i++) {
+      l.conteos.add(Conteo(id: 'c$i', fecha: DateTime(l.anio, 1, 2), cantidades: {100: 1}));
+    }
+    await telefono(t, const Scaffold(body: VistaCultos()));
+    final boton = find.text('Registrar conteo');
+    final antes = t.getCenter(boton);
+    await t.drag(find.byType(ListView), const Offset(0, -2000));
+    await t.pumpAndSettle();
+    expect(t.getCenter(boton), antes);
+    await t.tap(boton);
+    await t.pumpAndSettle();
+    expect(find.byType(FormConteo), findsOneWidget);
+  });
+
+  testWidgets('Las claves del respaldo no se enciman y se comparan', (t) async {
+    for (final letra in [1.0, 1.6]) {
+      await telefono(
+        t,
+        Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(onPressed: () => crearRespaldo(c), child: const Text('Abrir')),
+          ),
+        ),
+        letra: letra,
+      );
+      await t.tap(find.text('Abrir'));
+      await t.pumpAndSettle();
+      t.view.viewInsets = const FakeViewPadding(bottom: 300); // Teclado abierto
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      final una = campo('Clave'), otra = campo('Repita la clave');
+      final rotulo = find.descendant(
+        of: find.byWidgetPredicate((w) => w is Etiquetado && w.etiqueta == 'Repita la clave'),
+        matching: find.text('Repita la clave'),
+      );
+      expect(t.getRect(una).bottom, lessThan(t.getRect(rotulo).top));
+      expect(t.getRect(rotulo).bottom, lessThan(t.getRect(otra).top));
+
+      bool puede() =>
+          t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continuar')).onPressed != null;
+      await t.enterText(una, 'clave bien larga');
+      await t.enterText(otra, 'clave bien');
+      await t.pump();
+      expect(find.text('Las claves no coinciden'), findsNothing);
+      expect(puede(), isFalse);
+      await t.enterText(otra, 'clave mal');
+      await t.pumpAndSettle();
+      expect(find.text('Las claves no coinciden'), findsOneWidget);
+      await t.enterText(otra, 'clave bien larga');
+      await t.pumpAndSettle();
+      expect(puede(), isTrue);
+
+      expect(t.widget<TextField>(una).obscureText, isTrue);
+      await t.ensureVisible(find.byTooltip('Ver la clave'));
+      await t.tap(find.byTooltip('Ver la clave'));
+      await t.pumpAndSettle();
+      expect(t.widget<TextField>(otra).obscureText, isFalse);
+      await t.tap(find.text('Cancelar'));
+      await t.pumpAndSettle();
     }
   });
 
@@ -284,7 +366,7 @@ void main() {
     await telefono(t, const Scaffold(body: PantallaIglesia()), alto: 1900);
     for (final x in [
       'Responsables',
-      'Agregar tesorero y anciano',
+      'Agregar tesorero y primer anciano',
       'Perfiles y claves de acceso',
       'Directorio de aportantes',
       'Reglas del libro',

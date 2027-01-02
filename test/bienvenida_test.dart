@@ -134,7 +134,7 @@ void main() {
       await t.pumpAndSettle();
       await t.enterText(campo('Nombre de la iglesia local'), 'Central');
       await continuar(t);
-      await t.enterText(campo('Anciano'), 'Ana Ruiz');
+      await t.enterText(campo('Primer anciano'), 'Ana Ruiz');
       await continuar(t);
       await t.enterText(fila('% Radio Amanecer'), '5');
       await continuar(t);

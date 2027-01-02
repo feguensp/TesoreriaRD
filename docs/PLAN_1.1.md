@@ -23,7 +23,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 - Todo texto nuevo va en español, inglés y francés, y cabe en el ancho mínimo y con letra grande.
 - Cada entrega termina con `flutter analyze` y `flutter test` sin errores y su línea en `CHANGELOG.md`.
 
-## Entrega 1 · Correcciones y cambios rápidos
+## Entrega 1 · Correcciones y cambios rápidos (hecha)
 
 | ID | Cambio | Dónde | Se acepta cuando |
 | --- | --- | --- | --- |

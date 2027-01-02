@@ -229,6 +229,10 @@ class Iniciales extends StatelessWidget {
 class BarraDosColores extends StatelessWidget {
   const BarraDosColores(this.parte, {super.key, this.alto = altoNormal, this.radio = 0});
   static const altoNormal = 44.0;
+
+  /// Bajo el balance: más baja, con margen y esquinas redondeadas.
+  static const altoBalance = 32.0;
+  static const radioBalance = 8.0;
   final double parte;
   final double alto;
   final double radio;

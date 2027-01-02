@@ -229,8 +229,8 @@ class SelectorFirmas extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = almacen.datos;
     final faltan = [
-      if (d.tesorero.trim().isEmpty) 'tesorero',
-      if (d.anciano.trim().isEmpty) 'anciano',
+      if (d.tesorero.trim().isEmpty) tr('tesorero'),
+      if (d.anciano.trim().isEmpty) tr('primer anciano'),
     ];
     Widget opcion(String cargo, String nombre, bool valor, ValueChanged<bool> cambiar) =>
         SwitchListTile(
@@ -245,7 +245,7 @@ class SelectorFirmas extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.all(16),
         child: Text(
-          tr('Tesorero y anciano firman siempre. Agregue otra firma si se la piden.'),
+          tr('Tesorero y primer anciano firman siempre. Agregue otra firma si se la piden.'),
           style: Theme.of(context).textTheme.bodyMedium,
         ),
       ),

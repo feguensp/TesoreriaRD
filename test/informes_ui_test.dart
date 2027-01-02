@@ -136,7 +136,7 @@ void main() {
   testWidgets('Si falta el anciano se avisa antes de generar', (t) async {
     almacen.datos.anciano = '';
     await telefono(t, VistaInforme.mensual(3), alto: 1600);
-    expect(find.textContaining('Falta el nombre de quien firma como anciano'), findsOneWidget);
+    expect(find.textContaining('Falta el nombre de quien firma como primer anciano'), findsOneWidget);
   });
 
   testWidgets('El análisis dice la conclusión y cambia al tocar un mes', (t) async {

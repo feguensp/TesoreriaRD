@@ -75,7 +75,7 @@ Capturas con datos de ejemplo.
 
 ### 📊 Cierre e informes
 - Cierre del mes guiado en cinco pasos: cultos, bancos, cotejo con el campo, remesa e informe
-- Informes en PDF con membrete, logo de la iglesia local y firmas del tesorero y del anciano; Mayordomía y diácono son opcionales
+- Informes en PDF con membrete, logo de la iglesia local y firmas del tesorero y del primer anciano; Mayordomía y diácono son opcionales
 - Análisis del año con gráficos, estado de aportes por persona y libro completo en Excel
 
 ### 🗓️ Agenda

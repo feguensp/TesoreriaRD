@@ -5,6 +5,19 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- «Anciano» pasa a «Primer anciano» en las pantallas, las firmas y los informes.
+- La barra bajo el balance es más baja, con margen y esquinas redondeadas.
+- En Libro > Cultos, el botón queda fijo arriba y se llama «Registrar conteo».
+- Los campos de zona, auditor local y auditor externo ya no llevan nota debajo.
+- La clave del respaldo se puede ver mientras se escribe, y la app avisa si las dos no coinciden.
+
+### Corregido
+
+- Los campos de la clave ya no se enciman al proteger un respaldo.
+- El aviso de firma sin nombre ya dice el cargo en inglés y francés.
+
 ## [1.0.0] - 2027-01-01
 
 Primera versión para Android 7.0 o superior. Funciona sin internet, en teléfonos y tablets, en español, inglés y francés.

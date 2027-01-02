@@ -253,7 +253,7 @@ class BarraCuadre extends StatelessWidget {
       ),
     );
 
-    // La barra va de borde a borde; los textos siguen el margen de la página.
+    // La barra y los textos siguen el margen de la página.
     final lados = EdgeInsets.symmetric(horizontal: orilla(context, pagina: true));
     return ColoredBox(
       color: Marca.de(context).azul,
@@ -324,10 +324,22 @@ class BarraCuadre extends StatelessWidget {
               ],
             ),
           ),
-          if (hay)
-            BarraDosColores(fondos / (fondos + pendiente))
-          else
-            Container(height: BarraDosColores.altoNormal, color: const Color(0xFF1E3655)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20) + lados,
+            child: hay
+                ? BarraDosColores(
+                    fondos / (fondos + pendiente),
+                    alto: BarraDosColores.altoBalance,
+                    radio: BarraDosColores.radioBalance,
+                  )
+                : Container(
+                    height: BarraDosColores.altoBalance,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E3655),
+                      borderRadius: BorderRadius.circular(BarraDosColores.radioBalance),
+                    ),
+                  ),
+          ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 20) + lados,
             child: Row(

@@ -8,7 +8,7 @@ Si ya tiene un respaldo de la app, [restáurelo](respaldo.md). Un libro nuevo co
 
 1. Abra **Iglesia → Editar**. Escriba el nombre oficial, iglesia local, distrito, zona (1 a 99), campo y datos de contacto.
 2. Si desea incluir el logo, toque **Elegir imagen**. Use una imagen cuadrada de al menos 400 × 400 píxeles. La app recorta el centro si es rectangular.
-3. Anote los nombres del tesorero y del anciano. Complete Mayordomía y diácono si necesita esas firmas. Toque **Guardar cambios**.
+3. Anote los nombres del tesorero y del primer anciano. Complete Mayordomía y diácono si necesita esas firmas. Toque **Guardar cambios**.
 
 Escribir el nombre de un responsable no le da acceso al libro. Para eso, cree un perfil.
 

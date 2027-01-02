@@ -91,7 +91,7 @@ de Flutter. La pantalla de bloqueo no se anima, para no dejar ver los datos al t
 
 ## 6. Elemento distintivo: la barra de cuadre
 
-Una barra con corte diagonal dividida en proporción, al inicio de Inicio. Mide 44 de alto, y las esquinas del corte llevan un redondeo de 6, menor en las barras finas. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.
+Una barra con corte diagonal dividida en proporción, al inicio de Inicio. Mide 32 de alto, con el margen de la página y las esquinas exteriores redondeadas a 8. En la bienvenida y la entrada va de borde a borde y mide 44. En todas, las esquinas del corte llevan un redondeo de 6, menor en las barras finas. El mismo corte está en el icono y en los informes. Es la identidad contable hecha visible.
 
 ```
 Dinero en caja y bancos
@@ -122,7 +122,7 @@ Cuatro páginas y un botón central. Cada cosa vive en un solo lugar.
 - Los avisos salen encima del pie, para no tapar el botón de guardar.
 
 **Informes en PDF.** Membrete de cuatro líneas con el logo de la iglesia local, tablas con filetes y
-firmas al final. Tesorero y anciano siempre; Mayordomía y diácono, si se piden.
+firmas al final. Tesorero y primer anciano siempre; Mayordomía y diácono, si se piden.
 
 **Análisis.** Cada gráfico lleva de título su conclusión. Un solo eje, leyenda con cifras y una tabla
 equivalente en el resumen anual.

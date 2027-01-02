@@ -16,26 +16,68 @@ import 'iconos.dart';
 Future<String?> _clave(BuildContext context, {required bool crear}) {
   var clave = '';
   var repetida = '';
+  var visible = false;
   return showDialog<String>(
     context: context,
-    builder: (ctx) => StatefulBuilder(builder: (ctx, actualizar) => AlertDialog(
-      scrollable: true,
-      title: Text(crear ? tr('Proteger respaldo') : tr('Abrir respaldo')),
-      content: Column(mainAxisSize: MainAxisSize.min, children: [
-        if (crear) Text(tr('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.')),
-        TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), obscureText:true, enableSuggestions:false, autocorrect:false,
-          decoration: InputDecoration(labelText:tr('Clave')),
-          onChanged: (v) => actualizar(() => clave = v)),
-        if (crear) TextField(contextMenuBuilder: menuDeTexto, magnifierConfiguration: lupa(context), obscureText:true, enableSuggestions:false, autocorrect:false,
-          decoration: InputDecoration(labelText:tr('Repita la clave')),
-          onChanged: (v) => actualizar(() => repetida = v)),
-      ]),
-      actions: [
-        TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancelar'))),
-        FilledButton(onPressed: clave.isEmpty || (crear && (clave.trim().length < 12 || clave != repetida))
-          ? null : ()=>Navigator.pop(ctx,clave),child:Text(tr('Continuar'))),
-      ],
-    )));
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, actualizar) {
+        Widget campo(String etiqueta, ValueChanged<String> alCambiar, {String? error, Widget? ojo}) =>
+            Etiquetado(
+              etiqueta,
+              TextField(
+                contextMenuBuilder: menuDeTexto,
+                magnifierConfiguration: lupa(context),
+                obscureText: !visible,
+                enableSuggestions: false,
+                autocorrect: false,
+                style: Theme.of(ctx).textTheme.bodyLarge,
+                decoration: InputDecoration(errorText: error, errorMaxLines: 3, suffixIcon: ojo),
+                onChanged: (v) => actualizar(() => alCambiar(v)),
+              ),
+            );
+        final corta = clave.trim().length < 12;
+        return AlertDialog(
+          scrollable: true,
+          title: Text(crear ? tr('Proteger respaldo') : tr('Abrir respaldo')),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (crear) ...[
+                Text(tr('Use al menos 12 caracteres. Guarde la clave aparte. Sin ella no podrá recuperar el archivo.')),
+                const SizedBox(height: 16),
+              ],
+              campo(
+                tr('Clave'),
+                (v) => clave = v,
+                ojo: IconButton(
+                  tooltip: visible ? tr('Ocultar la clave') : tr('Ver la clave'),
+                  icon: Icono(visible ? Iconos.ocultar : Iconos.ver),
+                  onPressed: () => actualizar(() => visible = !visible),
+                ),
+              ),
+              if (crear)
+                campo(
+                  tr('Repita la clave'),
+                  (v) => repetida = v,
+                  // Mientras lo escrito va coincidiendo no se avisa.
+                  error: clave.startsWith(repetida) ? null : tr('Las claves no coinciden'),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancelar'))),
+            FilledButton(
+              onPressed: clave.isEmpty || (crear && (corta || clave != repetida))
+                  ? null
+                  : () => Navigator.pop(ctx, clave),
+              child: Text(tr('Continuar')),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 Future<void> _restaurarDesde(BuildContext context, List<int> bytes) async {

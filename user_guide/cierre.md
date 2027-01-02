@@ -52,6 +52,6 @@ Para corregir un mes cerrado, abra su cierre y toque **Reabrir**. Si hay cierres
 | **Resumen anual** y **Análisis y gráficos** | Revisar los resultados del año activo. |
 | **Libro completo en Excel** | Exportar el año activo a un archivo XLSX. |
 
-En la vista previa de los informes con firmas, revise los nombres de tesorero y anciano. Puede agregar Mayordomía o diácono. Si falta un nombre, complete **Iglesia → Editar**. Use **Guardar** para conservar el PDF o **Compartir PDF** para enviarlo.
+En la vista previa de los informes con firmas, revise los nombres de tesorero y primer anciano. Puede agregar Mayordomía o diácono. Si falta un nombre, complete **Iglesia → Editar**. Use **Guardar** para conservar el PDF o **Compartir PDF** para enviarlo.
 
 Para entregar un resumen individual, abra **Informes → Estado de aportes → Preparar estado**. Elija al aportante y los meses **Desde** y **Hasta**. Revise el total y el destinatario antes de continuar. Los sobres sin nombre o código quedan fuera. Si faltan aportes, compruebe que los sobres de la persona tengan el mismo código.

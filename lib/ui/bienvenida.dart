@@ -399,7 +399,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       Campo(tr('Nombre de la iglesia local'), iglesia),
       Pareja(
         Campo(tr('Distrito'), distrito),
-        Campo(tr('Zona'), zona, teclado: TextInputType.number, nota: tr('De 1 a 99')),
+        Campo(tr('Zona'), zona, teclado: TextInputType.number),
         flexUno: 2,
       ),
       Campo(tr('Campo (asociación o misión)'), asociacion),
@@ -412,8 +412,8 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
 
   (String, String, List<Widget>) _firmas() => (
     tr('Quiénes firman'),
-    tr('El tesorero y el anciano firman todos los informes. Puede dejarlos en blanco por ahora.'),
-    [Campo(tr('Tesorero o tesorera'), tesorero), Campo(tr('Anciano'), anciano)],
+    tr('El tesorero y el primer anciano firman todos los informes. Puede dejarlos en blanco por ahora.'),
+    [Campo(tr('Tesorero o tesorera'), tesorero), Campo(tr('Primer anciano'), anciano)],
   );
 
   Widget _fila(
