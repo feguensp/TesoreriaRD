@@ -30,4 +30,4 @@ Programar una operación no modifica el saldo del libro. Para enviar dinero al c
 
 **Alertas** se actualiza cuando resuelve la causa en el libro. Las tareas manuales se completan desde la agenda.
 
-Si no recibe avisos, abra **Agenda → Preferencias**, active las notificaciones y revise el permiso de Android, los tipos de actividad y el horario de silencio. Los avisos son aproximados y pueden agruparse. Abra la app periódicamente para renovar la programación. Puede consultar la agenda aunque no conceda el permiso.
+Si no recibe avisos, abra **Agenda → Preferencias**, active las notificaciones y revise el permiso de Android, los tipos de actividad y el horario de silencio. Con **Aviso si hay pendientes** puede elegir la **Hora del aviso**, que empieza a las 8:00. Si cae en el horario de silencio, la pantalla indica cuándo llegará. Toque **Guardar preferencias** para aplicar los cambios. Los avisos son aproximados y pueden agruparse. Abra la app periódicamente para renovar la programación. Puede consultar la agenda aunque no conceda el permiso.

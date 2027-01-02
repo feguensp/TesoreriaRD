@@ -123,7 +123,7 @@ G4 necesita `url_launcher` y que `tool/app.dart` copie el desarrollador y el rep
 2. Entrega 3, antes de la 4: S2 depende de los destinos definitivos.
 3. Entrega 5 aparte y con más pruebas: cambia quién puede ver y modificar los datos.
 4. Entrega 6, y después probar en un teléfono: restaurar un respaldo real de la 1.0.0 y cotejar saldos.
-5. Actualizar `user_guide/`, `SECURITY.md` y `POLICY_PRIVACY.md` (PIN, roles, tiempos y enlaces).
+5. **Hecho.** Actualizar `user_guide/`, `SECURITY.md` y `POLICY_PRIVACY.md` (PIN, roles, tiempos y enlaces).
 6. Ejecutar `dart tool/app.dart version 1.1.0`. Crea la sección del changelog; al subirla a main se publica.
 
 El número ya es 1.1.0 (compilación 2), pero sin esa sección GitHub no publica nada.

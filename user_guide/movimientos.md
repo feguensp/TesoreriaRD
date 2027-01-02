@@ -46,7 +46,7 @@ Evite volver a registrar ese pago como gasto. Si paga por banco, use **+ → Gas
 <img src="../images/pantallas/2-libro.png" width="250" alt="Movimientos del libro agrupados por día">
 
 1. Entre en **Libro → Movimientos**. Busque por nombre, recibo o concepto. Pruebe **Todo el año** o **Quitar filtro** si no aparece.
-2. Abra el registro y revise los datos. Si admite edición, corrija y guarde. Si debe anularlo, elija la opción de anulación y escriba el motivo. Compruebe si la acción incluye el sobre completo.
+2. Abra el registro y revise los datos. Si admite edición, corrija y guarde. Si debe anularlo, elija la opción de anulación y escriba el motivo. Solo el tesorero puede anular. Compruebe si la acción incluye el sobre completo.
 3. Consulte **Iglesia → Bitácora de cambios** para revisar el historial. Si modificó un ingreso ya cotejado, vuelva a compararlo con el campo.
 
 Un mes cerrado requiere [reapertura](cierre.md). Los movimientos vinculados a expedientes confirmados tienen una protección adicional y no se pueden anular directamente.

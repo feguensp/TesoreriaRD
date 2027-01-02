@@ -20,7 +20,7 @@ Al enviar los detalles:
 - No publique el fallo antes de que haya una corrección.
 - Indique la versión de la app, la versión de Android, los pasos para repetirlo y qué permite hacer.
 - Use datos inventados. No envíe respaldos, capturas ni informes con nombres o montos reales.
-- Nunca envíe la clave de un respaldo, de un perfil ni de la firma.
+- Nunca envíe la clave de un respaldo ni de la firma, ni el PIN de un perfil.
 
 Interesa sobre todo lo que permita leer un respaldo sin su clave, hacer algo que el perfil no permite,
 saltarse el bloqueo, cambiar registros sin dejar rastro en la bitácora o sacar datos del dispositivo.
@@ -32,29 +32,41 @@ saltarse el bloqueo, cambiar registros sin dejar rastro en la bitácora o sacar 
 | Sin conexión | El APK publicado no pide permiso de Internet. No hay servidor ni cuentas en línea. Los enlaces de «Acerca de» los abre el navegador | `tool/configurar_android.dart` |
 | Almacenamiento privado | Android impide que otras apps lean el libro, los adjuntos y las copias internas | `lib/almacen.dart` |
 | Respaldo cifrado | AES-256-GCM. La clave se deriva con PBKDF2-HMAC-SHA256, 600 000 iteraciones y sal aleatoria de 16 bytes | `lib/respaldo_seguro.dart` |
-| Huella o PIN | Opcional. Se pide al abrir y tras cinco minutos fuera de la app | `lib/bloqueo.dart` |
-| Perfiles | Opcionales, con clave de 12 caracteres o más. La sesión se cierra tras una hora fuera de la app | `lib/almacen.dart` |
-| Bitácora | Anota autor, valor anterior y valor nuevo de cada movimiento. Anular exige un motivo | `lib/gestion.dart` |
+| Huella o PIN del dispositivo | Opcional. Se pide al abrir y al volver después del tiempo elegido | `lib/bloqueo.dart` |
+| Perfiles con PIN | Opcionales. PIN de 4 dígitos. No se guarda: solo una prueba cifrada igual que el respaldo, con otra sal. Los perfiles de la 1.0.0 entran con su clave hasta cambiarla | `lib/almacen.dart` |
+| Límite de intentos | Tras cinco fallos en un perfil, 30 segundos de espera. Cada fallo siguiente la duplica, hasta 15 minutos. Cerrar la app no la reinicia | `lib/intentos.dart` |
+| Tiempo fuera de la app | De «siempre, al salir» a 4 horas; 30 minutos de fábrica. Vale para el bloqueo y para los perfiles. Si el sistema cierra la app, siempre se pide acceso | `lib/bloqueo.dart` |
+| Permisos por rol | Se comprueban al guardar, comparando el libro antes y después, y no solo en los botones | `lib/permisos.dart` |
+| Bitácora | Anota autor, valor anterior y valor nuevo de cada movimiento. Anular exige un motivo. También anota los cambios de perfiles y de PIN, y lo que exporta quien solo consulta | `lib/gestion.dart` |
 | Adjuntos comprobados | Cada archivo lleva su SHA-256 como nombre, y se comprueba al leerlo | `lib/adjuntos.dart` |
 | Vista de recientes | Oculta el contenido. En Android 12 y anteriores también impide las capturas de pantalla | `MainActivity` |
 | Archivos temporales | Los informes y copias de la caché se borran al abrir la app | `lib/ui/comunes.dart` |
 
 ### Perfiles
 
-| Perfil | Puede |
+| Rol | Puede |
 | --- | --- |
-| Tesorería | Todo, incluidos exportar, restaurar, crear perfiles y eliminar los datos |
+| Tesorero | Todo, incluidos anular, cerrar meses, restaurar, administrar perfiles y eliminar los datos |
+| Asistente de tesorería | Ver, registrar y exportar. No anula, no cierra meses, no cambia reglas ni hace respaldos |
+| Primer anciano, director de Mayordomía, pastor y auditor | Ver y exportar todo, incluidos los aportes por persona. No modifican nada |
 | Conteo | Registrar conteos y atender las tareas que tiene asignadas |
-| Revisión | Consultar totales, saldos por departamento, cierres y cambios. No modifica ni exporta |
+| Revisión | Consultar totales, saldos por departamento, cierres y cambios, sin aportes por persona. No modifica ni exporta |
 
-Sin perfiles, quien abra la app tiene acceso completo.
+Sin perfiles, quien abra la app tiene acceso completo. Con perfiles, siempre queda al menos un tesorero.
+
+Un tesorero puede poner un PIN nuevo a cualquier perfil. Si solo hay uno y olvida el suyo, lo restablece con la
+huella o el bloqueo del dispositivo. El cambio queda en la bitácora.
 
 ## Qué no protege
 
 - **El libro no está cifrado en el dispositivo.** Tampoco los adjuntos ni las copias internas. Los protegen
   el aislamiento y el cifrado de Android. Con acceso de administrador (*root*) se pueden leer.
 - **La huella, el PIN y los perfiles son controles de la app.** No cifran nada. Quien pueda leer los archivos
-  no los necesita, y puede probar claves de perfil sin límite.
+  no los necesita.
+- **Un PIN de 4 dígitos solo tiene 10 000 combinaciones.** El límite de intentos lo protege dentro de la app. Quien
+  tenga los archivos, o un respaldo y su clave, puede probarlas todas. No use el PIN del teléfono ni el del banco.
+- **El bloqueo del dispositivo también protege el perfil del tesorero.** Si hay un solo tesorero, quien pueda
+  desbloquear el dispositivo puede restablecer su PIN. Con dos tesoreros, esa opción no aparece.
 - **La bitácora no es a prueba de manipulación.** Forma parte del libro: quien pueda modificar el archivo
   puede modificarla, y restaurar un respaldo la sustituye.
 - **Los PDF, Excel y CSV salen sin cifrar.** Solo el respaldo lleva clave.
@@ -66,11 +78,13 @@ Sin perfiles, quien abra la app tiene acceso completo.
 ## Recomendaciones para la tesorería
 
 1. Ponga PIN o huella al dispositivo y active **Iglesia > Aplicación > Seguridad > Huella o PIN al abrir**.
-2. Si varias personas usan el dispositivo, cree un perfil para cada una y no comparta claves.
-3. Haga respaldos con frecuencia y guárdelos fuera del dispositivo. Guarde la clave en otro lugar.
-4. Active la verificación en dos pasos en la cuenta de Google del dispositivo.
-5. Instale el APK solo desde las publicaciones del repositorio oficial.
-6. Antes de entregar o vender el dispositivo, haga un respaldo y use **Iglesia > Eliminar todos los datos**.
+2. Si varias personas usan el dispositivo, cree un perfil para cada una, con el rol mínimo que necesite, y no
+   compartan el PIN. Elija **Dispositivo compartido** en **Volver a pedir acceso**.
+3. No comparta el PIN del teléfono con quien no deba entrar como tesorero.
+4. Haga respaldos con frecuencia y guárdelos fuera del dispositivo. Guarde la clave en otro lugar.
+5. Active la verificación en dos pasos en la cuenta de Google del dispositivo.
+6. Instale el APK solo desde las publicaciones del repositorio oficial.
+7. Antes de entregar o vender el dispositivo, haga un respaldo y use **Iglesia > Eliminar todos los datos**.
 
 ### Si se pierde el dispositivo
 

@@ -2,7 +2,7 @@
 
 [Guía de usuario](README.md) · [Guardar un respaldo](respaldo.md)
 
-Abra **Informes**, compruebe el mes y toque **Cerrar** junto al nombre del mes. La pantalla permite revisar cinco pasos antes de confirmar el cierre.
+Abra **Informes**, compruebe el mes y toque **Cerrar** junto al nombre del mes. La pantalla permite revisar cinco pasos antes de confirmar el cierre. Solo el tesorero puede cerrar o reabrir un mes.
 
 ## 1. Contar los cultos
 
@@ -54,4 +54,4 @@ Para corregir un mes cerrado, abra su cierre y toque **Reabrir**. Si hay cierres
 
 En la vista previa de los informes con firmas, revise los nombres de tesorero y primer anciano. Puede agregar Mayordomía o diácono. Si falta un nombre, complete **Iglesia → Editar**. Use **Guardar** para conservar el PDF o **Compartir PDF** para enviarlo.
 
-Para entregar un resumen individual, abra **Informes → Estado de aportes → Preparar estado**. Elija al aportante y los meses **Desde** y **Hasta**. Revise el total y el destinatario antes de continuar. Los sobres sin nombre o código quedan fuera. Si faltan aportes, compruebe que los sobres de la persona tengan el mismo código.
+Para entregar un resumen individual, abra **Informes → Estado de aportes → Preparar estado**. Busque a la persona por nombre o código y elija los meses **Desde** y **Hasta**. En **Verifique el destinatario**, compruebe el nombre, el código, el período y el total. Con **Ver detalle** puede revisar cada aporte. Si todo es correcto, toque **Es para** y el nombre. Los sobres sin nombre o código quedan fuera. Si faltan aportes, compruebe que los sobres de la persona tengan el mismo código.

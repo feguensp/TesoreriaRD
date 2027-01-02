@@ -85,7 +85,7 @@ Capturas con datos de ejemplo.
 ### 🔐 Privacidad y seguridad
 - Sin conexión: la app publicada no pide permiso de internet
 - Respaldos cifrados con una clave que solo usted conoce
-- Perfiles de Tesorería, Conteo y Revisión, y huella o PIN al abrir
+- Perfiles con PIN y un rol para cada persona, y huella o bloqueo del teléfono al abrir
 - Bitácora de cambios, y meses cerrados que solo se corrigen al reabrirlos con un motivo
 
 ### 🎨 Interfaz

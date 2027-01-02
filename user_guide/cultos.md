@@ -6,14 +6,26 @@
 
 1. Toque **+ → Sobre** y compruebe la fecha del culto.
 2. Escriba el nombre y elija al aportante de la lista para completar su código. Si es nuevo, deje activo **Agregar al directorio**. Si dos personas tienen el mismo nombre, use códigos distintos. Para la ofrenda suelta, registre un sobre aparte sin nombre.
-3. Llene solo los conceptos recibidos. **Diezmo** y **Ofrenda** ya vienen puestos. Use **Otro concepto o departamento** para agregar una línea o indicar el destino de una ofrenda designada.
+3. Llene solo los conceptos recibidos. **Diezmo** y **Ofrenda** ya vienen puestos. Use **Otro concepto o departamento** para agregar una línea. El departamento solo se pide si el concepto no tiene un destino fijo, como en la ofrenda designada.
 4. Toque **Cambiar** junto al resumen de la cuenta para revisar **Cuenta donde entra** y **Método**. El efectivo debe entrar en caja. Si recibió una transferencia directa, indique el banco correspondiente.
 5. Revise **Recibo o sobre No.**, el código y el total. Si aparece un recibo repetido, búsquelo en **Libro → Movimientos** antes de guardar. Si falta el departamento de una ofrenda designada, complete el destino.
-6. Toque **Guardar sobre**. Para entregar el PDF, elija **Compartir recibo** y compruebe el destinatario.
+6. Toque **Guardar sobre**. El formulario queda listo para el siguiente, con la misma fecha, cuenta y método. Para entregar el PDF, toque **Compartir recibo** en el aviso que aparece y compruebe el destinatario.
 
 <img src="../images/pantallas/3-nuevo-sobre.png" width="260" alt="Formulario para distribuir un sobre entre varios conceptos">
 
-Para volver a compartir un recibo, abra el sobre en **Libro → Movimientos**. Si aparece **Recibo antiguo**, compruebe el original porque el PDF puede incluir una sola línea. Para corregir nombres o dejar de sugerir a alguien, use **Iglesia → Directorio de aportantes**.
+Para volver a compartir un recibo, abra el sobre en **Libro → Movimientos**. Si aparece **Recibo antiguo**, compruebe el original porque el PDF puede incluir una sola línea. 
+
+Los sobres se muestran como **S-0001** y los aportantes como **A001**, para no confundirlos.
+
+## Lleve el directorio de aportantes
+
+Abra **Iglesia → Directorio de aportantes**.
+
+- **Ver los aportes de una persona.** Toque su nombre. Filtre sus sobres por año, meses o concepto. Desde ahí puede abrir un sobre, editar a la persona o preparar su estado.
+- **Agregar a varias.** Toque **+ → Agregar varios**. Pegue una lista con un nombre por línea o impórtela de un archivo `.txt`, `.csv` o `.xlsx`. En **Revisar la lista**, corrija los nombres y apellidos que haga falta. Los repetidos vienen sin marcar. Nada se guarda hasta que toque **Agregar**.
+- **Separar los apellidos.** **Revisar apellidos** propone el apellido de los nombres que ya tenía. Marque solo los que estén bien. El nombre completo no cambia.
+- **Ordenar y filtrar.** Ordene por nombre, apellido, código o fecha de registro.
+- **Corregir o dejar de sugerir.** Use las opciones junto a cada nombre. Los sobres ya registrados conservan el nombre con que se anotaron.
 
 ## Cuente y cuadre cada culto
 

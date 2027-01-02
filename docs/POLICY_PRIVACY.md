@@ -23,13 +23,16 @@ datos. El desarrollador de la app, Feguens Poitevien, solo proporciona el progra
 
 Los escribe o adjunta la tesorería:
 
-- Aportantes: nombre, código, diezmos y ofrendas, fecha, número de recibo, forma de pago y notas.
-- Responsables: nombres del tesorero y de otros responsables, y de las personas con perfil en la app.
+- Aportantes: nombre, apellido, código, fecha de registro, diezmos y ofrendas, fecha, número de recibo, forma de pago y notas.
+- Responsables: nombres del tesorero y de otros responsables, y de las personas con perfil en la app, con su
+  rol. El tesorero y el primer anciano se agregan también al directorio de aportantes.
 - Beneficiarios de gastos y solicitudes: nombre, concepto y monto.
 - Iglesia: nombre, distrito, campo, dirección, teléfono, logo, cuentas, saldos y presupuestos.
 - Archivos: comprobantes en PDF o imagen, y los movimientos del estado de cuenta que se importen.
-- Actividad: agenda e historial de cambios, con su autor y su fecha.
-- Preferencias: idioma, letra, tamaño y apariencia.
+- Actividad: agenda e historial de cambios, con su autor y su fecha. Incluye los cambios de perfiles y los archivos
+  que exporta quien solo puede consultar.
+- Acceso: una comprobación del PIN de cada perfil, no el PIN, y los intentos fallidos con su hora.
+- Preferencias: idioma, letra, tamaño, apariencia y tiempo para volver a pedir acceso.
 
 Los aportes a una iglesia pueden revelar las creencias de una persona. Por eso deben tratarse con especial
 reserva.
@@ -41,13 +44,28 @@ La app no recoge la ubicación, los contactos, el micrófono ni identificadores 
 Para llevar las cuentas de la iglesia, preparar recibos e informes, conciliar el banco y recordar las
 actividades de la agenda. La app no los usa para nada más.
 
+## Quién puede verlos en la app
+
+Si no se crean perfiles, cualquiera que abra la app ve todos los datos. Con perfiles, depende del rol que asigne el
+tesorero:
+
+- El tesorero, el asistente de tesorería, el primer anciano, el director de Mayordomía, el pastor y el auditor ven
+  todo, incluidos los aportes de cada persona, y pueden exportarlo. De ellos, solo los dos primeros registran datos.
+- Conteo registra el dinero de los cultos y ve sus tareas de la agenda.
+- Revisión ve totales y cambios del libro, sin aportes por persona.
+
+La iglesia decide a quién da cada rol.
+
 ## Dónde se guardan y cómo se protegen
 
 Están en el espacio privado de la app, que el sistema separa de las demás apps. La app no los cifra dentro del
 dispositivo. Por eso conviene que este tenga bloqueo de pantalla.
 
-La app ofrece bloqueo con huella, rostro o PIN y perfiles con clave. Los dos son opcionales. El sistema
-hace la comprobación: la app solo recibe el resultado y nunca guarda la huella ni el rostro.
+La app ofrece dos protecciones opcionales. Ninguna cifra los datos:
+
+- El bloqueo del dispositivo, con huella, rostro o PIN. El sistema hace la comprobación: la app solo recibe el
+  resultado y nunca guarda la huella ni el rostro. También sirve para que el único tesorero restablezca su PIN.
+- Los perfiles, con un PIN de 4 dígitos. Tras cinco fallos hay que esperar para volver a probar.
 
 Los respaldos que se exportan van cifrados con una clave que elige la tesorería. La app no la guarda y nadie
 puede recuperarla.
@@ -74,7 +92,7 @@ La app no vende datos ni los envía a terceros por su cuenta.
 - Notificaciones: para los avisos de la agenda, si se activan. No muestran nombres ni montos.
 - Inicio del sistema: para volver a programar esos avisos al encender el dispositivo.
 - Vibración: para los avisos con sonido.
-- Huella, Face ID o Touch ID: para el bloqueo opcional.
+- Huella, Face ID o Touch ID: para el bloqueo opcional y para restablecer el PIN del único tesorero.
 
 Para adjuntar un archivo se usa el selector del sistema. La app solo lee los archivos que se eligen.
 

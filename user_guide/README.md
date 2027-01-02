@@ -6,8 +6,10 @@ Tesorería RD guarda el libro de la iglesia en el dispositivo Android y funciona
 
 | Tarea | Guía |
 |---|---|
-| Preparar el libro, asignar accesos o cambiar de año | [Primeros pasos](configuracion.md) |
+| Preparar el libro o cambiar de año | [Primeros pasos](configuracion.md) |
+| Crear perfiles, poner un PIN o recuperarlo | [Comparta el equipo](configuracion.md#comparta-el-equipo) |
 | Registrar sobres, emitir recibos, contar un culto y depositar | [Ingresos y cultos](cultos.md) |
+| Agregar aportantes y consultar sus sobres | [Directorio de aportantes](cultos.md#lleve-el-directorio-de-aportantes) |
 | Pagar, trasladar dinero, consultar fondos o corregir registros | [Gastos y movimientos](movimientos.md) |
 | Programar tareas y pagos o consultar el saldo previsto | [Agenda](agenda.md) |
 | Comparar el libro con el banco, a mano o con un CSV | [Conciliación bancaria](bancos.md) |
@@ -21,7 +23,9 @@ En el teléfono, use la barra inferior. En pantallas anchas, búsquela al costad
 - **Inicio** muestra el dinero en caja y bancos, la parte de la iglesia y lo pendiente de enviar al campo (asociación o misión). Revise **Por hacer** y los próximos vencimientos.
 - **Libro** permite consultar **Movimientos**, **Fondos**, **Cuentas** y **Cultos**.
 - **Informes** reúne el cierre, los documentos del mes y las consultas del año.
-- **Iglesia** reúne los datos de la congregación, los permisos, las reglas y las copias del libro.
+- **Iglesia** reúne los datos de la congregación, los perfiles, el directorio de aportantes, las reglas, los ajustes de la app y las copias del libro.
+
+Si no ve un botón que menciona esta guía, puede que [su rol](configuracion.md#comparta-el-equipo) solo permita consultar.
 
 <img src="../images/pantallas/1-inicio.png" width="260" alt="Inicio con la distribución del dinero y las acciones pendientes">
 
