@@ -112,3 +112,16 @@ Cobertura local en [gestion_test.dart](../test/gestion_test.dart) y
 
 Pruebas locales en [agenda_test.dart](../test/agenda_test.dart). El cierre de fase requiere
 comprobar la entrega en Android y cotejar una operación manual con otra programada sin duplicarlas.
+
+## Fase 7 · Versión 1.1.0
+
+Detalle, decisiones y pruebas de aceptación en el [plan de la 1.1.0](PLAN_1.1.md).
+
+- [ ] Entrega 1. Correcciones y cambios rápidos.
+- [ ] Entrega 2. Bienvenida.
+- [ ] Entrega 3. Reglas del libro: destinos, cuentas y categorías.
+- [ ] Entrega 4. Sobres y aportantes.
+- [ ] Entrega 5. Perfiles, PIN y bloqueo.
+- [ ] Entrega 6. Configuración, perfil de la iglesia y Acerca de.
+
+**Criterio de salida** — Un respaldo de la 1.0.0 se restaura en la 1.1.0 con los mismos saldos y las pruebas de cada entrega pasan.

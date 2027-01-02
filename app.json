@@ -2,8 +2,8 @@
   "nombre": "Tesorería RD",
   "descripcion": "Tesorería RD (ingresos, egresos, departamentos, conciliación e informes).",
   "paquete": "com.tesoreriard.tesoreria_rd",
-  "version": "1.0.0",
-  "compilacion": 1,
+  "version": "1.1.0",
+  "compilacion": 2,
   "desarrollador": "Feguens Poitevien",
   "repositorio": "https://github.com/feguensp/TesoreriaRD",
   "licencia": "MIT"

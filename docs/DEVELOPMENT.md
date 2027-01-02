@@ -70,7 +70,7 @@ El flujo que genera un APK de prueba es `.github\workflows\build.yml`.
 
 3. En GitHub: *Settings > Secrets and variables > Actions > New repository secret*. Cree:
    `KEYSTORE_BASE64` (lo copiado), `KEYSTORE_PASSWORD` y `KEY_ALIAS` (`tesoreria`).
-4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-rd-v1.0.0`
+4. Pestaña *Actions > Compilar APK > Run workflow*. Al terminar, descargue `tesoreria-rd-v1.1.0`
    (termina en la versión de `app.json`).
 
 Use siempre la misma clave en su PC y en GitHub para poder instalar uno encima del otro.
