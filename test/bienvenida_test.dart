@@ -379,7 +379,7 @@ void main() {
       await t.tap(find.text('Banreservas'));
       await t.pumpAndSettle();
       expect(t.widget<TextField>(campo('Nombre')).controller!.text, 'Banreservas');
-      expect(find.text('Banco'), findsOneWidget);
+      expect(find.text('Cuenta corriente'), findsOneWidget);
       almacen.datos.libro.cuentas.add(Cuenta(id: 'x', nombre: 'BANRESERVAS', tipo: 'Banco'));
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(const MaterialApp(home: FormConfig(Tipo.cuentas)));

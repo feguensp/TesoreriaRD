@@ -119,7 +119,7 @@ Detalle, decisiones y pruebas de aceptación en el [plan de la 1.1.0](PLAN_1.1.m
 
 - [x] Entrega 1. Correcciones y cambios rápidos.
 - [x] Entrega 2. Bienvenida.
-- [ ] Entrega 3. Reglas del libro: destinos, cuentas y categorías.
+- [x] Entrega 3. Reglas del libro: destinos, cuentas y categorías.
 - [ ] Entrega 4. Sobres y aportantes.
 - [ ] Entrega 5. Perfiles, PIN y bloqueo.
 - [ ] Entrega 6. Configuración, perfil de la iglesia y Acerca de.

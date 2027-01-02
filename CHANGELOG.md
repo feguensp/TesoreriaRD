@@ -12,9 +12,14 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Otros destinos para la ofrenda, con nombre y porcentaje. Salen en la remesa, el PDF y el Excel.
 - Departamento de Dorcas, que recibe la ofrenda de acción social en los libros nuevos.
 - Fondo temporal de Construcción, que recibe lo de pro-templo mientras la iglesia construye.
+- Tipos de cuenta: efectivo, de ahorro, corriente y de inversión. Las tres últimas funcionan como banco.
+- Icono y color en cada categoría de gasto, a elegir entre 42 iconos y 12 colores, y color en cada concepto de ingreso. Se ven en las listas, los movimientos y los gráficos.
 
 ### Cambiado
 
+- Las cuentas «Banco» siguen igual, y la app pide elegir si son de ahorro, corriente o de inversión.
+- El icono, el color y la clase de cuenta de banco se pueden cambiar con meses cerrados, sin reabrirlos.
+- En los libros nuevos, «Ofrendas de predicadores / honorarios» se separa en «Ofrendas para invitados» y «Honorarios». Los libros existentes no cambian.
 - La bienvenida es más sencilla: el idioma está en un botón pequeño, importar un respaldo es un enlace y «Saltar» queda abajo.
 - Los libros nuevos ya no traen el departamento de Construcción. Sin ese fondo, pro-templo va a gastos generales. Los libros existentes no cambian.
 - Los respaldos nuevos no se pueden abrir con la versión 1.0.0. Los anteriores se siguen abriendo.

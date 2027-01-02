@@ -12,6 +12,7 @@ import 'comunes.dart';
 import 'formularios.dart';
 import 'gestion_local.dart';
 import 'iconos.dart';
+import 'marcas.dart';
 import 'libro.dart';
 
 /// Gasto del departamento frente a lo que tiene, con una barra.
@@ -197,13 +198,18 @@ class DetalleDepto extends StatelessWidget {
     );
   }
 
-  Widget _gasto(BuildContext context, Libro l, Calculo calc, Egreso e) => Renglon(
-    e.beneficiario.isEmpty ? l.nombreCategoria(e.categoriaId) : e.beneficiario,
-    nota: [
-      fechaBreve(e.fecha),
-      if (e.descripcion.isNotEmpty) e.descripcion else l.nombreCategoria(e.categoriaId),
-    ].join(' '),
-    monto: -calc.total(e),
-    alTocar: () => abrir(context, FormEgreso(original: e)),
-  );
+  Widget _gasto(BuildContext context, Libro l, Calculo calc, Egreso e) {
+    final categoria = l.categorias.where((c) => c.id == e.categoriaId).firstOrNull;
+    return Renglon(
+      e.beneficiario.isEmpty ? l.nombreCategoria(e.categoriaId) : e.beneficiario,
+      icono: dibujoDe(categoria),
+      color: trazoDe(context, categoria),
+      nota: [
+        fechaBreve(e.fecha),
+        if (e.descripcion.isNotEmpty) e.descripcion else l.nombreCategoria(e.categoriaId),
+      ].join(' '),
+      monto: -calc.total(e),
+      alTocar: () => abrir(context, FormEgreso(original: e)),
+    );
+  }
 }

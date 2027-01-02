@@ -10,6 +10,7 @@ import '../modelos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'iconos.dart';
+import 'marcas.dart';
 import 'vista_informe.dart';
 
 /// «150 mil», «1.2 M»: para ejes y etiquetas cortas.
@@ -209,7 +210,10 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
 
   List<Widget> _ingresos(Libro l, Calculo calc, int hasta) {
     final conceptos = _ordenados(calc.ingresosPorConcepto(1, 12), l.nombreConcepto);
-    final total = conceptos.fold(0, (a, c) => a + c.$2);
+    final total = conceptos.fold(0, (a, c) => a + c.$3);
+    final colores = {
+      for (final c in l.conceptos) c.id: tono(context, claveColorConcepto(c)),
+    };
     final azul = Theme.of(context).colorScheme.primary;
     final mes = almacen.mes;
     final dias = <DateTime, int>{};
@@ -225,11 +229,11 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       else
         _Tarjeta(
           tr('{0} es el {1}% de lo que entra', [
-            conceptos.first.$1,
-            (conceptos.first.$2 * 100 / total).round(),
+            conceptos.first.$2,
+            (conceptos.first.$3 * 100 / total).round(),
           ]),
           '${rd(total)} ${_rango(hasta)}',
-          [_Filas(_resumir(conceptos, tr('conceptos')), azul)],
+          [_Filas(_resumir(conceptos, tr('conceptos'), (id) => colores[id] ?? azul))],
         ),
       if (sabados.isNotEmpty)
         _Tarjeta(
@@ -266,7 +270,8 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
       for (final e in calc.egresosPorCategoria(1, 12).entries)
         if (e.key != idRemesa) e.key: e.value,
     }, l.nombreCategoria);
-    final total = deptos.fold(0, (a, c) => a + c.$2);
+    final total = deptos.fold(0, (a, c) => a + c.$3);
+    final colores = {for (final c in l.categorias) c.id: tono(context, claveColor(c))};
     if (total == 0) {
       return [
         Padding(padding: const EdgeInsets.all(4), child: Text(tr('Este año no tiene gastos.'))),
@@ -274,34 +279,39 @@ class _PantallaAnalisisState extends State<PantallaAnalisis> {
     }
     return [
       _Tarjeta(
-        tr('{0} usa el {1}% del gasto', [deptos.first.$1, (deptos.first.$2 * 100 / total).round()]),
+        tr('{0} usa el {1}% del gasto', [deptos.first.$2, (deptos.first.$3 * 100 / total).round()]),
         tr('Gasto por departamento, {0} {1}', [rd(total), _rango(hasta)]),
-        [_Filas(_resumir(deptos, tr('departamentos')), m.gasto)],
+        [_Filas(_resumir(deptos, tr('departamentos'), (_) => m.gasto))],
       ),
       if (categorias.isNotEmpty)
         _Tarjeta(
-          tr('El mayor gasto es {0}', [categorias.first.$1.toLowerCase()]),
+          tr('El mayor gasto es {0}', [categorias.first.$2.toLowerCase()]),
           tr('Gasto por categoría, sin la remesa'),
-          [_Filas(_resumir(categorias, tr('categorías')), m.gasto)],
+          [_Filas(_resumir(categorias, tr('categorías'), (id) => colores[id] ?? m.gasto))],
         ),
     ];
   }
 
-  List<(String, int)> _ordenados(Map<String, int> m, String Function(String) nombre) => [
+  /// Identificador, nombre y monto, del mayor al menor.
+  List<(String, String, int)> _ordenados(Map<String, int> m, String Function(String) nombre) => [
     for (final e in m.entries.toList()..sort((a, b) => b.value.compareTo(a.value)))
-      if (e.value > 0) (nombre(e.key), e.value),
+      if (e.value > 0) (e.key, nombre(e.key), e.value),
   ];
 
   /// Los siete mayores y el resto en una sola fila gris.
-  List<(String, int, bool)> _resumir(List<(String, int)> lista, String plural) {
+  List<(String, int, Color)> _resumir(
+    List<(String, String, int)> lista,
+    String plural,
+    Color Function(String id) color,
+  ) {
     final caben = lista.length <= 8 ? lista.length : 7;
     return [
-      for (final (n, v) in lista.take(caben)) (n, v, false),
+      for (final (id, n, v) in lista.take(caben)) (n, v, color(id)),
       if (caben < lista.length)
         (
           tr('Otros {0} {1}', [lista.length - caben, plural]),
-          lista.skip(caben).fold(0, (a, x) => a + x.$2),
-          true,
+          lista.skip(caben).fold(0, (a, x) => a + x.$3),
+          const Color(0xFF7C8A97),
         ),
     ];
   }
@@ -347,11 +357,7 @@ class _Clave extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 4),
     child: Row(
       children: [
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
-        ),
+        Muestra(color),
         const SizedBox(width: 8),
         Flexible(child: Text(nombre, style: Theme.of(context).textTheme.bodyMedium)),
         const SizedBox(width: 8),
@@ -361,17 +367,16 @@ class _Clave extends StatelessWidget {
   );
 }
 
-/// Barras horizontales con nombre y monto.
+/// Barras horizontales con nombre, monto y el color de cada uno.
 class _Filas extends StatelessWidget {
-  const _Filas(this.filas, this.color);
-  final List<(String, int, bool)> filas;
-  final Color color;
+  const _Filas(this.filas);
+  final List<(String, int, Color)> filas;
   @override
   Widget build(BuildContext context) {
     final mayor = filas.fold(1, (a, f) => f.$2 > a ? f.$2 : a);
     return Column(
       children: [
-        for (final (nombre, monto, resto) in filas)
+        for (final (nombre, monto, color) in filas)
           MergeSemantics(
             child: Padding(
               padding: const EdgeInsets.only(top: 6, bottom: 6),
@@ -391,7 +396,7 @@ class _Filas extends StatelessWidget {
                     child: Container(
                       height: 12,
                       decoration: BoxDecoration(
-                        color: resto ? const Color(0xFF7C8A97) : color,
+                        color: color,
                         borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
                       ),
                     ),

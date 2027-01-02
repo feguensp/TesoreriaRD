@@ -61,9 +61,9 @@ La sigla ayuda a elegir. En el membrete sale el nombre completo. Confirmar las s
 | --- | --- | --- | --- |
 | C1 | **Hecha.** Destinos adicionales de la ofrenda, con nombre y porcentaje, junto al campo, Misión Mundial y Radio Amanecer | `modelos.dart`, `contabilidad.dart`, `pdf.dart`, `excel.dart`, cierre | Con dos destinos, reparto, remesa, PDF y Excel cuadran de 1 a 100 centavos. Los ingresos antiguos no cambian |
 | C2 | **Hecha.** Al cambiar de campo en el perfil, la app propone el porcentaje de la radio. Solo afecta a ingresos nuevos | `ui/iglesia.dart` | Los meses anteriores conservan sus importes |
-| C3 | Tipos de cuenta: Efectivo, Cuenta de ahorro, Cuenta corriente y Cuenta de inversión. Las tres últimas funcionan como banco: depósitos, conciliación e impuesto | `modelos.dart`, `esBanco` | Una cuenta «Banco» de la 1.0.0 sigue conciliando y pide elegir su tipo, sin suponerlo |
-| C4 | Icono y color por categoría de gasto, de una paleta fija legible en claro y oscuro. Los gráficos usan esos colores. Los conceptos de ingreso también llevan color | `modelos.dart`, `ui/ajustes.dart`, `ui/analisis.dart` | Cada gráfico lleva nombre además de color |
-| C5 | Permitir cambiar icono, color y tipo de banco con meses cerrados. Hoy el cierre compara cuentas y categorías completas y lo impediría | `gestion.dart`, `hastaMes` | Cambiar un color no pide reabrir; cambiar un saldo sí |
+| C3 | **Hecha.** Tipos de cuenta: Efectivo, Cuenta de ahorro, Cuenta corriente y Cuenta de inversión. Las tres últimas funcionan como banco: depósitos, conciliación e impuesto | `modelos.dart`, `esBanco` | Una cuenta «Banco» de la 1.0.0 sigue conciliando y pide elegir su tipo, sin suponerlo |
+| C4 | **Hecha.** Icono y color por categoría de gasto, de una paleta fija legible en claro y oscuro. Los gráficos usan esos colores. Los conceptos de ingreso también llevan color | `modelos.dart`, `ui/ajustes.dart`, `ui/analisis.dart` | Cada gráfico lleva nombre además de color |
+| C5 | **Hecha.** Permitir cambiar icono, color y tipo de banco con meses cerrados. Antes el cierre comparaba cuentas y categorías completas y lo impedía | `gestion.dart`, `hastaMes` | Cambiar un color no pide reabrir; cambiar un saldo sí |
 
 ## Entrega 4 · Sobres y aportantes
 

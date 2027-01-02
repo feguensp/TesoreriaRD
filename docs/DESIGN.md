@@ -13,7 +13,7 @@ Describe el rediseño de enero de 2027, ya aplicado en la app y en los informes.
 ## 2. Principios
 
 1. **De quién es el dinero.** El color distingue lo que se remite al campo de lo que es de la
-   iglesia. No se usa color solo para decorar.
+   iglesia. La excepción son las categorías y los conceptos: su color solo ayuda a reconocerlos.
 2. **El cuadre está siempre a la vista.** `Dinero = Por remitir + Fondos locales`.
 3. **Las cifras mandan.** Montos alineados a la derecha, con dígitos de igual ancho.
 4. **Registrar rápido.** Un sobre se anota sin salir de una sola pantalla.
@@ -29,7 +29,8 @@ Describe el rediseño de enero de 2027, ya aplicado en la app y en los informes.
 | Error | Sobregiros, saldos negativos y eliminar |
 
 Jade y oro tienen un tono para rellenos y otro, más oscuro, para texto. Los valores exactos están en
-`Marca`. Un estado nunca se comunica solo con color: lleva palabra o icono.
+`Marca`. Las categorías y los conceptos usan los doce tonos de `lib/ui/marcas.dart`, comprobados para
+daltonismo en claro y oscuro, siempre con el nombre al lado. Un estado nunca se comunica solo con color: lleva palabra o icono.
 El modo oscuro tiene sus propios tonos. El modo Sistema sigue la apariencia de la plataforma.
 
 ## 4. Tipografía

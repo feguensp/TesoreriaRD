@@ -47,6 +47,7 @@ Set<String> datosDeFabrica() {
     nombreOficial,
     alertaRespaldo,
     ...metodosPago,
+    ...tiposCuenta,
     ...frecuencias.keys,
     ...reglas,
     ...plantillas.keys,
@@ -58,6 +59,7 @@ Set<String> datosDeFabrica() {
     // Siguen en los libros anteriores.
     'Tesorería / Mayordomía',
     'Banco (otro)',
+    'Ofrendas de predicadores / honorarios',
   };
 }
 

@@ -9,6 +9,7 @@ import 'adaptable.dart';
 import 'comunes.dart';
 import 'formularios.dart';
 import 'iconos.dart';
+import 'marcas.dart';
 
 enum _Clase { entro, salio, traslado }
 
@@ -23,6 +24,7 @@ class _Fila {
     this.buscar = '',
     this.deptos = const {},
     this.tipo = '',
+    this.categoria,
   });
   final _Clase clase;
   final DateTime fecha;
@@ -33,6 +35,7 @@ class _Fila {
   final String buscar; // otros datos por los que se puede encontrar
   final Set<String> deptos;
   final String tipo; // categoría del gasto
+  final Categoria? categoria;
 }
 
 class VistaMovimientos extends StatefulWidget {
@@ -132,6 +135,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
       if (_porDepto && depto.isNotEmpty && calc.deptoDeIngreso(i) != depto) continue;
       (sobres[i.sobreId.isEmpty ? i.id : i.sobreId] ??= []).add(i);
     }
+    final categorias = {for (final c in l.categorias) c.id: c};
     String unidos(Iterable<String> partes) =>
         partes.where((p) => p.trim().isNotEmpty).join(', ');
     return [
@@ -163,6 +167,7 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
                 '${l.nombreCategoria(e.categoriaId)} ${l.nombreCuenta(e.cuentaId)} ${e.comprobante} ${e.ncf}',
             deptos: {if (!calc.esRemesa(e)) calc.deptoDeEgreso(e)},
             tipo: e.categoriaId,
+            categoria: categorias[e.categoriaId],
           ),
       for (final t in l.trasladosDepto)
         if (visible(t.fecha))
@@ -245,9 +250,10 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
                     f.titulo,
                     icono: switch (f.clase) {
                       _Clase.entro => Iconos.ingreso,
-                      _Clase.salio => Iconos.egreso,
+                      _Clase.salio => dibujoDe(f.categoria),
                       _Clase.traslado => Iconos.movimientos,
                     },
+                    color: trazoDe(context, f.categoria),
                     nota: f.nota,
                     monto: f.monto,
                     alTocar: () => abrir(context, f.editar()),

@@ -466,7 +466,7 @@ Future<Uint8List> pdfInformeMensual(
       entra.length > sale.length ? entra.length : sale.length,
     ),
     ..._tabla(
-      [(tr('Cuenta'), 50, false), (tr('Tipo'), 20, false), ('RD\$', 30, true)],
+      [(tr('Cuenta'), 44, false), (tr('Tipo'), 28, false), ('RD\$', 28, true)],
       [for (final c in l.cuentas) [c.rotulo, trDato(c.tipo), cifra(calc.saldoCuenta(c.id, mes))]],
       titulo: tr('Saldo de cada cuenta'),
       total: [tr('Total'), '', cifra(r.dinero)],

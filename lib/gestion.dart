@@ -359,6 +359,16 @@ String hastaMes(Libro l, int mes) {
   // El orden de los conceptos es solo de presentación: se puede cambiar con meses cerrados.
   j['conceptos'] = [...j['conceptos'] as List]
     ..sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  // Tampoco cambian las cifras el icono, el color ni la clase de cuenta de banco. Pasar de efectivo
+  // a banco sí: cambia el impuesto y la conciliación.
+  for (final x in [...j['conceptos'] as List, ...j['categorias'] as List]) {
+    x
+      ..remove('icono')
+      ..remove('color');
+  }
+  for (final x in j['cuentas'] as List) {
+    if (tiposBanco.contains(x['tipo'])) x['tipo'] = 'Banco';
+  }
   final fin = DateTime(l.anio, mes + 1);
   for (final k in [...movimientos, 'transito']) {
     for (final x in j[k]) {

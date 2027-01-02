@@ -8,11 +8,13 @@ import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
 import 'adaptable.dart';
+import 'ajustes.dart';
 import 'comunes.dart';
 import 'conciliacion.dart';
 import 'cultos.dart';
 import 'departamentos.dart';
 import 'formularios.dart';
+import 'iconos.dart';
 import 'movimientos.dart';
 import 'navegacion.dart';
 
@@ -144,7 +146,16 @@ class VistaCuentas extends StatelessWidget {
         for (final (titulo, banco) in [(tr('Efectivo'), false), (tr('Bancos'), true)])
           if (l.cuentas.any((c) => c.esBanco == banco)) ...[
             Titulo(titulo),
-            Grupo([for (final c in l.cuentas.where((c) => c.esBanco == banco)) fila(c)]),
+            Grupo([
+              for (final c in l.cuentas.where((c) => c.esBanco == banco)) fila(c),
+              if (banco && l.cuentas.any((c) => c.sinTipo))
+                Renglon(
+                  tr('Falta elegir el tipo'),
+                  icono: Iconos.informacion,
+                  nota: enumerar([for (final c in l.cuentas) if (c.sinTipo) c.rotulo]),
+                  alTocar: () => abrir(context, const ListaConfig(Tipo.cuentas)),
+                ),
+            ]),
           ],
         const SizedBox(height: 12),
         Pareja(

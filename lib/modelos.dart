@@ -54,7 +54,12 @@ List<T> _lista<T>(Object? v, T Function(Map<String, dynamic>) f) => v is List
     : <T>[];
 
 /// Nombres de fábrica de libros anteriores, por identificador.
-const _nombresAnteriores = {idConstruccion: 'Construcción', 'tesoreria': 'Tesorería / Mayordomía', 'otro': 'Banco (otro)'};
+const _nombresAnteriores = {
+  idConstruccion: 'Construcción',
+  'tesoreria': 'Tesorería / Mayordomía',
+  'otro': 'Banco (otro)',
+  'cat13': 'Ofrendas de predicadores / honorarios',
+};
 
 /// Nombre de fábrica de cada cuenta, concepto, departamento y categoría.
 final Set<(String, String)> _deFabrica = () {
@@ -79,14 +84,19 @@ const cuentasSugeridas = [
   ('fiduciaria', 'Asociación Fiduciaria Dominicana de los Adventistas'),
 ];
 
+/// Tipos de cuenta que se pueden elegir. El efectivo es la caja; los demás funcionan como banco.
+const tiposBanco = ['Cuenta de ahorro', 'Cuenta corriente', 'Cuenta de inversión'];
+const tiposCuenta = ['Efectivo', ...tiposBanco];
+
 class Cuenta {
   Cuenta({required this.id, required this.nombre, required this.tipo, this.inicial = 0});
   String id;
   String nombre;
-  String tipo; // 'Efectivo' o 'Banco'
+  String tipo; // Uno de [tiposCuenta], o 'Banco' en los libros de la versión 1.0.0
   int inicial;
   String get rotulo => rotuloDe(id, nombre);
-  bool get esBanco => tipo == 'Banco';
+  bool get sinTipo => tipo == 'Banco';
+  bool get esBanco => sinTipo || tiposBanco.contains(tipo);
 
   Map<String, dynamic> toJson() =>
       {'id': id, 'nombre': nombre, 'tipo': tipo, 'inicial': inicial};
@@ -102,6 +112,7 @@ class Concepto {
     this.mundial = 0,
     this.radio = 0,
     this.deptoId = '',
+    this.color = '',
     Map<String, double>? otros,
   }) : otros = otros ?? {};
   String id;
@@ -113,6 +124,7 @@ class Concepto {
   /// Otros destinos fuera de la iglesia, por nombre. Se envían con la remesa.
   Map<String, double> otros;
   String deptoId; // departamento por defecto ('' = se distribuye)
+  String color; // '' = el que propone la app
   String get rotulo => rotuloDe(id, nombre);
   double get externo => otros.values.fold(campo + mundial + radio, (a, v) => a + v);
   double get local => 1 - externo;
@@ -122,10 +134,12 @@ class Concepto {
         'id': id, 'nombre': nombre, 'campo': campo,
         'mundial': mundial, 'radio': radio, 'depto': deptoId,
         if (otros.isNotEmpty) 'otros': {...otros},
+        if (color.isNotEmpty) 'color': color,
       };
   factory Concepto.fromJson(Map<String, dynamic> j) => Concepto(
       id: _s(j['id']), nombre: _s(j['nombre']), campo: _d(j['campo']),
       mundial: _d(j['mundial']), radio: _d(j['radio']), deptoId: _s(j['depto']),
+      color: _s(j['color']),
       otros: {
         if (j['otros'] case final Map m)
           for (final e in m.entries) '${e.key}': _d(e.value),
@@ -162,15 +176,21 @@ class Departamento {
 }
 
 class Categoria {
-  Categoria({required this.id, required this.nombre});
+  Categoria({required this.id, required this.nombre, this.icono = '', this.color = ''});
   String id;
   String nombre;
+  String icono; // '' = el que propone la app
+  String color;
 
   /// Nombre para mostrar: los de fábrica se traducen.
   String get rotulo => rotuloDe(id, nombre);
-  Map<String, dynamic> toJson() => {'id': id, 'nombre': nombre};
-  factory Categoria.fromJson(Map<String, dynamic> j) =>
-      Categoria(id: _s(j['id']), nombre: _s(j['nombre']));
+  Map<String, dynamic> toJson() => {
+        'id': id, 'nombre': nombre,
+        if (icono.isNotEmpty) 'icono': icono,
+        if (color.isNotEmpty) 'color': color,
+      };
+  factory Categoria.fromJson(Map<String, dynamic> j) => Categoria(
+      id: _s(j['id']), nombre: _s(j['nombre']), icono: _s(j['icono']), color: _s(j['color']));
 }
 
 class Ingreso {
@@ -786,8 +806,8 @@ class Datos {
       'Mantenimiento y reparaciones', 'Limpieza y suministros', 'Materiales y papelería',
       'Evangelismo y campañas', 'Ayuda social', 'Transporte y combustible',
       'Alimentación y refrigerios', 'Equipos y mobiliario', 'Construcción',
-      'Inscripciones y campamentos', 'Ofrendas de predicadores / honorarios', 'Alquileres',
-      'Cargos bancarios', 'Otros gastos', 'Seguro de iglesia',
+      'Inscripciones y campamentos', 'Ofrendas para invitados', 'Alquileres',
+      'Cargos bancarios', 'Otros gastos', 'Seguro de iglesia', 'Honorarios',
     ];
 
     final libro = Libro(
@@ -795,7 +815,7 @@ class Datos {
       cuentas: [
         Cuenta(id: 'caja', nombre: 'Caja General', tipo: 'Efectivo'),
         Cuenta(id: 'chica', nombre: 'Caja Chica', tipo: 'Efectivo'),
-        Cuenta(id: 'popular', nombre: 'Banco Popular', tipo: 'Banco'),
+        Cuenta(id: 'popular', nombre: 'Banco Popular', tipo: 'Cuenta corriente'),
       ],
       conceptos: [
         c(idDiezmo, 'Diezmo', 1),

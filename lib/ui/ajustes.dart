@@ -11,6 +11,7 @@ import 'adaptable.dart';
 import 'comunes.dart';
 import 'gestion_local.dart' show intentar, pedir;
 import 'iconos.dart';
+import 'marcas.dart';
 
 /// Cómo se reparte y clasifica el dinero.
 class PantallaReglas extends StatelessWidget {
@@ -144,7 +145,7 @@ class ListaConfig extends StatelessWidget {
         final l = almacen.libro;
         final List<List<String>> filas = switch (tipo) {
           Tipo.cuentas => [
-              for (final c in l.cuentas) [c.id, c.rotulo, tr('{0}, inicial {1}', [trDato(c.tipo), cifra(c.inicial)])]
+              for (final c in l.cuentas) [c.id, c.rotulo, tr('{0}, inicial {1}', [c.sinTipo ? tr('Falta elegir el tipo') : trDato(c.tipo), cifra(c.inicial)])]
             ],
           Tipo.departamentos => [
               for (final s in Calculo(l).departamentos(12))
@@ -188,12 +189,24 @@ class ListaConfig extends StatelessWidget {
   }
 }
 
-Renglon _renglon(BuildContext context, Tipo tipo, List<String> f, {Widget? cola}) => Renglon(
-  f[1],
-  nota: f[2],
-  cola: cola,
-  alTocar: () => abrir(context, FormConfig(tipo, id: f[0])),
-);
+Renglon _renglon(BuildContext context, Tipo tipo, List<String> f, {Widget? cola}) {
+  final l = almacen.libro;
+  final categoria = tipo == Tipo.categorias ? l.categorias.firstWhere((c) => c.id == f[0]) : null;
+  return Renglon(
+    f[1],
+    icono: categoria == null ? null : dibujoDe(categoria),
+    color: trazoDe(context, categoria),
+    inicial: tipo == Tipo.conceptos
+        ? Muestra(
+            tono(context, claveColorConcepto(l.conceptos.firstWhere((c) => c.id == f[0]))),
+            lado: 16,
+          )
+        : null,
+    nota: f[2].isEmpty ? null : f[2],
+    cola: cola,
+    alTocar: () => abrir(context, FormConfig(tipo, id: f[0])),
+  );
+}
 
 /// Los conceptos fijos del sobre y, debajo, los demás en el orden que elija la tesorería.
 class _ListaConceptos extends StatefulWidget {
@@ -298,7 +311,7 @@ class FormConfig extends StatefulWidget {
 class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSalir {
   @override
   List<Object?> get valores => [
-        tipoCuenta, metodo, deptoId,
+        tipoCuenta, metodo, deptoId, icono, color,
         for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio, ...otros.values])
           c.text,
         ...otros.keys,
@@ -318,6 +331,15 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   String tipoCuenta = 'Efectivo';
   String metodo = 'Porcentaje';
   String deptoId = '';
+  // Solo se guardan si la persona elige otros que los propuestos.
+  late String icono = iconoSugerido(widget.id ?? '');
+  late String color = _colorPropuesto;
+  String get _colorPropuesto => switch (widget.tipo) {
+    Tipo.categorias => colorDeCategoria(widget.id ?? _idNuevo),
+    Tipo.conceptos => colorDeConcepto(widget.id ?? _idNuevo),
+    _ => '',
+  };
+  final _idNuevo = nuevoId();
 
   @override
   void initState() {
@@ -349,10 +371,15 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
         radio.text = p(c.radio);
         c.otros.forEach((n, v) => otros[n] = TextEditingController(text: p(v)));
         deptoId = c.deptoId;
+        color = claveColorConcepto(c);
       }
     }
     for (final c in l.categorias) {
-      if (widget.tipo == Tipo.categorias && c.id == widget.id) _nombreGuardado = c.nombre;
+      if (widget.tipo == Tipo.categorias && c.id == widget.id) {
+        _nombreGuardado = c.nombre;
+        icono = claveIcono(c);
+        color = claveColor(c);
+      }
     }
     nombre.text = rotuloDe(widget.id ?? '', _nombreGuardado);
   }
@@ -374,7 +401,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   /// Lanza StateError con el motivo si los datos no son válidos.
   void _aplicar() {
     final l = almacen.libro;
-    final id = widget.id ?? _idSugerido ?? nuevoId();
+    final id = widget.id ?? _idSugerido ?? _idNuevo;
     final escrito = nombre.text.trim();
     // Un nombre de fábrica se muestra traducido; si no se cambió, se guarda el original.
     final n = escrito == rotuloDe(widget.id ?? _idSugerido ?? '', _nombreGuardado) ? _nombreGuardado : escrito;
@@ -410,12 +437,18 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
         final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
         final x = Concepto(
             id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId,
+            color: color == _colorPropuesto ? '' : color,
             otros: {for (final e in otros.entries) e.key: _fraccion(e.value)});
         exigir(x.partesValidas && x.externo <= 1.000000001,
             tr('La suma de los porcentajes no puede pasar de 100%'));
         _poner(l.conceptos, x, (k) => k.id == id);
       case Tipo.categorias:
-        _poner(l.categorias, Categoria(id: id, nombre: n), (k) => k.id == id);
+        final x = Categoria(
+            id: id,
+            nombre: n,
+            icono: icono == iconoSugerido(id) ? '' : icono,
+            color: color == _colorPropuesto ? '' : color);
+        _poner(l.categorias, x, (k) => k.id == id);
     }
   }
 
@@ -521,7 +554,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
                         OutlinedButton(
                           onPressed: () => setState(() {
                             nombre.text = n;
-                            tipoCuenta = 'Banco';
+                            tipoCuenta = 'Cuenta corriente';
                           }),
                           child: Text(n),
                         ),
@@ -531,8 +564,19 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
             Selector(
                 etiqueta: tr('Tipo'),
                 valor: tipoCuenta,
-                opciones: {'Efectivo': tr('Efectivo'), 'Banco': tr('Banco')},
+                opciones: {
+                  if (tipoCuenta == 'Banco') 'Banco': tr('Falta elegir el tipo'),
+                  for (final x in tiposCuenta) x: trDato(x),
+                },
                 alCambiar: (v) => setState(() => tipoCuenta = v)),
+            if (tipoCuenta == 'Banco')
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(
+                  tr('Sigue funcionando como banco. Elija si es de ahorro, corriente o de inversión.'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             Campo(tr('Saldo inicial al 1 de enero'), inicial, numero: true, negativo: true),
           ],
           if (t == Tipo.departamentos) ...[
@@ -602,6 +646,10 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
                 opciones: {'': tr('Distribuir por porcentaje'), ...opcionesDeptos(almacen.libro)},
                 alCambiar: (v) => setState(() => deptoId = v)),
           ],
+          if (t == Tipo.categorias)
+            SelectorIcono(icono, color, (v) => setState(() => icono = v)),
+          if (t == Tipo.categorias || t == Tipo.conceptos)
+            SelectorColor(color, (v) => setState(() => color = v)),
           if (t == Tipo.departamentos)
             Text(tr('Los cambios de porcentaje recalculan todo el año activo.')),
           if (t == Tipo.conceptos)

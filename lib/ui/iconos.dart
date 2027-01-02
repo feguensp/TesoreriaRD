@@ -561,6 +561,195 @@ abstract final class Iconos {
     'M4 4L20 20'
   );
 
+  // Los de categoría que siguen son dibujos propios, con el mismo trazo.
+  static const rayo = Dibujo(
+    'M13 3L5 13.5H11L10.5 21L19 10.5H13L13 3Z'
+  );
+
+  static const gota = Dibujo(
+    'M12 3C12 3 5.5 10 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 10 12 3 12 3Z'
+    'M9 15A3 3 0 0 0 12 18'
+  );
+
+  static const wifi = Dibujo(
+    'M2.5 9C8 4 16 4 21.5 9'
+    'M5.8 12.7C9.5 9.5 14.5 9.5 18.2 12.7'
+    'M9 16.2C10.8 14.8 13.2 14.8 15 16.2'
+    'M12 19.5H12.05'
+  );
+
+  static const herramienta = Dibujo(
+    'M14.5 3.6A5 5 0 0 0 10.2 10.3L3.9 16.6A2.5 2.5 0 0 0 7.4 20.1L13.7 13.8A5 5 0 0 0 20.4 9.5L17.3 10.6L13.4 6.7L14.5 3.6Z'
+  );
+
+  static const limpieza = Dibujo(
+    'M8 9H14V11C16 12 17 13.5 17 16V20A1.5 1.5 0 0 1 15.5 21.5H6.5A1.5 1.5 0 0 1 5 20V16C5 13.5 6 12 8 11V9Z'
+    'M8 9V4H15L17 7'
+    'M20 4H20.05M20.5 7.5H20.55'
+  );
+
+  static const lapiz = Dibujo(
+    'M4 20L5 15.5L16 4.5A2.1 2.1 0 0 1 19.5 8L8.5 19L4 20Z'
+    'M14 6.5L17.5 10'
+  );
+
+  static const megafono = Dibujo(
+    'M4 10V14H7L17 19V5L7 10H4Z'
+    'M8 14.5V19H11V16'
+    'M20 10V14'
+  );
+
+  static const corazon = Dibujo(
+    'M12 20.5C12 20.5 3 15 3 8.8A4.8 4.8 0 0 1 12 6.5A4.8 4.8 0 0 1 21 8.8C21 15 12 20.5 12 20.5Z'
+  );
+
+  static const carro = Dibujo(
+    'M3 16V12.5L5.5 11.5L7.5 6.5H15.5L18.5 11.5L21 12.5V16H3Z'
+    'M5.5 16V18.5H8V16'
+    'M16 16V18.5H18.5V16'
+    'M5.5 11.5H18.5'
+  );
+
+  static const comida = Dibujo(
+    'M7 3V21'
+    'M4 3V7.5A3 3 0 0 0 10 7.5V3'
+    'M17 21V3C14.5 4.5 14 8 14 13H17'
+  );
+
+  static const silla = Dibujo(
+    'M8 3H16V11H8V3Z'
+    'M6 14H18'
+    'M8 11V14M16 11V14'
+    'M7 14V21M17 14V21'
+  );
+
+  static const ladrillos = Dibujo(
+    'M3 5H21V19H3V5Z'
+    'M3 9.7H21M3 14.3H21'
+    'M12 5V9.7M8 9.7V14.3M16 9.7V14.3M12 14.3V19'
+  );
+
+  static const carpa = Dibujo(
+    'M12 4L2.5 20H21.5L12 4Z'
+    'M12 11L8 20M12 11L16 20'
+  );
+
+  static const microfono = Dibujo(
+    'M9 6A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11V6Z'
+    'M5.5 11A6.5 6.5 0 0 0 18.5 11'
+    'M12 17.5V21M9 21H15'
+  );
+
+  static const llave = Dibujo(
+    'M3.5 16A4.5 4.5 0 1 0 12.5 16A4.5 4.5 0 1 0 3.5 16Z'
+    'M11.2 12.8L20.5 3.5'
+    'M17 7L20 10M14.3 9.7L16.5 11.9'
+  );
+
+  static const escudo = Dibujo(
+    'M12 3L20 6V11C20 16 16.5 19.5 12 21.5C7.5 19.5 4 16 4 11V6L12 3Z'
+    'M9 12L11 14L15 10'
+  );
+
+  static const musica = Dibujo(
+    'M4 18A2.5 2.5 0 1 0 9 18A2.5 2.5 0 1 0 4 18Z'
+    'M15 16A2.5 2.5 0 1 0 20 16A2.5 2.5 0 1 0 15 16Z'
+    'M9 18V6L20 4V16'
+  );
+
+  static const libroAbierto = Dibujo(
+    'M12 6.5C10 4.5 6.5 4 3 4.5V18.5C6.5 18 10 18.5 12 20.5C14 18.5 17.5 18 21 18.5V4.5C17.5 4 14 4.5 12 6.5Z'
+    'M12 6.5V20.5'
+  );
+
+  static const regalo = Dibujo(
+    'M4 11H20V20.5H4V11Z'
+    'M3 7.5H21V11H3V7.5Z'
+    'M12 7.5V20.5'
+    'M12 7.5C9 7.5 7 6.5 7 5A2 2 0 0 1 9 3C11 3 12 5.5 12 7.5C12 5.5 13 3 15 3A2 2 0 0 1 17 5C17 6.5 15 7.5 12 7.5Z'
+  );
+
+  static const computadora = Dibujo(
+    'M4 5H20V15.5H4V5Z'
+    'M2 19H22'
+  );
+
+  static const telefono = Dibujo(
+    'M7 2.5H17V21.5H7V2.5Z'
+    'M11 18.5H13'
+  );
+
+  static const camara = Dibujo(
+    'M3 7H7.5L9 4.5H15L16.5 7H21V19.5H3V7Z'
+    'M8.5 13A3.5 3.5 0 1 0 15.5 13A3.5 3.5 0 1 0 8.5 13Z'
+  );
+
+  static const altavoz = Dibujo(
+    'M4 9.5V14.5H7.5L12.5 18.5V5.5L7.5 9.5H4Z'
+    'M15.5 9.5C17 11 17 13 15.5 14.5'
+    'M18 7C21 10 21 14 18 17'
+  );
+
+  static const autobus = Dibujo(
+    'M4 4.5H20V17.5H4V4.5Z'
+    'M4 11.5H20M12 4.5V11.5'
+    'M6.5 17.5V20H9V17.5M15 17.5V20H17.5V17.5'
+  );
+
+  static const avion = Dibujo(
+    'M12 2.5C13 2.5 13.5 4 13.5 5.5V9.5L21 14V16L13.5 13.8V18L16 20V21.5L12 20.5L8 21.5V20L10.5 18V13.8L3 16V14L10.5 9.5V5.5C10.5 4 11 2.5 12 2.5Z'
+  );
+
+  static const salud = Dibujo(
+    'M9 3.5H15V9H20.5V15H15V20.5H9V15H3.5V9H9V3.5Z'
+  );
+
+  static const birrete = Dibujo(
+    'M12 5L22 9.5L12 14L2 9.5L12 5Z'
+    'M6 11.5V16.5C9 19.5 15 19.5 18 16.5V11.5'
+    'M22 9.5V15'
+  );
+
+  static const planta = Dibujo(
+    'M12 21V11'
+    'M12 13C12 8.5 8.5 6 4 6C4 10.5 7.5 13 12 13Z'
+    'M12 11C12 7 15 4 20 4C20 8.5 16.5 11 12 11Z'
+    'M8 21H16'
+  );
+
+  static const casa = Dibujo(
+    'M3 11.5L12 4L21 11.5'
+    'M5.5 9.5V20.5H18.5V9.5'
+    'M10 20.5V14.5H14V20.5'
+  );
+
+  static const camisa = Dibujo(
+    'M8.5 3.5L3 6.5L5 11L7.5 10V20.5H16.5V10L19 11L21 6.5L15.5 3.5C15 5.5 13.5 6.5 12 6.5C10.5 6.5 9 5.5 8.5 3.5Z'
+  );
+
+  static const balon = Dibujo(
+    'M3 12A9 9 0 1 0 21 12A9 9 0 1 0 3 12Z'
+    'M12 8L15.8 10.8L14.3 15.2H9.7L8.2 10.8L12 8Z'
+    'M12 8V3M15.8 10.8L20.5 9.3M14.3 15.2L17.2 19.2M9.7 15.2L6.8 19.2M8.2 10.8L3.5 9.3'
+  );
+
+  static const impresora = Dibujo(
+    'M7 8V3.5H17V8'
+    'M7 17H3.5V8H20.5V17H17'
+    'M7 13.5H17V20.5H7V13.5Z'
+  );
+
+  static const bombilla = Dibujo(
+    'M9 17C9 14.5 6 13 6 9.5A6 6 0 0 1 18 9.5C18 13 15 14.5 15 17H9Z'
+    'M10 20.5H14'
+  );
+
+  static const pintura = Dibujo(
+    'M4 4H17V9H4V4Z'
+    'M17 6.5H20.5V12H11.5V15'
+    'M10 15H13V21H10V15Z'
+  );
+
   static const todos = <String, Dibujo>{
     'abajo': abajo,
     'adjunto': adjunto,
@@ -627,5 +816,39 @@ abstract final class Iconos {
     'globo': globo,
     'ver': ver,
     'ocultar': ocultar,
+    'rayo': rayo,
+    'gota': gota,
+    'wifi': wifi,
+    'herramienta': herramienta,
+    'limpieza': limpieza,
+    'lapiz': lapiz,
+    'megafono': megafono,
+    'corazon': corazon,
+    'carro': carro,
+    'comida': comida,
+    'silla': silla,
+    'ladrillos': ladrillos,
+    'carpa': carpa,
+    'microfono': microfono,
+    'llave': llave,
+    'escudo': escudo,
+    'musica': musica,
+    'libroAbierto': libroAbierto,
+    'regalo': regalo,
+    'computadora': computadora,
+    'telefono': telefono,
+    'camara': camara,
+    'altavoz': altavoz,
+    'autobus': autobus,
+    'avion': avion,
+    'salud': salud,
+    'birrete': birrete,
+    'planta': planta,
+    'casa': casa,
+    'camisa': camisa,
+    'balon': balon,
+    'impresora': impresora,
+    'bombilla': bombilla,
+    'pintura': pintura,
   };
 }

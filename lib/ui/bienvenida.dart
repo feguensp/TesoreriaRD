@@ -24,7 +24,7 @@ class _Linea {
   final String id;
   String nombre;
   final TextEditingController valor;
-  String tipo; // Solo en las cuentas: 'Efectivo' o 'Banco'
+  String tipo; // Solo en las cuentas: uno de [tiposCuenta]
   String get rotulo => rotuloDe(id, nombre);
 }
 
@@ -219,7 +219,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
             ? tr('Destino')
             : tr('Departamento'),
         nombre: linea?.rotulo ?? '',
-        tipo: deCuenta ? linea?.tipo ?? 'Banco' : null,
+        tipo: deCuenta ? linea?.tipo ?? 'Cuenta corriente' : null,
         usados: {
           if (deDestino)
             for (final x in ['Asociación / Misión', 'Misión Mundial', 'Radio Amanecer']) normal(trDato(x))
@@ -554,12 +554,18 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
     [
       Grupo([
         for (final x in cuentas)
-          _fila(x.rotulo, x.valor, ancho: 124, alTocar: () => _editar(cuentas, linea: x)),
+          _fila(
+            x.rotulo,
+            x.valor,
+            nota: trDato(x.tipo),
+            ancho: 124,
+            alTocar: () => _editar(cuentas, linea: x),
+          ),
         for (final (id, nombre) in cuentasSugeridas)
           if (!cuentas.any((x) => x.id == id || normal(x.rotulo) == normal(nombre)))
             _agregar(
               tr('Agregar {0}', [nombre]),
-              () => setState(() => cuentas.add(_Linea(id, nombre, _c(''), 'Banco'))),
+              () => setState(() => cuentas.add(_Linea(id, nombre, _c(''), 'Cuenta corriente'))),
             ),
         _agregar(tr('Agregar otra cuenta o caja'), () => _editar(cuentas)),
       ]),
@@ -630,7 +636,7 @@ class _DialogoLineaState extends State<_DialogoLinea> {
             Selector(
               etiqueta: tr('Tipo'),
               valor: _tipo,
-              opciones: {'Efectivo': tr('Efectivo'), 'Banco': tr('Banco')},
+              opciones: {for (final x in tiposCuenta) x: trDato(x)},
               alCambiar: (v) => setState(() => _tipo = v),
             ),
           if (widget.quitar)
