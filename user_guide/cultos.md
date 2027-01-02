@@ -5,7 +5,7 @@
 ## Registre un sobre por persona
 
 1. Toque **+ → Sobre** y compruebe la fecha del culto.
-2. Escriba el nombre y elija al aportante de la lista para completar su código. Si es nuevo, deje activo **Agregar al directorio**. Si dos personas tienen el mismo nombre, use códigos distintos. Para la ofrenda suelta, registre un sobre aparte sin nombre.
+2. Escriba el nombre y elija al aportante de la lista para completar su código. Si es nuevo, deje activo **Agregar al directorio** y elija **Miembro** o **Visita**. Si dos personas tienen el mismo nombre, use códigos distintos. Para la ofrenda suelta, registre un sobre aparte sin nombre.
 3. Llene solo los conceptos recibidos. **Diezmo** y **Ofrenda** ya vienen puestos. Use **Otro concepto o departamento** para agregar una línea. El departamento solo se pide si el concepto no tiene un destino fijo, como en la ofrenda designada.
 4. Toque **Cambiar** junto al resumen de la cuenta para revisar **Cuenta donde entra** y **Método**. El efectivo debe entrar en caja. Si recibió una transferencia directa, indique el banco correspondiente.
 5. Revise **Recibo o sobre No.**, el código y el total. Si aparece un recibo repetido, búsquelo en **Libro → Movimientos** antes de guardar. Si falta el departamento de una ofrenda designada, complete el destino.
@@ -21,11 +21,16 @@ Los sobres se muestran como **S-0001** y los aportantes como **A001**, para no c
 
 Abra **Iglesia → Directorio de aportantes**.
 
+<img src="../images/pantallas/11-aportante.png" width="260" alt="Ficha de una persona con sus sobres, el total y los filtros">
+
 - **Ver los aportes de una persona.** Toque su nombre. Filtre sus sobres por año, meses o concepto. Desde ahí puede abrir un sobre, editar a la persona o preparar su estado.
-- **Agregar a varias.** Toque **+ → Agregar varios**. Pegue una lista con un nombre por línea o impórtela de un archivo `.txt`, `.csv` o `.xlsx`. En **Revisar la lista**, corrija los nombres y apellidos que haga falta. Los repetidos vienen sin marcar. Nada se guarda hasta que toque **Agregar**.
+- **Agregar a varias.** Toque **+ → Agregar varios**. Pegue una lista con un nombre por línea o impórtela de un archivo `.txt`, `.csv` o `.xlsx`. En **Revisar la lista**, corrija los nombres y apellidos que haga falta, y elija si toda la lista son miembros o visitas. Los repetidos vienen sin marcar. Nada se guarda hasta que toque **Agregar**.
 - **Separar los apellidos.** **Revisar apellidos** propone el apellido de los nombres que ya tenía. Marque solo los que estén bien. El nombre completo no cambia.
-- **Ordenar y filtrar.** Ordene por nombre, apellido, código o fecha de registro.
-- **Corregir o dejar de sugerir.** Use las opciones junto a cada nombre. Los sobres ya registrados conservan el nombre con que se anotaron.
+- **Ordenar y filtrar.** Ordene por nombre, apellido, código o fecha de registro. Filtre por miembros, visitas, activos o inactivos.
+- **Corregir los datos.** Toque **Editar** en las opciones junto a cada nombre. Ahí también se cambia entre miembro y visita. Los sobres ya registrados conservan el nombre con que se anotaron.
+- **Marcar como inactivo.** Use esta opción con quien ya no asiste. No se le sugiere al registrar un sobre, pero sus sobres y su estado de aportes se conservan. Si escribe su nombre completo, el sobre lleva su código. Para volver a sugerirlo, elija **Marcar como activo**.
+
+Todos empiezan como miembros activos, también quienes ya estaban en el directorio antes de la versión 1.1.0.
 
 ## Cuente y cuadre cada culto
 

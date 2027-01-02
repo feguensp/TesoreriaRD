@@ -17,6 +17,7 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Ficha de cada aportante, con sus sobres, el total y filtros por año, meses y concepto.
 - Agregar varios aportantes a la vez: se pega una lista o se importa un archivo `.txt`, `.csv` o `.xlsx`, y se revisa antes de guardar.
 - Nombre y apellido por separado y fecha de registro. «Revisar apellidos» propone la división de los nombres ya guardados y solo cambia los que usted marque.
+- Cada aportante es miembro o visita, y está activo o inactivo. De fábrica, miembro activo. Un inactivo no se sugiere al registrar un sobre; si se escribe su nombre completo, el sobre lleva su código. El directorio se filtra por ambos datos.
 - El directorio se ordena por nombre, apellido, código o fecha, y se filtra.
 - El tesorero y el primer anciano entran al directorio al guardar sus nombres.
 - Roles nuevos: asistente de tesorería, primer anciano, director de Mayordomía, pastor y auditor. Todos ven y exportan. Solo el tesorero y el asistente registran, y solo el tesorero anula, cierra meses, cambia reglas y administra perfiles.
@@ -44,7 +45,8 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - En los libros nuevos, «Ofrendas de predicadores / honorarios» se separa en «Ofrendas para invitados» y «Honorarios». Los libros existentes no cambian.
 - La bienvenida es más sencilla: el idioma está en un botón pequeño, importar un respaldo es un enlace y «Saltar» queda abajo.
 - Los libros nuevos ya no traen el departamento de Construcción. Sin ese fondo, pro-templo va a gastos generales. Los libros existentes no cambian.
-- Los respaldos nuevos no se pueden abrir con la versión 1.0.0. Los anteriores se siguen abriendo.
+- Los respaldos se guardan en un archivo `.tsrb`, que no se abre como texto. El cifrado y la clave son los de antes. La versión 1.0.0 no puede abrirlos; los `.json` anteriores se siguen abriendo.
+- «Dejar de sugerir» pasa a «Marcar como inactivo».
 - «Anciano» pasa a «Primer anciano» en las pantallas, las firmas y los informes.
 - La barra bajo el balance es más baja, con margen y esquinas redondeadas.
 - En Libro > Cultos, el botón queda fijo arriba y se llama «Registrar conteo».

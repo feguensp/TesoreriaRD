@@ -152,7 +152,12 @@ class _RevisarListaState extends State<RevisarLista> {
   void _intercambiar() => setState(() {
     for (final p in personas) {
       if (p.datos.apellido.isEmpty) continue;
-      p.datos = Aportante.partes(p.datos.codigo, p.datos.apellido, p.datos.nombres);
+      p.datos = Aportante.partes(
+        p.datos.codigo,
+        p.datos.apellido,
+        p.datos.nombres,
+        miembro: p.datos.miembro,
+      );
     }
     _marcarRepetidos();
   });
@@ -184,6 +189,7 @@ class _RevisarListaState extends State<RevisarLista> {
   Widget build(BuildContext context) {
     final n = personas.where((p) => p.marcada).length;
     final repetidos = personas.where((p) => p.motivo.isNotEmpty).length;
+    final tipos = {for (final p in personas) p.datos.miembro};
     return Scaffold(
       appBar: AppBar(title: Text(tr('Revise los nombres'))),
       body: Column(
@@ -211,6 +217,17 @@ class _RevisarListaState extends State<RevisarLista> {
                             onPressed: _intercambiar,
                             child: Text(tr('Intercambiar nombre y apellido')),
                           ),
+                        const SizedBox(height: 12),
+                        Text(tr('Toda la lista entra como:')),
+                        const SizedBox(height: 6),
+                        SelectorMiembro(
+                          tipos.length == 1 ? tipos.first : null,
+                          (v) => setState(() {
+                            for (final p in personas) {
+                              p.datos = p.datos.con(miembro: v);
+                            }
+                          }),
+                        ),
                       ],
                     ),
                   );
@@ -265,6 +282,7 @@ class _FilaPersona extends StatelessWidget {
     subtitle: Text(
       [
         datos.apellido.isEmpty ? tr('Sin apellido') : tr('Apellido: {0}', [datos.apellido]),
+        if (!datos.miembro) tr('Visita'),
         if (aviso.isNotEmpty) aviso,
       ].join('\n'),
     ),
@@ -293,7 +311,7 @@ class _PantallaRevisarApellidosState extends State<PantallaRevisarApellidos> {
   bool _guardando = false;
 
   Future<void> _editar(_Persona p) async {
-    final v = await pedirPersona(context, tr('Editar {0}', [p.datos.codigo]), p.datos);
+    final v = await pedirPersona(context, tr('Editar {0}', [p.datos.codigo]), p.datos, conEstado: true);
     if (v == null || !mounted) return;
     setState(() {
       p

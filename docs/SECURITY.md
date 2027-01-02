@@ -31,7 +31,7 @@ saltarse el bloqueo, cambiar registros sin dejar rastro en la bitácora o sacar 
 | --- | --- | --- |
 | Sin conexión | El APK publicado no pide permiso de Internet. No hay servidor ni cuentas en línea. Los enlaces de «Acerca de» los abre el navegador | `tool/configurar_android.dart` |
 | Almacenamiento privado | Android impide que otras apps lean el libro, los adjuntos y las copias internas | `lib/almacen.dart` |
-| Respaldo cifrado | AES-256-GCM. La clave se deriva con PBKDF2-HMAC-SHA256, 600 000 iteraciones y sal aleatoria de 16 bytes | `lib/respaldo_seguro.dart` |
+| Respaldo cifrado | AES-256-GCM. La clave se deriva con PBKDF2-HMAC-SHA256, 600 000 iteraciones y sal aleatoria de 16 bytes. El archivo `.tsrb` no se abre como texto, y cualquier cambio en él lo invalida | `lib/respaldo_seguro.dart` |
 | Huella o PIN del dispositivo | Opcional. Se pide al abrir y al volver después del tiempo elegido | `lib/bloqueo.dart` |
 | Perfiles con PIN | Opcionales. PIN de 4 dígitos. No se guarda: solo una prueba cifrada igual que el respaldo, con otra sal. Los perfiles de la 1.0.0 entran con su clave hasta cambiarla | `lib/almacen.dart` |
 | Límite de intentos | Tras cinco fallos en un perfil, 30 segundos de espera. Cada fallo siguiente la duplica, hasta 15 minutos. Cerrar la app no la reinicia | `lib/intentos.dart` |

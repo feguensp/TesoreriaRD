@@ -133,6 +133,27 @@ void main() {
       expect(d.aportante('A002')!.registro!.year, 2020);
     });
 
+    test('Miembro o visita, activo o inactivo: se guarda, y lo anterior es miembro activo', () {
+      final d = Datos.inicial();
+      d.registrar('Aportante', 'T', {'codigo': 'A001', 'nombre': 'Ana Ruiz', 'activo': true});
+      expect(d.aportante('A001')!.miembro, isTrue);
+      d.guardarAportantes('T', [Aportante.partes('', 'Luis', 'Mota', miembro: false)]);
+      d.guardarAportante('T', d.aportante('A001')!.con(activo: false));
+      final copia = Almacen.leerRespaldo(
+        utf8.encode(jsonEncode({'app': 'tesoreria_acd', 'version': 7, 'datos': d.toJson()})),
+      );
+      final ana = copia.aportante('A001')!, luis = copia.aportante('A002')!;
+      expect([ana.miembro, ana.activo, luis.miembro, luis.activo], [true, false, false, true]);
+      expect(copia.nombresAportantes.map((a) => a.nombre), ['Luis Mota']);
+      d.registros.last['miembro'] = 'sí';
+      expect(
+        () => Almacen.leerRespaldo(
+          utf8.encode(jsonEncode({'app': 'tesoreria_acd', 'version': 7, 'datos': d.toJson()})),
+        ),
+        throwsA(anything),
+      );
+    });
+
     test('Cada orden, sin distinguir acentos', () {
       Aportante p(String c, String n, String a, int dia) =>
           Aportante(c, '$n $a'.trim(), apellido: a, registro: DateTime(2027, 1, dia));
@@ -329,10 +350,13 @@ void main() {
     expect(almacen.datos.aportantes, hasLength(1));
     await t.tap(find.text('Revisar la lista'));
     await t.pumpAndSettle();
+    await t.tap(find.text('Visita'));
+    await t.pumpAndSettle();
     await t.tap(find.text('Agregar 201 personas'));
     await esperar(t, () => almacen.datos.aportantes.length == 202);
     expect(find.byType(PantallaAportantes), findsOneWidget);
     expect(find.text('201 personas agregadas'), findsOneWidget);
+    expect(almacen.datos.aportantes.where((a) => !a.miembro), hasLength(201));
     expect(almacen.datos.aportantes.where((a) => a.apellido == 'Mota'), hasLength(1));
   });
 
@@ -393,6 +417,81 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byType(FormIngreso), findsOneWidget);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('Un inactivo no se sugiere, pero su nombre completo lleva su código', (t) async {
+    await carpeta(t);
+    almacen.datos
+      ..guardarAportante('T', const Aportante('A001', 'Ana Ruiz'), nuevo: true)
+      ..guardarAportante('T', const Aportante('A002', 'Anabel Mota', activo: false), nuevo: true);
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(600, 2400);
+    addTearDown(t.view.reset);
+    Future<void> sobre(String nombre) async {
+      await t.enterText(campo('¿De quién es?'), nombre);
+      await t.pumpAndSettle();
+      await t.enterText(campo('Diezmo'), '100');
+      await t.pumpAndSettle();
+    }
+
+    await t.pumpWidget(MaterialApp(theme: temaTesoreria(Brightness.light), home: const FormIngreso()));
+    await t.pumpAndSettle();
+    await t.enterText(campo('¿De quién es?'), 'ana');
+    await t.pumpAndSettle();
+    expect(find.text('A001'), findsOneWidget);
+    expect(find.text('A002'), findsNothing);
+    await sobre('Anabel Mota');
+    expect(find.textContaining('está inactivo'), findsOneWidget);
+    expect(find.text('Visita'), findsNothing);
+    await t.tap(find.text('Guardar sobre'));
+    await esperar(t, () => almacen.libro.ingresos.length == 1);
+    expect(almacen.libro.ingresos.single.personaId, 'A002');
+    await t.pumpAndSettle();
+    await sobre('Pedro Visitante');
+    await t.tap(find.text('Visita'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Guardar sobre'));
+    await esperar(t, () => almacen.libro.ingresos.length == 2);
+    final pedro = almacen.datos.aportante('A003')!;
+    expect([pedro.nombre, pedro.miembro, pedro.activo], ['Pedro Visitante', false, true]);
+  });
+
+  testWidgets('Editar a una persona cambia su estado, y el directorio la filtra', (t) async {
+    await carpeta(t);
+    almacen.datos
+      ..guardarAportante('T', const Aportante('A001', 'Ana Ruiz'), nuevo: true)
+      ..guardarAportante('T', const Aportante('A002', 'Luis Mota'), nuevo: true);
+    t.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(400, 1200);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(TemaActual(
+      preferencia: TemaEnMemoria(),
+      child: MaterialApp(theme: temaTesoreria(Brightness.light), home: const PantallaAportantes()),
+    ));
+    await t.pumpAndSettle();
+    Future<void> tocar(Finder f) async {
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tocar(find.byTooltip('Opciones').last);
+    await tocar(find.text('Editar'));
+    await tocar(find.text('Visita'));
+    await tocar(find.byType(Switch));
+    await t.tap(find.text('Guardar'));
+    await esperar(t, () => !almacen.datos.aportante('A002')!.activo);
+    await t.pumpAndSettle();
+    expect(almacen.datos.aportante('A002')!.miembro, isFalse);
+    expect(find.text('A002, Visita inactiva'), findsOneWidget);
+    expect(find.text('A001'), findsOneWidget);
+    await tocar(find.byTooltip('Ordenar y filtrar'));
+    await tocar(find.text('Todos').first);
+    await tocar(find.text('Solo visitas').last);
+    await tocar(find.text('Listo'));
+    expect(find.text('Ana Ruiz'), findsNothing);
+    expect(find.text('Luis Mota'), findsOneWidget);
   });
 
   testWidgets('El orden elegido se conserva y los filtros se quitan', (t) async {

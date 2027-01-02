@@ -572,7 +572,8 @@ class Almacen extends ChangeNotifier {
 
   Uint8List _bytesLocales() => Uint8List.fromList(utf8.encode(jsonEncode(_envoltura())));
 
-  String nombreRespaldo() => 'Respaldo_Tesoreria_${fechaIso(DateTime.now())}.json';
+  String nombreRespaldo() => 
+      'Respaldo_Tesoreria_${fechaIso(DateTime.now())}.$extensionRespaldo';
 
   /// Valida un archivo de respaldo sin modificar nada.
   static Datos leerRespaldo(List<int> bytes) {

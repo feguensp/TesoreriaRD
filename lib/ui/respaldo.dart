@@ -164,7 +164,7 @@ Future<void> crearRespaldo(BuildContext context, {void Function(bool)? alCifrar}
     return;
   }
   if (!context.mounted) return;
-  final hecho = await entregarArchivo(context, almacen.nombreRespaldo(), cifrado, mimeJson);
+  final hecho = await entregarArchivo(context, almacen.nombreRespaldo(), cifrado, mimeBinario);
   if (hecho) await almacen.marcarRespaldo();
 }
 

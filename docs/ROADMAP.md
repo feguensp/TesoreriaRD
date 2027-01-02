@@ -123,5 +123,6 @@ Detalle, decisiones y pruebas de aceptación en el [plan de la 1.1.0](PLAN_1.1.m
 - [x] Entrega 4. Sobres y aportantes.
 - [x] Entrega 5. Perfiles, PIN y bloqueo.
 - [x] Entrega 6. Configuración, perfil de la iglesia y Acerca de.
+- [x] Entrega 7. Estado de los aportantes y archivo de respaldo.
 
 **Criterio de salida** — Un respaldo de la 1.0.0 se restaura en la 1.1.0 con los mismos saldos y las pruebas de cada entrega pasan.

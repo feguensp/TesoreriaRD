@@ -29,7 +29,7 @@ export 'piezas.dart';
 
 const mimePdf = 'application/pdf';
 const mimeExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const mimeJson = 'application/json';
+const mimeBinario = 'application/octet-stream';
 
 void aviso(BuildContext context, String texto, {SnackBarAction? accion}) {
   // El pie lleva el botón de guardar: el aviso sale encima para no taparlo.

@@ -155,13 +155,34 @@ void main() {
     expect(migrado.regla!.campo, 0.2);
     expect(jsonDecode(utf8.decode(await a.bytesRespaldo()))['version'], 7);
   });
-  test('M09 recuperar v2, rechazar clave incorrecta', () async {
+  test('Los respaldos .json cifrados de la 1.0.0 se siguen abriendo', () async {
+    final bytes = File('test/datos/respaldo_v2.json').readAsBytesSync();
+    expect(protegido(bytes), isTrue);
+    final copia = Almacen.leerRespaldo(await abrirProtegido(bytes, 'clave de ejemplo'));
+    expect(copia.iglesia, 'Iglesia de Prueba');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+  test('Un archivo ajeno o de una versión futura da un mensaje claro', () {
+    Matcher dice(String s) =>
+        throwsA(isA<FormatException>().having((e) => e.message, 'mensaje', contains(s)));
+    expect(() => protegido([0xFF, 0xD8, 0xFF]), dice('no es un respaldo'));
+    expect(() => protegido(utf8.encode('hola')), dice('no es un respaldo'));
+    expect(() => protegido([0x89, ...ascii.encode('TSRB'), 9]), dice('más nueva'));
+  });
+  test('M09 cifrar, recuperar y rechazar clave incorrecta', () async {
     a.datos.iglesia = 'Nombre confidencial';
     final plano = await a.bytesRespaldo();
     expect(protegido(plano), isFalse);
     final bytes = await proteger(plano, 'clave de ejemplo');
     expect(protegido(bytes), isTrue);
-    expect(utf8.decode(bytes), isNot(contains(a.datos.iglesia)));
+    expect(latin1.decode(bytes), isNot(contains(a.datos.iglesia)));
+    // Ni siquiera se abre como texto, y cambiar un solo byte lo invalida.
+    expect(() => utf8.decode(bytes), throwsFormatException);
+    expect(a.nombreRespaldo(), endsWith('.tsrb'));
+    for (final i in [30, bytes.length - 1]) {
+      final tocado = [...bytes]..[i] ^= 1;
+      await expectLater(abrirProtegido(tocado, 'clave de ejemplo'), throwsA(anything));
+    }
+    await expectLater(abrirProtegido(bytes.sublist(0, 20), 'clave de ejemplo'), throwsA(anything));
     await expectLater(abrirProtegido(bytes, 'otra clave'), throwsA(anything));
     final copia = Almacen.leerRespaldo(await abrirProtegido(bytes, 'clave de ejemplo'));
     expect(copia.iglesia, a.datos.iglesia);

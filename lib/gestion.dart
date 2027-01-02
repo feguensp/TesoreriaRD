@@ -535,6 +535,7 @@ void validarGestion(Datos datos) {
               (r['codigo'] as String).trim().isNotEmpty &&
               r['nombre'] is String &&
               r['activo'] is bool? &&
+              r['miembro'] is bool? &&
               r['apellido'] is String? &&
               r['anterior'] is String?,
         );

@@ -4,17 +4,34 @@ import 'idioma.dart';
 import 'modelos.dart';
 
 class Aportante {
-  const Aportante(this.codigo, this.nombre, {this.apellido = '', this.activo = true, this.registro});
+  const Aportante(
+    this.codigo,
+    this.nombre, {
+    this.apellido = '',
+    this.activo = true,
+    this.miembro = true,
+    this.registro,
+  });
 
   /// Une el nombre y el apellido escritos por separado.
-  factory Aportante.partes(String codigo, String nombres, String apellido, {bool activo = true}) {
+  factory Aportante.partes(String codigo, String nombres, String apellido, {
+    bool activo = true,
+    bool miembro = true,
+  }) {
     final a = _limpio(apellido);
-    return Aportante(codigo, _limpio('$nombres $a'), apellido: a, activo: activo);
+    return Aportante(
+      codigo,
+      _limpio('$nombres $a'),
+      apellido: a,
+      activo: activo,
+      miembro: miembro,
+    );
   }
   final String codigo;
   final String nombre; // completo, como sale en los sobres
   final String apellido; // final de [nombre]; '' si no se ha separado
-  final bool activo;
+  final bool activo; // si no, no se sugiere al registrar un sobre
+  final bool miembro; // si no, es visita
   final DateTime? registro; // desde cuándo está en el directorio
 
   String get nombres =>
@@ -23,11 +40,12 @@ class Aportante {
   /// «Ruiz, Ana», para las listas por apellido.
   String get porApellido => apellido.isEmpty || nombres.isEmpty ? nombre : '$apellido, $nombres';
 
-  Aportante con({bool? activo, String? apellido}) => Aportante(
+  Aportante con({bool? activo, bool? miembro, String? apellido}) => Aportante(
     codigo,
     nombre,
     apellido: apellido ?? this.apellido,
     activo: activo ?? this.activo,
+    miembro: miembro ?? this.miembro,
     registro: registro,
   );
 }
@@ -100,6 +118,7 @@ extension Directorio on Datos {
         nombre,
         apellido: apellido is String && nombre.endsWith(apellido) ? apellido : '',
         activo: r['activo'] != false,
+        miembro: r['miembro'] != false,
       );
     }
     return [
@@ -109,6 +128,7 @@ extension Directorio on Datos {
           a.nombre,
           apellido: a.apellido,
           activo: a.activo,
+          miembro: a.miembro,
           registro: altas[k] ?? sobres[k] ?? cambios[k],
         ),
     ]..sort((a, b) => normal(a.nombre).compareTo(normal(b.nombre)));
@@ -117,7 +137,7 @@ extension Directorio on Datos {
   /// Todos los nombres ya escritos en los sobres, con código o sin él.
   List<Aportante> get nombresAportantes {
     final directorio = aportantes;
-    // Quien se marcó para no sugerir tampoco aparece por sus sobres sin código.
+    // Quien está inactivo tampoco aparece por sus sobres sin código.
     final conocidos = {for (final a in directorio) normal(a.nombre)};
     return [
       ...directorio.where((a) => a.activo),
@@ -160,6 +180,7 @@ extension Directorio on Datos {
       'nombre': nombre,
       if (a.apellido.isNotEmpty && nombre.endsWith(a.apellido)) 'apellido': a.apellido,
       'activo': a.activo,
+      'miembro': a.miembro,
       if (previo != null) 'anterior': previo.nombre,
     });
   }
@@ -182,6 +203,7 @@ extension Directorio on Datos {
         'nombre': a.nombre,
         if (a.apellido.isNotEmpty) 'apellido': a.apellido,
         'activo': true,
+        'miembro': a.miembro,
       });
     }
   }

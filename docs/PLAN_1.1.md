@@ -117,6 +117,13 @@ Los perfiles actuales de Conteo y Revisión siguen con su acceso limitado. No se
 
 G4 necesita `url_launcher` y que `tool/app.dart` copie el desarrollador y el repositorio a `datos_app.dart`. La política de privacidad ya explica que esos enlaces salen de la app.
 
+## Entrega 7 · Aportantes y archivo de respaldo
+
+| ID | Cambio | Se acepta cuando |
+| --- | --- | --- |
+| H1 | **Hecha.** Cada aportante es miembro o visita, y activo o inactivo. De fábrica, miembro activo, también los que ya estaban. Se elige en la ficha, en el sobre y para toda una lista | Un inactivo no se sugiere, pero su nombre completo lleva su código. Sus sobres no cambian |
+| H2 | **Hecha.** Respaldos en un archivo binario `.tsrb`, con el mismo cifrado | No se abre como texto. Cambiar un byte lo invalida. Los `.json` de antes, con clave o sin ella, se siguen abriendo |
+
 ## Orden y publicación
 
 1. Entregas 1 y 2: son independientes y se notan de inmediato. B5 necesita C1, así que ambas van juntas.

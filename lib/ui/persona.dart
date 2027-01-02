@@ -15,15 +15,44 @@ import 'formularios.dart';
 import 'gestion_local.dart' show intentar, pedir;
 import 'iconos.dart';
 
-/// Pide nombre y apellido por separado y, si hace falta, el código.
+/// «Visita inactiva». Ser miembro activo es lo normal.
+String describirAportante(Aportante a) => switch ((a.miembro, a.activo)) {
+  (true, true) => tr('Miembro activo'),
+  (true, false) => tr('Miembro inactivo'),
+  (false, true) => tr('Visita'),
+  (false, false) => tr('Visita inactiva'),
+};
+
+/// Elige entre miembro y visita. Con [valor] nulo no hay ninguno elegido.
+class SelectorMiembro extends StatelessWidget {
+  const SelectorMiembro(this.valor, this.alCambiar, {super.key});
+  final bool? valor;
+  final ValueChanged<bool> alCambiar;
+  @override
+  Widget build(BuildContext context) => SegmentedButton<bool>(
+    showSelectedIcon: false,
+    emptySelectionAllowed: valor == null,
+    segments: [
+      ButtonSegment(value: true, label: Text(tr('Miembro'))),
+      ButtonSegment(value: false, label: Text(tr('Visita'))),
+    ],
+    selected: {?valor},
+    onSelectionChanged: (v) => alCambiar(v.first),
+  );
+}
+
+/// Pide nombre y apellido por separado, si es miembro o visita y, si hace falta, el código.
+/// [conEstado] permite marcar como inactivo a quien ya está en el directorio.
 Future<Aportante?> pedirPersona(
   BuildContext context,
   String titulo,
   Aportante? actual, {
   bool conCodigo = false,
+  bool conEstado = false,
   String nota = '',
   String? boton,
 }) async {
+  var miembro = actual?.miembro ?? true, activo = actual?.activo ?? true;
   final v = await pedir(
     context,
     titulo,
@@ -36,6 +65,27 @@ Future<Aportante?> pedirPersona(
     },
     nota: nota,
     boton: boton,
+    extra: (refrescar) => [
+      const SizedBox(height: 16),
+      SizedBox(
+        width: double.infinity,
+        child: SelectorMiembro(miembro, (v) {
+          miembro = v;
+          refrescar();
+        }),
+      ),
+      if (conEstado)
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Activo')),
+          subtitle: Text(tr('Si lo apaga, no se sugiere al registrar un sobre')),
+          value: activo,
+          onChanged: (v) {
+            activo = v;
+            refrescar();
+          },
+        ),
+    ],
   );
   return v == null
       ? null
@@ -43,7 +93,8 @@ Future<Aportante?> pedirPersona(
           v['Código'] ?? actual?.codigo ?? '',
           v['Nombre']!,
           v['Apellido']!,
-          activo: actual?.activo ?? true,
+          activo: activo,
+          miembro: miembro,
         );
 }
 
@@ -52,6 +103,7 @@ Future<void> editarAportante(BuildContext context, Aportante a) => intentar(cont
     context,
     tr('Editar {0}', [a.codigo]),
     a,
+    conEstado: true,
     nota: tr('Los sobres registrados conservan el nombre con que se anotaron.'),
   );
   if (v == null) return;
@@ -126,6 +178,7 @@ class _PantallaAportanteState extends State<PantallaAportante> {
                             : tr('{0}, registrado el {1}', [a.codigo, fechaCorta(registro)]),
                         style: textos.bodySmall,
                       ),
+                      Text(describirAportante(a), style: textos.bodySmall),
                     ],
                   ),
                 ),

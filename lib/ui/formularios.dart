@@ -73,7 +73,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
         fecha, fechaBanco, cuentaId, metodo, _alDirectorio,
         recibo.text, persona.text, aportante.text, nota.text,
         for (final x in lineas) ...[x.conceptoId, x.deptoId, x.monto.text],
-        _partes?.$2,
+        _partes?.$2, _visita,
       ];
 
   late DateTime fecha;
@@ -88,6 +88,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   late String sobreId;
   bool _guardando = false;
   bool? _alDirectorio; // null: según el caso
+  bool _visita = false;
   (String texto, String apellido)? _partes; // separación elegida para ese texto
   final lineas = <_Linea>[];
   bool _verRecibo = false, _verEntrada = false, _verNota = false;
@@ -133,6 +134,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
       fechaBanco = null;
       _alDirectorio = null;
       _partes = null;
+      _visita = false;
       _verRecibo = _verEntrada = _verNota = false;
       lineas.clear();
       _lineasDeSiempre(almacen.libro);
@@ -152,7 +154,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     final elegida = _partes;
     final apellido = elegida != null && elegida.$1 == texto ? elegida.$2 : dividirNombre(texto).$2;
     final nombres = texto.endsWith(apellido) ? texto.substring(0, texto.length - apellido.length) : texto;
-    return Aportante.partes(codigo, nombres, apellido);
+    return Aportante.partes(codigo, nombres, apellido, miembro: !_visita);
   }
 
   Future<void> _separarNombre() async {
@@ -162,15 +164,26 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     setState(() {
       aportante.text = v.nombre;
       _partes = (v.nombre, v.apellido);
+      _visita = !v.miembro;
     });
   }
 
   bool get _puedeAgregar =>
       persona.text.trim().isEmpty &&
       !const {'', 'anonimo'}.contains(sinAcentos(aportante.text));
-  Aportante? get _homonimo => almacen.datos.aportantes
-      .where((a) => normal(a.nombre) == normal(aportante.text))
-      .firstOrNull;
+  List<Aportante> get _homonimos => [
+    for (final a in almacen.datos.aportantes)
+      if (normal(a.nombre) == normal(aportante.text)) a,
+  ];
+  Aportante? get _homonimo => _homonimos.firstOrNull;
+
+  /// Un inactivo no sale en la lista, pero escribir su nombre completo lo reconoce.
+  Aportante? get _inactivo {
+    if (!_puedeAgregar) return null;
+    final a = _homonimos.singleOrNull;
+    return a == null || a.activo ? null : a;
+  }
+
   // Al editar un sobre antiguo o con un homónimo, la decisión es del usuario.
   bool get _agregar =>
       _puedeAgregar && (_alDirectorio ?? (widget.original == null && _homonimo == null));
@@ -285,7 +298,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
       return;
     }
     final nuevo = _agregar ? _personaNueva(almacen.datos.siguienteCodigo()) : null;
-    final codigo = nuevo?.codigo ?? dueno?.codigo ?? persona.text.trim();
+    final codigo = nuevo?.codigo ?? dueno?.codigo ?? _inactivo?.codigo ?? persona.text.trim();
     final nuevos = <Ingreso>[
       for (var i = 0; i < usadas.length; i++)
         Ingreso(
@@ -476,13 +489,16 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
               title: Text(tr('Agregar al directorio')),
               subtitle: Text(_homonimo == null
                   ? tr('Se le asignará el código {0}', [almacen.datos.siguienteCodigo()])
+                  : _inactivo != null
+                  ? tr('{0} ({1}) está inactivo. El sobre llevará su código. Active esto si es otra persona.', [_inactivo!.nombre, _inactivo!.codigo])
                   : tr('Ya existe {0} ({1}). Elíjalo en la lista o active esto si es otra persona.', [_homonimo!.nombre, _homonimo!.codigo])),
               value: _agregar,
               onChanged: (v) => setState(() => _alDirectorio = v),
             ),
-          if (_agregar)
+          if (_agregar) ...[
+            SelectorMiembro(!_visita, (v) => setState(() => _visita = !v)),
             Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(top: 4, bottom: 12),
               child: Row(
                 children: [
                   Expanded(
@@ -497,6 +513,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                 ],
               ),
             ),
+          ],
           Material(
             color: Theme.of(context).cardTheme.color,
             borderRadius: BorderRadius.circular(14),

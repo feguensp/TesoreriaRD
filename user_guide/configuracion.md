@@ -62,6 +62,8 @@ El mismo tiempo vale para la huella y para el PIN del perfil. Si el sistema cier
 
 ## Ajuste la aplicación
 
+<img src="../images/pantallas/12-aplicacion.png" width="260" alt="Ajustes de la aplicación en filas con su valor actual">
+
 En **Iglesia → Aplicación**, cada fila muestra su valor actual. Tóquela para cambiar el idioma, el tema, el tamaño, la letra o las animaciones. **Avisos** abre las [preferencias de la agenda](agenda.md#interprete-la-proyección-y-los-avisos). **Acerca de** muestra la versión y las licencias, con enlaces a la privacidad, la seguridad y el reporte de errores. Esos enlaces se abren en el navegador y necesitan internet.
 
 **Idioma** cambia las pantallas, los PDF y el Excel entre español, inglés y francés. Los textos que usted escribió se conservan, incluidos los nombres de cuentas y departamentos que agregó o cambió.

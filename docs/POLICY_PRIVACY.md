@@ -23,7 +23,7 @@ datos. El desarrollador de la app, Feguens Poitevien, solo proporciona el progra
 
 Los escribe o adjunta la tesorería:
 
-- Aportantes: nombre, apellido, código, fecha de registro, diezmos y ofrendas, fecha, número de recibo, forma de pago y notas.
+- Aportantes: nombre, apellido, código, fecha de registro, si es miembro o visita, si está activo, diezmos y ofrendas, fecha, número de recibo, forma de pago y notas.
 - Responsables: nombres del tesorero y de otros responsables, y de las personas con perfil en la app, con su
   rol. El tesorero y el primer anciano se agregan también al directorio de aportantes.
 - Beneficiarios de gastos y solicitudes: nombre, concepto y monto.
@@ -34,7 +34,7 @@ Los escribe o adjunta la tesorería:
 - Acceso: una comprobación del PIN de cada perfil, no el PIN, y los intentos fallidos con su hora.
 - Preferencias: idioma, letra, tamaño, apariencia y tiempo para volver a pedir acceso.
 
-Los aportes a una iglesia pueden revelar las creencias de una persona. Por eso deben tratarse con especial
+Los aportes a una iglesia y ser miembro de ella pueden revelar las creencias de una persona. Por eso deben tratarse con especial
 reserva.
 
 La app no recoge la ubicación, los contactos, el micrófono ni identificadores de publicidad.

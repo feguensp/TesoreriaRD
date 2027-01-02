@@ -152,7 +152,7 @@ class PantallaAportantes extends StatefulWidget {
 class _PantallaAportantesState extends State<PantallaAportantes> {
   String texto = '';
   OrdenDirectorio? _orden; // null: el guardado
-  bool? activos;
+  bool? activos, miembros;
   bool sinApellido = false;
   String registrados = ''; // '', 'mes' o un año
 
@@ -170,6 +170,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
   bool _pasa(Aportante a) {
     final r = a.registro, hoy = DateTime.now();
     return (activos == null || a.activo == activos) &&
+        (miembros == null || a.miembro == miembros) &&
         (!sinApellido || a.apellido.isEmpty) &&
         switch (registrados) {
           '' => true,
@@ -212,12 +213,22 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
               },
             ),
             Selector(
-              etiqueta: tr('Mostrar'),
+              etiqueta: tr('Miembros y visitas'),
+              valor: miembros == null ? '' : '$miembros',
+              opciones: {
+                '': tr('Todos'),
+                'true': tr('Solo miembros'),
+                'false': tr('Solo visitas'),
+              },
+              alCambiar: (v) => cambiar(() => miembros = v.isEmpty ? null : v == 'true'),
+            ),
+            Selector(
+              etiqueta: tr('Estado'),
               valor: activos == null ? '' : '$activos',
               opciones: {
                 '': tr('Todos'),
                 'true': tr('Solo activos'),
-                'false': tr('Los que no se sugieren'),
+                'false': tr('Solo inactivos'),
               },
               alCambiar: (v) => cambiar(() => activos = v.isEmpty ? null : v == 'true'),
             ),
@@ -251,8 +262,10 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
   );
 
   List<(String, VoidCallback)> get _filtros => [
+    if (miembros != null)
+      (miembros! ? tr('Solo miembros') : tr('Solo visitas'), () => miembros = null),
     if (activos != null)
-      (activos! ? tr('Solo activos') : tr('Los que no se sugieren'), () => activos = null),
+      (activos! ? tr('Solo activos') : tr('Solo inactivos'), () => activos = null),
     if (sinApellido) (tr('Solo sin apellido'), () => sinApellido = false),
     if (registrados.isNotEmpty)
       (
@@ -401,7 +414,8 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                           leading: Iniciales(a.nombre),
                           subtitle: Text(
                             [
-                              a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo]),
+                              a.codigo,
+                              if (!a.miembro || !a.activo) describirAportante(a),
                               if (orden == OrdenDirectorio.fecha && r != null) fechaCorta(r),
                             ].join(', '),
                           ),
@@ -420,9 +434,9 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                             itemBuilder: (_) => [
                               PopupMenuItem(value: 'editar', child: Text(tr('Editar'))),
                               PopupMenuItem(
-                                value: 'sugerir',
+                                value: 'estado',
                                 child: Text(
-                                  a.activo ? tr('Dejar de sugerir') : tr('Volver a sugerir'),
+                                  a.activo ? tr('Marcar como inactivo') : tr('Marcar como activo'),
                                 ),
                               ),
                             ],

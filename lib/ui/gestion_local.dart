@@ -30,6 +30,9 @@ Future<Valores?> pedir(
   Set<String> importes = const {},
   Opciones? seleccion,
   Set<String>? marcados,
+
+  /// Lo que no es texto ni lista. Recibe cómo redibujar el diálogo.
+  List<Widget> Function(VoidCallback refrescar)? extra,
 }) async {
   for (final e in campos.entries) {
     if (e.value != null && e.value!.isEmpty) {
@@ -95,6 +98,7 @@ Future<Valores?> pedir(
                             ),
                     ),
                   ),
+                ...?extra?.call(() => actualizar(() {})),
                 if (seleccion != null)
                   for (final o in seleccion.entries)
                     CheckboxListTile(

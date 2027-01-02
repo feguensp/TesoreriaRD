@@ -79,6 +79,8 @@ poder probar pantallas con datos falsos. No hace falta un paquete de estado.
 ## Datos
 
 - Archivo `tesoreria.json`: `{app, version, creado, datos}`.
+- Respaldo exportado, `.tsrb`: 5 bytes de marca (`‰TSRB`), 1 de versión, 16 de sal, 12 de nonce, el JSON anterior
+  cifrado con AES-256-GCM y 16 de comprobación. La versión 2 guardaba lo mismo en un JSON, y se sigue leyendo.
 - `datos` tiene los datos de la iglesia y un "libro" por año.
 - Cada libro: cuentas, conceptos, departamentos, categorías, ingresos, egresos, traslados,
   extractos, partidas en tránsito y conteos.
