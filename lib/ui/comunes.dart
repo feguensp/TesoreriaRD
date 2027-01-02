@@ -29,7 +29,7 @@ const mimePdf = 'application/pdf';
 const mimeExcel = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const mimeJson = 'application/json';
 
-void aviso(BuildContext context, String texto) {
+void aviso(BuildContext context, String texto, {SnackBarAction? accion}) {
   // El pie lleva el botón de guardar: el aviso sale encima para no taparlo.
   var pie = 0.0;
   void buscar(Element e) {
@@ -47,6 +47,10 @@ void aviso(BuildContext context, String texto) {
     ..showSnackBar(
       SnackBar(
         content: Text(texto),
+        action: accion,
+        // Con un botón, Flutter lo dejaría fijo hasta tocarlo.
+        persist: false,
+        duration: Duration(seconds: accion == null ? 4 : 7),
         behavior: pie > 0 ? SnackBarBehavior.floating : null,
         margin: pie > 0 ? EdgeInsets.fromLTRB(16, 0, 16, pie + 8) : null,
       ),
@@ -78,6 +82,9 @@ mixin AvisaAlSalir<T extends StatefulWidget> on State<T> {
   /// Todo lo que la persona puede cambiar en el formulario.
   List<Object?> get valores;
   bool get guardando;
+
+  /// Lo que hay ahora pasa a ser el punto de partida.
+  void reiniciarValores() => _iniciales = null;
 
   /// Envuelve la pantalla. El primer dibujo fija los valores de partida.
   Widget protegido(Widget pantalla) {

@@ -68,15 +68,20 @@ void main() {
   });
   testWidgets('Revisar destinatario y cancelar sin exportar', (t) async {
     await t.pumpWidget(const MaterialApp(home: GestionLocal(Seccion.aportes)));
-    await t.tap(find.text('Preparar estado'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 500));
-    await t.tap(find.text('Guardar'));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 500));
+    await t.tap(find.text('Elegir a la persona'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'UNO');
+    await t.pumpAndSettle();
+    expect(find.text('dos'), findsNothing);
+    await t.tap(find.text('uno'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Continuar'));
+    await t.pumpAndSettle();
     expect(find.text('Verifique el destinatario'), findsOneWidget);
-    expect(find.textContaining('Privado, código uno'), findsOneWidget);
-    expect(find.textContaining('Privado, código dos'), findsNothing);
+    for (final x in ['Privado', 'uno', '1 sobre', 'Es para Privado']) {
+      expect(find.text(x), findsOneWidget, reason: x);
+    }
+    expect(find.text('dos'), findsNothing);
     await t.tap(find.text('Cancelar'));
     await t.pumpAndSettle();
   });

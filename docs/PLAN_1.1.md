@@ -10,7 +10,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 | --- | --- | --- |
 | D1 | ¿Qué puede hacer cada rol? | La [tabla de permisos](#permisos-por-rol): los seis ven toda la información; solo Tesorero y Asistente registran |
 | D2 | ¿Qué pasa si se olvida el PIN? | El tesorero pone uno nuevo a los demás. Si lo olvida el único tesorero, se restablece con el bloqueo del dispositivo y queda en la bitácora |
-| D3 | ¿A dónde va el Fondo de Inversión? | Confirmarlo con el campo. Hoy queda en la iglesia y se reparte entre los departamentos, sin destino fijo |
+| D3 | ¿A dónde va el Fondo de Inversión? | **Decidido:** se queda en la iglesia local y va a gastos generales. Solo en libros nuevos |
 | D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | **Decidido:** a un fondo temporal de Construcción, que se abre solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
 | D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | Sí, solo en libros nuevos |
 | D6 | ¿Qué pasa con Radio Amanecer en otros campos? | **Decidido:** se muestra siempre, con 3 % en la Asociación Central Dominicana y 0 % en los demás. Ahí se queda el 60 % en la iglesia |
@@ -69,17 +69,17 @@ La sigla ayuda a elegir. En el membrete sale el nombre completo. Confirmar las s
 
 | ID | Cambio | Se acepta cuando |
 | --- | --- | --- |
-| S1 | Al guardar un sobre nuevo no se pregunta si compartir. Un aviso confirma «Sobre S-0012 guardado», con la opción «Compartir recibo», y el formulario queda vacío. Se conservan fecha, cuenta y método, y avanza el número. Al editar, se cierra como ahora | Se registran cinco sobres seguidos sin diálogos. Salir con el formulario vacío no pregunta nada |
-| S2 | Si el concepto ya tiene destino, solo se pide el monto: gratitud, ofrenda especial, decimotercer sábado, recolección, pro-templo, acción social, intereses y excedente. El Fondo de Inversión depende de D3 | El departamento solo aparece en conceptos sin destino. Un sobre antiguo conserva el suyo al editarlo |
-| S3 | Identificadores distintos a la vista: `A001` para aportantes y `S-0001` para sobres. El número de recibo guardado no cambia | No se confunden en listas, búsqueda ni PDF |
-| S4 | Nombre y apellido separados, y fecha de registro. La fecha sale del primer registro o, si no hay, del primer sobre. Los nombres existentes no se parten solos: una lista «Revisar apellidos» propone la división | Ningún nombre cambia sin confirmarlo |
-| S5 | Directorio: ordenar por nombre, apellido, código o fecha. Filtrar por activos, sin apellido y fecha de registro | El orden elegido se conserva |
-| S6 | Registrar desde el sobre. Ya existe («Agregar al directorio»); se ajusta a nombre y apellido | No se pierde lo escrito en el sobre |
-| S7 | Agregar varios: pegar una lista o importar `.txt`, `.csv` o `.xlsx`. Vista previa con repetidos marcados antes de guardar. Un `.xls` antiguo se reconoce y se pide guardarlo como `.xlsx` | 200 nombres se guardan en una sola operación; cancelar no deja ninguno |
-| S8 | El tesorero y el primer anciano entran solos al directorio al guardar sus nombres. Si ya están, no se duplican. Si cambia el cargo, la persona anterior permanece | Guardar dos veces no crea repetidos |
-| S9 | Pantalla del aportante: al tocarlo se ven sus sobres y el total, con filtros por año, meses y concepto, sin generar un informe. Desde ahí se abre el sobre, se edita la persona o se prepara el estado | El total coincide con el del PDF para el mismo período |
-| S10 | Estado de aportes: título, descripción y un botón. La persona se elige con buscador, no en un menú largo | Se encuentra a alguien entre 300 |
-| S11 | Verificación del destinatario: nombre y código grandes, período, cantidad de sobres, total y detalle plegado. Botón «Es para {nombre}» | Se reconoce a la persona sin leer el detalle |
+| S1 | **Hecha.** Al guardar un sobre nuevo no se pregunta si compartir. Un aviso confirma «Sobre S-0012 guardado», con la opción «Compartir recibo», y el formulario queda vacío. Se conservan fecha, cuenta y método, y avanza el número. Al editar, se cierra como ahora | Se registran cinco sobres seguidos sin diálogos. Salir con el formulario vacío no pregunta nada |
+| S2 | **Hecha.** Si el concepto ya tiene destino, solo se pide el monto: gratitud, ofrenda especial, decimotercer sábado, recolección, pro-templo, acción social, intereses y excedente. También el Fondo de Inversión (D3) | El departamento solo aparece en conceptos sin destino. Un sobre antiguo conserva el suyo al editarlo |
+| S3 | **Hecha.** Identificadores distintos a la vista: `A001` para aportantes y `S-0001` para sobres. El número de recibo guardado no cambia | No se confunden en listas, búsqueda ni PDF |
+| S4 | **Hecha.** Nombre y apellido separados, y fecha de registro. La fecha sale del primer registro o, si no hay, del primer sobre. Los nombres existentes no se parten solos: una lista «Revisar apellidos» propone la división | Ningún nombre cambia sin confirmarlo |
+| S5 | **Hecha.** Directorio: ordenar por nombre, apellido, código o fecha. Filtrar por activos, sin apellido y fecha de registro | El orden elegido se conserva |
+| S6 | **Hecha.** Registrar desde el sobre. Ya existe («Agregar al directorio»); se ajusta a nombre y apellido | No se pierde lo escrito en el sobre |
+| S7 | **Hecha.** Agregar varios: pegar una lista o importar `.txt`, `.csv` o `.xlsx`. Vista previa con repetidos marcados antes de guardar. Un `.xls` antiguo se reconoce y se pide guardarlo como `.xlsx` | 200 nombres se guardan en una sola operación; cancelar no deja ninguno |
+| S8 | **Hecha.** El tesorero y el primer anciano entran solos al directorio al guardar sus nombres. Si ya están, no se duplican. Si cambia el cargo, la persona anterior permanece | Guardar dos veces no crea repetidos |
+| S9 | **Hecha.** Pantalla del aportante: al tocarlo se ven sus sobres y el total, con filtros por año, meses y concepto, sin generar un informe. Desde ahí se abre el sobre, se edita la persona o se prepara el estado | El total coincide con el del PDF para el mismo período |
+| S10 | **Hecha.** Estado de aportes: título, descripción y un botón. La persona se elige con buscador, no en un menú largo | Se encuentra a alguien entre 300 |
+| S11 | **Hecha.** Verificación del destinatario: nombre y código grandes, período, cantidad de sobres, total y detalle plegado. Botón «Es para {nombre}» | Se reconoce a la persona sin leer el detalle |
 
 ## Entrega 5 · Perfiles, PIN y bloqueo
 

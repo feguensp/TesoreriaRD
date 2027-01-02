@@ -118,6 +118,8 @@ Cuatro páginas y un botón central. Cada cosa vive en un solo lugar.
 | Iglesia | ¿Quiénes somos y cómo trabaja la app? | Perfil, responsables, reglas, aplicación, datos, sesión |
 
 - Los formularios llevan la etiqueta encima del campo y un pie fijo con el total y el botón.
+- Al guardar un sobre, el formulario queda listo para el siguiente. Compartir el recibo es un botón del aviso, no una pregunta.
+- Los aportantes se ven como `A001` y los sobres como `S-0001`.
 - El sobre trae puestos Diezmo y Ofrenda; los demás conceptos se agregan, en el orden elegido en Reglas.
   Lo que se deja en blanco no se guarda.
 - Los avisos salen encima del pie, para no tapar el botón de guardar.
@@ -132,7 +134,7 @@ equivalente en el resumen anual.
 
 - Español, frases cortas, sin tecnicismos. Sin mayúsculas sostenidas ni puntos medios (·).
 - El botón dice lo que hace: "Guardar sobre", "Crear respaldo", "Restaurar".
-- El aviso repite el verbo: "Sobre guardado".
+- El aviso repite el verbo: "Sobre S-0012 guardado".
 - Errores: qué pasó y cómo resolverlo. "Escriba el monto. Ejemplo: 1,250.50".
 - Listas vacías invitan a actuar: "Sin ingresos en enero. Toque + para anotar un sobre".
 

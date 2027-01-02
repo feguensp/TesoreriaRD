@@ -7,11 +7,11 @@ import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
 import '../modelos.dart';
-import '../pdf.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
 import 'acceso.dart';
 import 'iconos.dart';
+import 'persona.dart';
 
 typedef Opciones = Map<String, String>;
 typedef Valores = Map<String, String>;
@@ -497,53 +497,29 @@ class _GestionLocalState extends State<GestionLocal> {
 
   List<Widget> aportes() => [
     Text(
-      tr('Asigne un código único en cada sobre. Los aportes sin código o sin nombre no se incluyen.'),
+      tr('Un PDF con los diezmos y ofrendas de una persona en los meses que elija. Solo cuenta los sobres con su código.'),
     ),
-    accion(tr('Preparar estado'), () async {
-      final v = await pedir(context, tr('Estado de aportes'), {
-        'Aportante': {
-          for (final i in l.ingresos)
-            if (i.personaId.isNotEmpty && i.aportante.isNotEmpty)
-              i.personaId: '${i.aportante}, ${i.personaId}',
-        },
-        'Desde': mesesLibro,
-        'Hasta': mesesLibro,
-      });
-      if (v == null || !mounted) return;
-      final filas = d.estado(v['Aportante']!, int.parse(v['Desde']!), int.parse(v['Hasta']!));
-      final quien = d.nombreDeEstado(v['Aportante']!, filas);
-      final total = filas.fold<int>(0, (n, i) => n + i.monto);
-      final nombre = tr('{0}, código {1}', [quien, v['Aportante']]);
-      final texto = [
-        tr('{0}. Estado de aportes {1}', [
-          d.iglesia.trim().isEmpty ? tr(nombreOficial) : d.iglesia,
-          l.anio,
-        ]),
-        nombre,
-        tr('De {0} a {1}', [mesesLibro[v['Desde']], mesesLibro[v['Hasta']]]),
-        for (final i in filas)
-          tr('{0} Recibo {1}, {2}, {3}', [fechaBreve(i.fecha), i.recibo, l.nombreConcepto(i.conceptoId), rd(i.monto)]),
-        tr('Total {0}', [rd(total)]),
-      ].join('\n');
-      if (await confirmar(
-            context,
-            tr('Verifique el destinatario'),
-            tr('{0}\n\nEntregue el estado únicamente a {1}.', [texto, nombre]),
-            boton: tr('Continuar'),
-          ) &&
-          mounted) {
-        await generarPdf(
-          context,
-          'Aportes_${l.anio}_${nuevoId()}.pdf',
-          () => pdfEstadoIndividual(
-            d,
-            v['Aportante']!,
-            int.parse(v['Desde']!),
-            int.parse(v['Hasta']!),
-            logo: almacen.logo,
-          ),
-        );
-      }
-    }),
+    const SizedBox(height: 12),
+    FilledButton(
+      onPressed: () => intentar(context, _prepararEstado),
+      child: Text(tr('Elegir a la persona')),
+    ),
   ];
+
+  Future<void> _prepararEstado() async {
+    final codigo = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const ElegirAportante()),
+    );
+    if (codigo == null || !mounted) return;
+    final v = await pedir(
+      context,
+      d.aportante(codigo)?.nombre ?? codigo,
+      {'Desde': mesesLibro, 'Hasta': mesesLibro},
+      iniciales: {'Hasta': '${almacen.mes}'},
+      boton: tr('Continuar'),
+    );
+    if (v == null || !mounted) return;
+    await entregarEstado(context, codigo, int.parse(v['Desde']!), int.parse(v['Hasta']!));
+  }
 }

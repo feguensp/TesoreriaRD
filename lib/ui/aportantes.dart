@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 
 import '../almacen.dart';
 import '../aportantes.dart';
+import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
+import '../tema.dart';
 import 'adaptable.dart';
+import 'agregar_varios.dart';
 import 'comunes.dart';
-import 'gestion_local.dart' show intentar, pedir;
+import 'gestion_local.dart' show intentar;
 import 'iconos.dart';
+import 'persona.dart';
 
 /// Nombre con sugerencias de los ya usados. Se puede escribir uno nuevo.
 class CampoNombre extends StatefulWidget {
@@ -146,18 +150,126 @@ class PantallaAportantes extends StatefulWidget {
 
 class _PantallaAportantesState extends State<PantallaAportantes> {
   String texto = '';
+  OrdenDirectorio? _orden; // null: el guardado
+  bool? activos;
+  bool sinApellido = false;
+  String registrados = ''; // '', 'mes' o un año
+
+  OrdenDirectorio get orden =>
+      _orden ??
+      OrdenDirectorio.values.asNameMap()[TemaActual.talVez(context)?.ordenDirectorio] ??
+      OrdenDirectorio.nombre;
+
+  void _ordenar(String v) {
+    setState(() => _orden = OrdenDirectorio.values.byName(v));
+    // Si no se puede guardar la preferencia, el orden vale mientras la pantalla esté abierta.
+    TemaActual.talVez(context)?.elegirOrdenDirectorio(v).ignore();
+  }
+
+  bool _pasa(Aportante a) {
+    final r = a.registro, hoy = DateTime.now();
+    return (activos == null || a.activo == activos) &&
+        (!sinApellido || a.apellido.isEmpty) &&
+        switch (registrados) {
+          '' => true,
+          'mes' => r != null && r.year == hoy.year && r.month == hoy.month,
+          _ => '${r?.year}' == registrados,
+        };
+  }
+
+  Widget _panel(VoidCallback refrescar) {
+    final anios = {
+      for (final a in almacen.datos.aportantes)
+        if (a.registro != null) a.registro!.year,
+    }.toList()..sort((a, b) => b - a);
+    void cambiar(VoidCallback f) {
+      setState(f);
+      refrescar();
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(tr('Ordenar y filtrar'), style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 14),
+            Selector(
+              etiqueta: tr('Orden'),
+              valor: orden.name,
+              opciones: {
+                OrdenDirectorio.nombre.name: tr('Por nombre'),
+                OrdenDirectorio.apellido.name: tr('Por apellido'),
+                OrdenDirectorio.codigo.name: tr('Por código'),
+                OrdenDirectorio.fecha.name: tr('Los más recientes primero'),
+              },
+              alCambiar: (v) {
+                _ordenar(v);
+                refrescar();
+              },
+            ),
+            Selector(
+              etiqueta: tr('Mostrar'),
+              valor: activos == null ? '' : '$activos',
+              opciones: {
+                '': tr('Todos'),
+                'true': tr('Solo activos'),
+                'false': tr('Los que no se sugieren'),
+              },
+              alCambiar: (v) => cambiar(() => activos = v.isEmpty ? null : v == 'true'),
+            ),
+            Selector(
+              etiqueta: tr('Fecha de registro'),
+              valor: registrados,
+              opciones: {
+                '': tr('Cualquiera'),
+                'mes': tr('Este mes'),
+                for (final a in anios) '$a': '$a',
+              },
+              alCambiar: (v) => cambiar(() => registrados = v),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(tr('Solo sin apellido')),
+              value: sinApellido,
+              onChanged: (v) => cambiar(() => sinApellido = v),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(context), child: Text(tr('Listo'))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _filtrar() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    builder: (_) => StatefulBuilder(builder: (_, refrescar) => _panel(() => refrescar(() {}))),
+  );
+
+  List<(String, VoidCallback)> get _filtros => [
+    if (activos != null)
+      (activos! ? tr('Solo activos') : tr('Los que no se sugieren'), () => activos = null),
+    if (sinApellido) (tr('Solo sin apellido'), () => sinApellido = false),
+    if (registrados.isNotEmpty)
+      (
+        registrados == 'mes' ? tr('Registrados este mes') : tr('Registrados en {0}', [registrados]),
+        () => registrados = '',
+      ),
+  ];
 
   Future<void> _agregar() => intentar(context, () async {
-    final v = await pedir(
+    final nuevo = await pedirPersona(
       context,
       tr('Nuevo aportante'),
-      {'Nombre': null, 'Código': null},
-      iniciales: {'Código': almacen.datos.siguienteCodigo()},
+      Aportante(almacen.datos.siguienteCodigo(), ''),
+      conCodigo: true,
     );
-    if (v == null || !mounted) return;
-    final nombre = v['Nombre']!;
+    if (nuevo == null || !mounted) return;
     final igual = almacen.datos.aportantes
-        .where((a) => normal(a.nombre) == normal(nombre))
+        .where((a) => normal(a.nombre) == normal(nuevo.nombre))
         .firstOrNull;
     if (igual != null &&
         !await confirmar(
@@ -172,48 +284,97 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
         )) {
       return;
     }
-    await almacen.operar(
-      (d, u) => d.guardarAportante(u, Aportante(v['Código']!, nombre), nuevo: true),
-    );
+    await almacen.operar((d, u) => d.guardarAportante(u, nuevo, nuevo: true));
   });
 
-  Future<void> _renombrar(Aportante a) => intentar(context, () async {
-    final v = await pedir(
-      context,
-      tr('Editar {0}', [a.codigo]),
-      {'Nombre': null},
-      iniciales: {'Nombre': a.nombre},
-      nota: tr('Los sobres registrados conservan el nombre con que se anotaron.'),
+  Future<void> _elegirComo() async {
+    final varios = await showModalBottomSheet<bool>(
+      context: context,
+      builder: (hoja) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 8),
+            Renglon(
+              tr('Una persona'),
+              icono: Iconos.persona,
+              alTocar: () => Navigator.pop(hoja, false),
+            ),
+            Renglon(
+              tr('Agregar varios'),
+              icono: Iconos.departamentos,
+              nota: tr('Pegar una lista o importar un archivo'),
+              alTocar: () => Navigator.pop(hoja, true),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
     );
-    if (v == null) return;
-    await almacen.operar(
-      (d, u) => d.guardarAportante(u, Aportante(a.codigo, v['Nombre']!, activo: a.activo)),
-    );
-  });
+    if (varios == null || !mounted) return;
+    if (varios) {
+      abrir(context, const PantallaAgregarVarios());
+    } else {
+      await _agregar();
+    }
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: almacen,
     builder: (context, _) {
       final todos = almacen.datos.aportantes;
-      final lista = buscarAportantes(todos, texto);
+      final lista = ordenarAportantes(
+        buscarAportantes(todos, texto).where(_pasa).toList(),
+        orden,
+      );
+      final porRevisar = PantallaRevisarApellidos.pendientes().length;
+      final filtros = _filtros;
       return Scaffold(
         appBar: AppBar(title: Text(tr('Directorio de aportantes'))),
         body: Column(
           children: [
             Padding(
-              padding: margen(context, lado: 12, arriba: 12, abajo: 12),
-              child: TextField(
-                contextMenuBuilder: menuDeTexto,
-                magnifierConfiguration: lupa(context),
-                decoration: InputDecoration(
-                  prefixIcon: const Icono(Iconos.buscar),
-                  hintText: tr('Buscar por nombre o código'),
-                  isDense: true,
-                ),
-                onChanged: (v) => setState(() => texto = v),
+              padding: margen(context, lado: 12, arriba: 12, abajo: 8),
+              child: Row(
+                children: [
+                  Expanded(child: BuscadorAportantes((v) => setState(() => texto = v))),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    tooltip: tr('Ordenar y filtrar'),
+                    onPressed: _filtrar,
+                    icon: const Icono(Iconos.filtrar),
+                  ),
+                ],
               ),
             ),
+            if (filtros.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final (nombre, quitar) in filtros)
+                    InputChip(
+                      deleteIcon: const Icono(Iconos.quitar, tamano: 18),
+                      label: Text(nombre),
+                      deleteButtonTooltipMessage: tr('Quitar filtro'),
+                      onDeleted: () => setState(quitar),
+                    ),
+                ],
+              ),
+            if (porRevisar > 0)
+              Padding(
+                padding: margen(context, lado: 12, arriba: 4, abajo: 4),
+                child: Grupo([
+                  Renglon(
+                    tr('Revisar apellidos'),
+                    icono: Iconos.informacion,
+                    nota: porRevisar == 1
+                        ? tr('1 persona sin apellido separado')
+                        : tr('{0} personas sin apellido separado', [porRevisar]),
+                    alTocar: () => abrir(context, const PantallaRevisarApellidos()),
+                  ),
+                ]),
+              ),
             Expanded(
               child: lista.isEmpty
                   ? Padding(
@@ -231,28 +392,34 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
                       itemCount: lista.length,
                       itemBuilder: (context, i) {
                         final a = lista[i];
+                        final r = a.registro;
                         return ListTile(
-                          title: Text(a.nombre),
+                          title: Text(
+                            orden == OrdenDirectorio.apellido ? a.porApellido : a.nombre,
+                          ),
                           leading: Iniciales(a.nombre),
                           subtitle: Text(
-                            a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo]),
+                            [
+                              a.activo ? a.codigo : tr('{0}, no se sugiere', [a.codigo]),
+                              if (orden == OrdenDirectorio.fecha && r != null) fechaCorta(r),
+                            ].join(', '),
                           ),
-                          onTap: () => _renombrar(a),
-                          trailing: PopupMenuButton<bool>(
+                          onTap: () => abrir(context, PantallaAportante(a.codigo)),
+                          trailing: PopupMenuButton<String>(
                             icon: const Icono(Iconos.opciones),
                             tooltip: tr('Opciones'),
-                            onSelected: (activo) => intentar(
-                              context,
-                              () => almacen.operar(
-                                (d, u) => d.guardarAportante(
-                                  u,
-                                  Aportante(a.codigo, a.nombre, activo: activo),
-                                ),
-                              ),
-                            ),
+                            onSelected: (v) => v == 'editar'
+                                ? editarAportante(context, a)
+                                : intentar(
+                                    context,
+                                    () => almacen.operar(
+                                      (d, u) => d.guardarAportante(u, a.con(activo: !a.activo)),
+                                    ),
+                                  ),
                             itemBuilder: (_) => [
+                              PopupMenuItem(value: 'editar', child: Text(tr('Editar'))),
                               PopupMenuItem(
-                                value: !a.activo,
+                                value: 'sugerir',
                                 child: Text(
                                   a.activo ? tr('Dejar de sugerir') : tr('Volver a sugerir'),
                                 ),
@@ -267,7 +434,7 @@ class _PantallaAportantesState extends State<PantallaAportantes> {
         ),
         floatingActionButton: FloatingActionButton(
           tooltip: tr('Agregar aportante'),
-          onPressed: _agregar,
+          onPressed: _elegirComo,
           child: const Icono(Iconos.agregar),
         ),
       );

@@ -144,11 +144,11 @@ class _VistaMovimientosState extends State<VistaMovimientos> {
           _Clase.entro,
           s.first.fecha,
           s.first.aportante.isEmpty ? tr('Anónimo') : s.first.aportante,
-          '${s.first.recibo.isEmpty ? tr('Sin recibo') : tr('Sobre {0}', [s.first.recibo])}: '
+          '${s.first.recibo.isEmpty ? tr('Sin recibo') : tr('Sobre {0}', [numeroSobre(s.first.recibo)])}: '
               '${enumerar(s.map((i) => l.nombreConcepto(i.conceptoId).toLowerCase()).toSet())}',
           s.fold(0, (a, i) => a + i.monto),
           () => FormIngreso(original: s.first),
-          buscar: '${l.nombreCuenta(s.first.cuentaId)} ${trDato(s.first.metodo)} ${s.first.nota}',
+          buscar: '${s.first.recibo} ${s.first.personaId} ${l.nombreCuenta(s.first.cuentaId)} ${trDato(s.first.metodo)} ${s.first.nota}',
         ),
       for (final e in l.egresos)
         if (visible(e.fecha))

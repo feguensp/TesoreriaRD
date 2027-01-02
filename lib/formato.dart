@@ -49,6 +49,17 @@ int? leerMonto(String texto) {
 
 /// Un campo opcional es válido si está vacío o si se entiende como monto.
 /// «20», «20.5» o «20,5 %» como fracción. Vacío es 0; null si no es un número.
+String limpiarRecibo(String recibo) {
+  final t = recibo.trim();
+  return RegExp(r'^[Ss]-?(\d+)$').firstMatch(t)?[1] ?? t;
+}
+
+/// El número del sobre a la vista: «S-0012». Los que no son solo cifras se muestran como están.
+String numeroSobre(String recibo) {
+  final t = limpiarRecibo(recibo);
+  return RegExp(r'^\d+$').hasMatch(t) ? 'S-${t.padLeft(4, '0')}' : t;
+}
+
 double? leerPorcentaje(String texto) {
   final limpio = texto.trim().replaceAll(',', '.').replaceAll('%', '').trim();
   final valor = limpio.isEmpty ? 0.0 : double.tryParse(limpio);

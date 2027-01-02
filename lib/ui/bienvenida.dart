@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../almacen.dart';
+import '../aportantes.dart';
 import '../animaciones.dart';
 import '../avisos.dart';
 import '../datos_app.dart';
@@ -142,7 +143,8 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
     if (hasta > _Paso.firmas.index) {
       d
         ..tesorero = tesorero.text.trim()
-        ..anciano = anciano.text.trim();
+        ..anciano = anciano.text.trim()
+        ..anotarFirmantes(almacen.usuario);
     }
     if (hasta > _Paso.reparto.index) {
       l.conceptos.firstWhere((c) => c.id == _ofrenda.id)

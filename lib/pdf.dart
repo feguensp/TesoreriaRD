@@ -608,8 +608,8 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
     ..._tabla(
       [
         (tr('Fecha'), 13, false),
-        (tr('Sobre'), 9, false),
-        (tr('Aportante'), 24, false),
+        (tr('Sobre'), 10, false),
+        (tr('Aportante'), 23, false),
         (tr('Concepto'), 26, false),
         (tr('Cuenta'), 14, false),
         ('RD\$', 14, true),
@@ -617,7 +617,7 @@ Future<Uint8List> pdfMovimientos(Datos d, int mes, {Uint8List? logo}) async {
       [
         for (final i in ing)
           [
-            _fechaTabla(i.fecha), i.recibo, i.aportante.isEmpty ? tr('Anónimo') : i.aportante,
+            _fechaTabla(i.fecha), numeroSobre(i.recibo), i.aportante.isEmpty ? tr('Anónimo') : i.aportante,
             l.nombreConcepto(i.conceptoId), l.nombreCuenta(i.cuentaId), cifra(i.monto),
           ],
       ],
@@ -961,7 +961,7 @@ Future<Uint8List> pdfRecibo(Datos d, List<Ingreso> lineas, {Uint8List? logo}) as
   await _cargarFuentes();
   final l = d.libro;
   final primero = lineas.first;
-  final numero = primero.recibo.trim();
+  final numero = numeroSobre(primero.recibo);
   final doc = pw.Document(
     title: tr('Recibo de aporte'),
     author: d.iglesia,
@@ -1036,7 +1036,7 @@ Future<Uint8List> pdfEstadoIndividual(
         ],
         [
           for (final i in filas)
-            [_fechaTabla(i.fecha), i.recibo, l.nombreConcepto(i.conceptoId), cifra(i.monto)],
+            [_fechaTabla(i.fecha), numeroSobre(i.recibo), l.nombreConcepto(i.conceptoId), cifra(i.monto)],
         ],
         titulo: tr('Detalle'),
         total: [tr('Total'), '', '', cifra(total)],

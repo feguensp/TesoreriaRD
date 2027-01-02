@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../aportantes.dart';
 import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
@@ -340,7 +341,8 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
         ..diacono = diacono.text.trim()
         ..auditorLocal = auditorLocal.text.trim()
         ..auditorExterno = auditorExterno.text.trim()
-        ..logo = logo;
+        ..logo = logo
+        ..anotarFirmantes(almacen.usuario);
     });
   }
 

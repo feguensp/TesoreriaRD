@@ -18,6 +18,7 @@ Datos ejemplo() {
   l.enlazarConstruccion();
   l.conceptos.firstWhere((c) => c.id == 'ofrenda').radio = 0.03;
   l.conceptos.firstWhere((c) => c.id == 'social').deptoId = 'diacono';
+  l.conceptos.firstWhere((c) => c.id == 'inversion').deptoId = '';
   l.pendienteAnterior = j['pendienteAnterior'] as int;
   l.cuentas.add(Cuenta(id: 'reservas', nombre: 'Banreservas', tipo: 'Banco'));
   final cuentas = j['cuentas'] as Map<String, dynamic>;

@@ -14,9 +14,19 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Fondo temporal de Construcción, que recibe lo de pro-templo mientras la iglesia construye.
 - Tipos de cuenta: efectivo, de ahorro, corriente y de inversión. Las tres últimas funcionan como banco.
 - Icono y color en cada categoría de gasto, a elegir entre 42 iconos y 12 colores, y color en cada concepto de ingreso. Se ven en las listas, los movimientos y los gráficos.
+- Ficha de cada aportante, con sus sobres, el total y filtros por año, meses y concepto.
+- Agregar varios aportantes a la vez: se pega una lista o se importa un archivo `.txt`, `.csv` o `.xlsx`, y se revisa antes de guardar.
+- Nombre y apellido por separado y fecha de registro. «Revisar apellidos» propone la división de los nombres ya guardados y solo cambia los que usted marque.
+- El directorio se ordena por nombre, apellido, código o fecha, y se filtra.
+- El tesorero y el primer anciano entran al directorio al guardar sus nombres.
 
 ### Cambiado
 
+- Al guardar un sobre, el formulario queda listo para el siguiente, con la misma fecha, cuenta y método. El recibo se comparte desde el aviso.
+- El departamento solo se pide en los conceptos que no tienen destino.
+- Los sobres se muestran como S-0001, para no confundirlos con los aportantes (A001). El número guardado no cambia.
+- El estado de aportes se prepara buscando a la persona, y la verificación muestra su nombre, código, período y total.
+- En los libros nuevos, el Fondo de Inversión va a gastos generales. Los libros existentes no cambian.
 - Las cuentas «Banco» siguen igual, y la app pide elegir si son de ahorro, corriente o de inversión.
 - El icono, el color y la clase de cuenta de banco se pueden cambiar con meses cerrados, sin reabrirlos.
 - En los libros nuevos, «Ofrendas de predicadores / honorarios» se separa en «Ofrendas para invitados» y «Honorarios». Los libros existentes no cambian.

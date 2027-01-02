@@ -331,15 +331,15 @@ extension Gestion on Datos {
     });
   }
 
-  List<Ingreso> estado(String persona, int desde, int hasta) {
+  List<Ingreso> estado(String persona, int desde, int hasta, {Libro? de}) {
     exigir(
       persona.trim().isNotEmpty && desde >= 1 && desde <= hasta && hasta <= 12,
       tr('Revise código y período'),
     );
-    return libro.ingresos
+    return (de ?? libro).ingresos
         .where(
           (i) =>
-              i.personaId == persona &&
+              normal(i.personaId) == normal(persona) &&
               i.aportante.trim().isNotEmpty &&
               i.fecha.month >= desde &&
               i.fecha.month <= hasta,
@@ -531,6 +531,7 @@ void validarGestion(Datos datos) {
               (r['codigo'] as String).trim().isNotEmpty &&
               r['nombre'] is String &&
               r['activo'] is bool? &&
+              r['apellido'] is String? &&
               r['anterior'] is String?,
         );
       case 'Decisión':

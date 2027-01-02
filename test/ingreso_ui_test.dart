@@ -56,12 +56,17 @@ void main() {
     }
 
     Future<void> esperarGuardado() async {
-      for (var i = 0; i < 100 && find.text('Guardado').evaluate().isEmpty; i++) {
+      for (var i = 0; i < 100 && t.widget<TextField>(campo('Diezmo')).controller!.text.isNotEmpty; i++) {
         await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
         await t.pump();
       }
       await t.pumpAndSettle();
-      await t.tap(find.text('Cancelar'));
+      // Sin diálogos: queda listo el siguiente sobre, y salir no pregunta nada.
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text('Compartir recibo'), findsOneWidget);
+      expect(t.widget<TextField>(campo('Diezmo')).controller!.text, isEmpty);
+      expect(t.widget<TextField>(campo('¿De quién es?')).controller!.text, isEmpty);
+      await t.binding.handlePopRoute();
       await t.pumpAndSettle();
       expect(find.text('Abrir'), findsOneWidget);
     }
@@ -71,7 +76,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('A001'));
     await t.pumpAndSettle();
-    await t.tap(find.text('Recibo 0002'));
+    await t.tap(find.text('Recibo S-0002'));
     await t.pumpAndSettle();
     final codigo = campo('Código del aportante');
     expect(t.widget<TextField>(codigo).controller!.text, 'A001');
@@ -94,7 +99,7 @@ void main() {
     await t.pumpAndSettle();
     await t.enterText(campo('¿De quién es?'), 'Luis Mota');
     await t.pumpAndSettle();
-    await t.tap(find.text('Recibo 0002'));
+    await t.tap(find.text('Recibo S-0002'));
     await t.pumpAndSettle();
     expect(t.widget<TextField>(codigo).controller!.text, isEmpty);
     expect(find.textContaining('A002'), findsOneWidget);

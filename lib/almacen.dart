@@ -322,6 +322,10 @@ class Almacen extends ChangeNotifier {
     }
   });
 
+  /// Cada prueba de pantalla tiene su propio reloj: la cola de la anterior nunca avanzaría.
+  @visibleForTesting
+  void olvidarCola() => _cola = null;
+
   // La cola continúa incluso después de un error de escritura.
   Future<T> _encolar<T>(Future<T> Function() tarea) {
     final anterior = _cola;

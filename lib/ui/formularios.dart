@@ -17,6 +17,7 @@ import 'adaptable.dart';
 import 'aportantes.dart';
 import 'comunes.dart';
 import 'iconos.dart';
+import 'persona.dart';
 
 /// Con letra grande o poco ancho, el texto se ajusta para dejar sitio al total.
 Widget _botonGuardar(String texto, VoidCallback alPulsar) => ConstrainedBox(
@@ -71,6 +72,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
         fecha, fechaBanco, cuentaId, metodo, _alDirectorio,
         recibo.text, persona.text, aportante.text, nota.text,
         for (final x in lineas) ...[x.conceptoId, x.deptoId, x.monto.text],
+        _partes?.$2,
       ];
 
   late DateTime fecha;
@@ -82,9 +84,10 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
   final aportante = TextEditingController();
   final nota = TextEditingController();
   late final List<Ingreso> originales;
-  late final String sobreId;
+  late String sobreId;
   bool _guardando = false;
   bool? _alDirectorio; // null: según el caso
+  (String texto, String apellido)? _partes; // separación elegida para ese texto
   final lineas = <_Linea>[];
   bool _verRecibo = false, _verEntrada = false, _verNota = false;
 
@@ -103,16 +106,62 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     nota.text = o?.nota ?? '';
     originales = o == null ? [] : l.lineasSobre(o);
     sobreId = o == null || o.sobreId.isEmpty ? nuevoId() : o.sobreId;
-    if (o == null) {
-      for (final id in conceptosFijos) {
-        if (l.conceptos.any((c) => c.id == id)) lineas.add(_Linea(id, '', '', fija: true));
-      }
-      if (lineas.isEmpty) lineas.add(_Linea(l.conceptos.first.id, '', '', fija: true));
-    }
+    if (o == null) _lineasDeSiempre(l);
     _verNota = nota.text.isNotEmpty;
     for (final original in originales) {
       lineas.add(_Linea(original.conceptoId, original.deptoId, montoEditable(original.monto)));
     }
+  }
+
+  void _lineasDeSiempre(Libro l) {
+    for (final id in conceptosFijos) {
+      if (l.conceptos.any((c) => c.id == id)) lineas.add(_Linea(id, '', '', fija: true));
+    }
+    if (lineas.isEmpty) lineas.add(_Linea(l.conceptos.first.id, '', '', fija: true));
+  }
+
+  /// Deja listo el siguiente sobre. Se conservan la fecha, la cuenta y el método.
+  void _otroSobre() {
+    final usadas = [...lineas];
+    setState(() {
+      sobreId = nuevoId(); // También redibuja los campos desde cero.
+      for (final c in [persona, aportante, nota]) {
+        c.clear();
+      }
+      recibo.text = _siguienteRecibo(almacen.libro);
+      fechaBanco = null;
+      _alDirectorio = null;
+      _partes = null;
+      _verRecibo = _verEntrada = _verNota = false;
+      lineas.clear();
+      _lineasDeSiempre(almacen.libro);
+      _guardando = false;
+      reiniciarValores();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final x in usadas) {
+        x.monto.dispose();
+      }
+    });
+  }
+
+  /// Nombre y apellido con que entrará al directorio.
+  Aportante _personaNueva(String codigo) {
+    final texto = aportante.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+    final elegida = _partes;
+    final apellido = elegida != null && elegida.$1 == texto ? elegida.$2 : dividirNombre(texto).$2;
+    final nombres = texto.endsWith(apellido) ? texto.substring(0, texto.length - apellido.length) : texto;
+    return Aportante.partes(codigo, nombres, apellido);
+  }
+
+  Future<void> _separarNombre() async {
+    final p = _personaNueva('');
+    final v = await pedirPersona(context, tr('Nombre y apellido'), p);
+    if (v == null || !mounted) return;
+    setState(() {
+      aportante.text = v.nombre;
+      _partes = (v.nombre, v.apellido);
+    });
   }
 
   bool get _puedeAgregar =>
@@ -131,9 +180,21 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     lineas.add(_Linea((libres.firstOrNull ?? almacen.libro.conceptos.first).id, '', ''));
   });
 
+  /// Las reglas de una línea: las que tenía el sobre, o las de hoy.
+  Concepto? _regla(Libro l, int i) {
+    final x = lineas[i];
+    final anterior = i < originales.length && originales[i].conceptoId == x.conceptoId ? originales[i].regla : null;
+    return anterior ?? l.conceptos.where((c) => c.id == x.conceptoId).firstOrNull;
+  }
+
+  /// El departamento solo se pregunta si el concepto no dice a dónde va. Un sobre antiguo conserva el suyo.
+  bool _pideDepto(Libro l, int i) {
+    final c = _regla(l, i);
+    return lineas[i].deptoId.isNotEmpty || c != null && c.deptoId.isEmpty && c.local > 0.0000001;
+  }
+
   /// A dónde va el dinero de un concepto.
-  String _destino(Libro l, String conceptoId) {
-    final c = l.conceptos.where((c) => c.id == conceptoId).firstOrNull;
+  String _destino(Libro l, Concepto? c) {
     if (c == null) return '';
     if (c.local <= 0.0000001) return tr('Todo va al campo');
     final depto = c.deptoId.isEmpty ? '' : l.nombreDepto(c.deptoId);
@@ -211,7 +272,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     }
     if (_guardando) return;
     _guardando = true;
-    final numero = recibo.text.trim();
+    final numero = limpiarRecibo(recibo.text);
     final seguir = await revisarIngreso(
       context,
       recibo: o != null && o.recibo == numero ? null : numero,
@@ -222,7 +283,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
       _guardando = false;
       return;
     }
-    final nuevo = _agregar ? Aportante(almacen.datos.siguienteCodigo(), nombre) : null;
+    final nuevo = _agregar ? _personaNueva(almacen.datos.siguienteCodigo()) : null;
     final codigo = nuevo?.codigo ?? dueno?.codigo ?? persona.text.trim();
     final nuevos = <Ingreso>[
       for (var i = 0; i < usadas.length; i++)
@@ -231,7 +292,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
           regla: i < originales.length && originales[i].conceptoId == usadas[i].conceptoId ? originales[i].regla : null,
           sobreId: sobreId,
           fecha: fecha,
-          recibo: recibo.text.trim(),
+          recibo: numero,
           personaId: nombre.isEmpty ? '' : codigo,
           aportante: nombre,
           conceptoId: usadas[i].conceptoId,
@@ -253,10 +314,27 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
       return;
     }
     if (!mounted) return;
-    final compartir = await confirmar(
-        context, tr('Guardado'), tr('¿Desea compartir el recibo?'), boton: tr('Compartir recibo'));
-    if (compartir && mounted) await compartirRecibo(context, nuevos.first);
-    if (mounted) Navigator.pop(context);
+    if (o != null) {
+      Navigator.pop(context);
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    // El aviso puede seguir a la vista después de salir de esta pantalla.
+    final navegador = Navigator.of(context);
+    _otroSobre();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      aviso(
+        context,
+        numero.isEmpty ? tr('Sobre guardado') : tr('Sobre {0} guardado', [numeroSobre(numero)]),
+        accion: SnackBarAction(
+          label: tr('Compartir recibo'),
+          onPressed: () {
+            if (navegador.mounted) compartirRecibo(navegador.context, nuevos.first);
+          },
+        ),
+      );
+    });
   }
 
   @override
@@ -288,7 +366,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(l.nombreConcepto(x.conceptoId), style: textos.bodyLarge),
-                    Text(_destino(l, x.conceptoId), style: textos.bodySmall),
+                    Text(_destino(l, _regla(l, i)), style: textos.bodySmall),
                   ],
                 ),
               ),
@@ -310,18 +388,26 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                 for (final e in opcionesConceptos(l).entries)
                   if (otros.contains(e.key) || e.key == x.conceptoId) e.key: e.value,
               },
-              alCambiar: (v) => setState(() => x.conceptoId = v),
+              alCambiar: (v) => setState(() {
+                x.conceptoId = v;
+                x.deptoId = '';
+              }),
             ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Selector(
-                    etiqueta: tr('Departamento'),
-                    valor: x.deptoId,
-                    opciones: {'': tr('Según el concepto'), ...opcionesDeptos(l)},
-                    alCambiar: (v) => setState(() => x.deptoId = v),
-                  ),
+                  child: _pideDepto(l, i)
+                      ? Selector(
+                          etiqueta: tr('Departamento'),
+                          valor: x.deptoId,
+                          opciones: {'': tr('Según el concepto'), ...opcionesDeptos(l)},
+                          alCambiar: (v) => setState(() => x.deptoId = v),
+                        )
+                      : Padding(
+                          padding: const EdgeInsets.only(top: 34),
+                          child: Text(_destino(l, _regla(l, i)), style: textos.bodySmall),
+                        ),
                 ),
                 const SizedBox(width: 12),
                 SizedBox(width: 124, child: Etiquetado(tr('Monto'), monto)),
@@ -330,7 +416,11 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
             Row(
               children: [
                 Expanded(child: Text(
-                  x.deptoId.isEmpty ? _destino(l, x.conceptoId) : tr('Designado a {0}', [l.nombreDepto(x.deptoId)]),
+                  x.deptoId.isNotEmpty
+                      ? tr('Designado a {0}', [l.nombreDepto(x.deptoId)])
+                      : _pideDepto(l, i)
+                      ? _destino(l, _regla(l, i))
+                      : '',
                   style: textos.bodySmall,
                 )),
                 if (lineas.length > 1 && (o == null || i == lineas.length - 1))
@@ -348,7 +438,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
     return protegido(Scaffold(
       appBar: AppBar(
         title: Text(
-          recibo.text.trim().isEmpty ? tr('Sobre') : tr('Sobre {0}', [recibo.text.trim()]),
+          recibo.text.trim().isEmpty ? tr('Sobre') : tr('Sobre {0}', [numeroSobre(recibo.text)]),
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
@@ -363,6 +453,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
         ],
       ),
       body: CuerpoFormulario(
+        key: ValueKey(sobreId),
         campos: [
           if (o != null && l.ambiguo(o))
             Padding(
@@ -386,6 +477,23 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                   : tr('Ya existe {0} ({1}). Elíjalo en la lista o active esto si es otra persona.', [_homonimo!.nombre, _homonimo!.codigo])),
               value: _agregar,
               onChanged: (v) => setState(() => _alDirectorio = v),
+            ),
+          if (_agregar)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _personaNueva('').apellido.isEmpty
+                          ? tr('Entrará sin apellido')
+                          : tr('Nombre: {0}. Apellido: {1}', [_personaNueva('').nombres, _personaNueva('').apellido]),
+                      style: textos.bodySmall,
+                    ),
+                  ),
+                  TextButton(onPressed: _separarNombre, child: Text(tr('Cambiar'))),
+                ],
+              ),
             ),
           Material(
             color: Theme.of(context).cardTheme.color,
@@ -450,7 +558,7 @@ class _FormIngresoState extends State<FormIngreso> with AvisaAlSalir {
                       alCambiar: (v) => setState(() => fechaBanco = v)),
               ]),
             Renglon(
-              recibo.text.trim().isEmpty ? tr('Sin número de recibo') : tr('Recibo {0}', [recibo.text.trim()]),
+              recibo.text.trim().isEmpty ? tr('Sin número de recibo') : tr('Recibo {0}', [numeroSobre(recibo.text)]),
               icono: Iconos.recibo,
               nota: persona.text.trim().isEmpty ? null : tr('Código del aportante {0}', [persona.text.trim()]),
               cola: Text(_verRecibo ? tr('Listo') : tr('Cambiar'), style: textos.titleSmall),
@@ -542,7 +650,7 @@ Future<void> compartirRecibo(BuildContext context, Ingreso i) async {
     if (!seguir || !context.mounted) return;
   }
   final lineas = l.lineasSobre(i);
-  final numero = i.recibo.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
+  final numero = numeroSobre(i.recibo).replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '');
   return generarPdf(context, 'Recibo_${numero}_${fechaIso(i.fecha)}.pdf',
       () => pdfRecibo(almacen.datos, lineas, logo: almacen.logo));
 }

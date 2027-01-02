@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'contabilidad.dart';
 import 'idioma.dart';
+import 'formato.dart';
 import 'modelos.dart';
 
 class Dinero {
@@ -230,7 +231,7 @@ Uint8List exportarExcel(Datos datos) {
   for (final i in [...l.ingresos]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
     final r = repartos[i.id]!;
     ing.filas.add([
-      i.fecha, i.recibo, i.aportante, l.nombreConcepto(i.conceptoId),
+      i.fecha, numeroSobre(i.recibo), i.aportante, l.nombreConcepto(i.conceptoId),
       l.nombreDepto(calc.deptoDeIngreso(i)), l.nombreCuenta(i.cuentaId), trDato(i.metodo),
       Dinero(i.monto), i.fechaBanco, i.nota, Dinero(r.campo), Dinero(r.mundial),
       Dinero(r.radio), for (final n in destinos) Dinero(r.otros[n] ?? 0), Dinero(r.local),

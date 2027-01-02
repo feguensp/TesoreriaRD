@@ -63,6 +63,7 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
     final escala = int.tryParse(await _leer('escala'));
     _escala = escalas.contains(escala) ? escala! : 100;
     anim.animaciones = await _leer('animaciones') != 'no';
+    _directorioOrden = await _leer('directorio');
     final nombre = await _leer('tema');
     final elegido = await _leer('idioma');
     idioma = Idioma.values.where((i) => i.name == elegido).firstOrNull ?? Idioma.es;
@@ -93,6 +94,17 @@ class PreferenciaTema extends ValueNotifier<ThemeMode> {
     return _escribir('escala', '$nueva');
   }
 
+  String _directorioOrden = '';
+
+  /// Orden elegido en el directorio de aportantes.
+  String get ordenDirectorio => _directorioOrden;
+
+  Future<void> elegirOrdenDirectorio(String orden) {
+    _directorioOrden = orden;
+    notifyListeners();
+    return _escribir('directorio', orden);
+  }
+
   bool get animaciones => anim.animaciones;
 
   Future<void> elegirAnimaciones(bool activas) {
@@ -114,6 +126,9 @@ class TemaActual extends InheritedNotifier<PreferenciaTema> {
 
   static PreferenciaTema de(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<TemaActual>()!.notifier!;
+
+  static PreferenciaTema? talVez(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<TemaActual>()?.notifier;
 }
 
 /// Colores propios de la app. El color dice de quién es el dinero: jade, de la iglesia; oro, del campo.

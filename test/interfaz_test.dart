@@ -229,7 +229,7 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Quitar filtro'));
     await t.pumpAndSettle();
-    expect(find.text('Sobre 0001: diezmo'), findsOneWidget);
+    expect(find.text('Sobre S-0001: diezmo'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -266,7 +266,8 @@ void main() {
       await t.pumpAndSettle();
       expect(campo('Monto'), findsNWidgets(n));
       expect(y(agregar), greaterThan(y(campo('Monto').last)));
-      expect(find.text('Departamento'), findsNWidgets(n));
+      // El primero libre, Ofrenda de gratitud, ya va al campo; el segundo, a gastos generales.
+      expect(find.text('Departamento'), findsNothing);
     }
     expect(find.text('Ofrenda de gratitud'), findsOneWidget);
     expect(find.text('Fondo de Inversión'), findsOneWidget);

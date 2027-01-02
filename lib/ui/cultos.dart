@@ -40,7 +40,7 @@ Future<void> cuadrarConteo(BuildContext context, Conteo c) => intentar(context, 
     seleccion: {
       for (final e in grupos.entries)
         e.key: [
-          if (e.value.first.recibo.isNotEmpty) e.value.first.recibo,
+          if (e.value.first.recibo.isNotEmpty) numeroSobre(e.value.first.recibo),
           e.value.first.aportante.isEmpty ? tr('Anónimo') : e.value.first.aportante,
           trDato(e.value.first.metodo),
           rd(e.value.fold<int>(0, (a, i) => a + i.monto)),

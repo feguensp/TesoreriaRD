@@ -1,4 +1,5 @@
 // Modelos de datos. El dinero se guarda en centavos (int) para evitar errores de redondeo.
+import 'formato.dart';
 import 'idioma.dart';
 
 List<String> get meses => segun(
@@ -509,7 +510,11 @@ class Libro {
 
   /// Otros sobres con el mismo número. «1» y «0001» son el mismo recibo.
   List<Ingreso> recibosRepetidos(String recibo, [Set<String> excepto = const {}]) {
-    String clave(String r) => int.tryParse(r.trim())?.toString() ?? r.trim().toLowerCase();
+    String clave(String r) {
+      final n = limpiarRecibo(r);
+      return int.tryParse(n)?.toString() ?? n.toLowerCase();
+    }
+
     final buscado = clave(recibo);
     if (buscado.isEmpty) return [];
     return ingresos.where((i) => !excepto.contains(i.id) && clave(i.recibo) == buscado).toList();
@@ -821,7 +826,7 @@ class Datos {
         c(idDiezmo, 'Diezmo', 1),
         c('ofrenda', 'Ofrenda', 0.2, 0.2),
         c('gratitud', 'Ofrenda de gratitud', 1),
-        c('inversion', 'Fondo de Inversión'),
+        c('inversion', 'Fondo de Inversión', 0, 0, 0, idGastosGenerales),
         c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
         c(idProTemplo, 'Pro-templo / Construcción', 0, 0, 0, idGastosGenerales),
         c(idDesignada, 'Ofrenda designada a departamento'),

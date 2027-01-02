@@ -5,9 +5,11 @@ import 'package:tesoreria_rd/almacen.dart';
 import 'package:tesoreria_rd/idioma.dart';
 import 'package:tesoreria_rd/modelos.dart';
 import 'package:tesoreria_rd/tema.dart';
+import 'package:tesoreria_rd/lista_aportantes.dart';
 import 'package:tesoreria_rd/ui/acceso.dart';
 import 'package:tesoreria_rd/ui/agenda.dart';
 import 'package:tesoreria_rd/ui/ajustes.dart';
+import 'package:tesoreria_rd/ui/agregar_varios.dart';
 import 'package:tesoreria_rd/ui/analisis.dart';
 import 'package:tesoreria_rd/ui/aportantes.dart';
 import 'package:tesoreria_rd/ui/cierre.dart';
@@ -24,6 +26,7 @@ import 'package:tesoreria_rd/ui/inicio.dart';
 import 'package:tesoreria_rd/ui/libro.dart';
 import 'package:tesoreria_rd/ui/movimientos.dart';
 import 'package:tesoreria_rd/ui/navegacion.dart';
+import 'package:tesoreria_rd/ui/persona.dart';
 import 'package:tesoreria_rd/ui/registrar.dart';
 import 'package:tesoreria_rd/ui/respaldo.dart';
 import 'package:tesoreria_rd/ui/vista_informe.dart';
@@ -43,6 +46,10 @@ class TemaEnMemoria extends PreferenciaTema {
     // Aplica el cambio; en las pruebas de pantalla no hay carpeta donde guardarlo.
     super.elegirIdioma(nuevo).ignore();
   }
+
+  @override
+  Future<void> elegirOrdenDirectorio(String orden) async =>
+      super.elegirOrdenDirectorio(orden).ignore();
 
   @override
   Future<void> elegirAnimaciones(bool activas) async => super.elegirAnimaciones(activas).ignore();
@@ -130,6 +137,11 @@ Map<String, Widget> pantallasDePrueba() => <String, Widget>{
   'cierre': const PantallaCierre(),
   'análisis': const PantallaAnalisis(),
   'aportantes': const PantallaAportantes(),
+  'aportante': const PantallaAportante('A001'),
+  'elegir aportante': const ElegirAportante(),
+  'agregar varios': const PantallaAgregarVarios(),
+  'revisar lista': RevisarLista(leerListaDeTexto('Ana, Ruiz\nAna, Ruiz\nAna')),
+  'revisar apellidos': const PantallaRevisarApellidos(),
   'conciliación': const PantallaConciliacion(),
   'conteo': const FormConteo(),
   'sobre': const FormIngreso(),
