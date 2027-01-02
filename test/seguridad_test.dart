@@ -70,6 +70,7 @@ void main() {
       ('Actividad', {'clave': 'x:2027-01-01', 'vence': 'ayer'}),
       ('Presupuesto', {'depto': idGastosGenerales, 'monto': 'mil', 'acta': '1'}),
       ('Avisos', {'silencio': 'noche'}),
+      ('Avisos', {'minutoResumen': 1440}),
       ('Cierre', {'periodo': '../2027', 'cerrado': true, 'informe': ''}),
     ]) {
       expect(() => Almacen.leerRespaldo(respaldo(tipo, campos)), throwsFormatException, reason: tipo);

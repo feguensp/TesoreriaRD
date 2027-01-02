@@ -14,7 +14,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 | D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | **Decidido:** a un fondo temporal de Construcción, que se abre solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
 | D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | Sí, solo en libros nuevos |
 | D6 | ¿Qué pasa con Radio Amanecer en otros campos? | **Decidido:** se muestra siempre, con 3 % en la Asociación Central Dominicana y 0 % en los demás. Ahí se queda el 60 % en la iglesia |
-| D7 | ¿Quiénes figuran como colaboradores? | Solo el desarrollador, hasta recibir los nombres |
+| D7 | ¿Quiénes figuran como colaboradores? | **Decidido.** Solo el desarrollador. Si hay nombres más adelante, se añade la fila |
 
 ## Reglas para todas las tareas
 
@@ -110,12 +110,12 @@ Los perfiles actuales de Conteo y Revisión siguen con su acceso limitado. No se
 
 | ID | Cambio | Se acepta cuando |
 | --- | --- | --- |
-| G1 | Configuración en filas con su valor actual: Idioma, Tema, Tamaño, Letra, Animaciones, Seguridad y Avisos. Cada una abre sus opciones en un panel | Cabe casi entera en un teléfono, sin botones de radio a la vista |
-| G2 | Hora del aviso de pendientes, hoy fija a las 8:00. Si cae en el horario de silencio, la pantalla indica cuándo llegará | El aviso se programa a la hora elegida |
-| G3 | Recorte del logo: mover, acercar y ver el círculo antes de aceptar. Se hace en la app, sin otra dependencia. El recorte nunca baja de 400 px. Se quita el comentario de que no era cuadrada | En el perfil se ve circular; los PDF mantienen la imagen cuadrada |
-| G4 | Acerca de: versión, desarrollador, colaboradores, copyright y «Powered by Flutter». Luego tres enlaces: Privacidad, Seguridad y Reportar un error. Al final, las licencias en lista compacta con su cantidad | Los enlaces abren el navegador. La app sigue sin permiso de internet |
+| G1 | **Hecha.** Configuración en filas con su valor actual: Idioma, Tema, Tamaño, Letra, Animaciones, Seguridad y Avisos. Cada una abre sus opciones en un panel | Cabe casi entera en un teléfono, sin botones de radio a la vista |
+| G2 | **Hecha.** Hora del aviso de pendientes, hoy fija a las 8:00. Si cae en el horario de silencio, la pantalla indica cuándo llegará | El aviso se programa a la hora elegida |
+| G3 | **Hecha.** Recorte del logo: mover, acercar y ver el círculo antes de aceptar. Se hace en la app, sin otra dependencia. El recorte nunca baja de 400 px. Se quita el comentario de que no era cuadrada | En el perfil se ve circular; los PDF mantienen la imagen cuadrada |
+| G4 | **Hecha.** Acerca de: versión, desarrollador, colaboradores, copyright y «Powered by Flutter». Luego tres enlaces: Privacidad, Seguridad y Reportar un error. Al final, las licencias en lista compacta con su cantidad | Los enlaces abren el navegador. La app sigue sin permiso de internet |
 
-G4 necesita `url_launcher` y que `tool/app.dart` copie el desarrollador y el repositorio a `datos_app.dart`. Revisar que la política de privacidad explique que esos enlaces salen de la app.
+G4 necesita `url_launcher` y que `tool/app.dart` copie el desarrollador y el repositorio a `datos_app.dart`. La política de privacidad ya explica que esos enlaces salen de la app.
 
 ## Orden y publicación
 

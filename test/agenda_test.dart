@@ -146,6 +146,24 @@ void main() {
     d.avanzar('T', d.agenda(enero).single, 'Completada');
     expect(horarios(d, DateTime(2027)), isEmpty);
   });
+  test('El resumen sale a la hora elegida y respeta el silencio', () {
+    d.programar('T', {...banco, 'avisos': <int>[], 'frecuencia': 'Una vez'});
+    final vence = d.agenda(DateTime(2028)).single.vence;
+    List<DateTime> con(Ficha p) {
+      d.registrar('Avisos', 'T', {'resumen': true, ...p});
+      return horarios(d, DateTime(2027));
+    }
+
+    DateTime a(int dias, int hora, [int minuto = 0]) =>
+        DateTime(vence.year, vence.month, vence.day + dias, hora, minuto);
+    expect(con({}), contains(a(0, 8)));
+    final tarde = con({'minutoResumen': 18 * 60 + 30});
+    expect(tarde, contains(a(0, 18, 30)));
+    expect(tarde, isNot(contains(a(0, 8))));
+    expect(con({'minutoResumen': 22 * 60}), contains(a(1, 7)));
+    expect(con({'minutoResumen': 5 * 60}), contains(a(0, 7)));
+    expect(con({'minutoResumen': 22 * 60, 'silencio': 0, 'despertar': 0}), contains(a(0, 22)));
+  });
   test('Cierre obligatorio, evidencia y restauración', () async {
     final dir = await Directory.systemTemp.createTemp('agenda');
     addTearDown(() => dir.delete(recursive: true));

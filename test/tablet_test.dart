@@ -111,7 +111,8 @@ void main() {
     final tema = await abrirApp(t, const Size(800, 1280));
     abrir(t.element(find.text('Por hacer')), const PantallaConfiguracion());
     await t.pumpAndSettle();
-    await t.scrollUntilVisible(find.byTooltip('Aumentar'), 200);
+    await t.tap(find.text('Tamaño'));
+    await t.pumpAndSettle();
     double alto() => t.getRect(find.byTooltip('Aumentar')).height;
     final antes = alto();
     for (var n = 0; n < 2; n++) {
@@ -122,7 +123,8 @@ void main() {
     }
     expect(tema.escala, 120);
     expect(alto(), closeTo(antes * 1.2, 0.01));
-    expect(find.text('120%'), findsOneWidget);
+    // En la fila y en el panel.
+    expect(find.text('120%'), findsNWidgets(2));
     await t.ensureVisible(find.text('Volver al tamaño normal'));
     await t.pumpAndSettle();
     await t.tap(find.text('Volver al tamaño normal'));

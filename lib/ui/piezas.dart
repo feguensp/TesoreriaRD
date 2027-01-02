@@ -368,14 +368,16 @@ class LogoIglesia extends StatelessWidget {
     if (bytes == null) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(right: derecha),
-      child: Image.memory(
-        bytes,
-        width: tamano,
-        height: tamano,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        semanticLabel: tr('Logo de la iglesia'),
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      child: ClipOval(
+        child: Image.memory(
+          bytes,
+          width: tamano,
+          height: tamano,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          semanticLabel: tr('Logo de la iglesia'),
+          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+        ),
       ),
     );
   }

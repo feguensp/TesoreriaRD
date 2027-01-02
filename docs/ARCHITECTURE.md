@@ -12,7 +12,7 @@ lib/
   main.dart           Arranque y las cuatro páginas
   animaciones.dart    Piezas de movimiento y la opción para quitarlas
   tema.dart           Colores, letras y preferencias de apariencia
-  logo.dart           Comprueba y recorta el logo de la iglesia
+  logo.dart           Lee, comprueba y recorta el logo de la iglesia
   modelos.dart        Datos y configuración inicial
   contabilidad.dart   Reglas contables (sin Flutter)
   almacen.dart        Estado, guardado, copias y respaldo
@@ -37,7 +37,10 @@ lib/
     cierre.dart       Cierre del mes en cinco pasos
     analisis.dart     Gráficos del año
     vista_informe.dart  Vista previa con firmas antes de compartir el PDF
-    iconos.dart       Trazos de Hugeicons que se usan
+    configuracion.dart  Ajustes en filas; cada uno abre sus opciones en un panel
+    recorte_logo.dart   Mover y acercar el logo antes de guardarlo
+    acerca.dart       Versión, enlaces y licencias
+    iconos.dart       Trazos de Hugeicons que se usan, y alguno propio
 assets/fonts/         Seis letras para elegir; los PDF usan Archivo
 test/                 Pruebas de reglas, montos, guardado, Excel y PDF; datos de ejemplo
 dev.ps1               Tareas de desarrollo en Windows

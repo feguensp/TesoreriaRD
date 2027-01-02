@@ -221,13 +221,20 @@ void main() {
 
   testWidgets('El logo queda cuadrado y se rechaza si es menor de 400 píxeles', (t) async {
     await t.runAsync(() async {
-      await expectLater(prepararLogo(await _imagen(399, 900)), throwsStateError);
-      await expectLater(prepararLogo(Uint8List.fromList([1, 2, 3])), throwsStateError);
-      final r = await prepararLogo(await _imagen(1200, 800));
-      expect(r.recortada, isTrue);
-      final d = await ui.ImageDescriptor.encoded(await ui.ImmutableBuffer.fromUint8List(r.bytes));
-      expect((d.width, d.height), (600, 600));
-      expect((await prepararLogo(await _imagen(400, 400))).recortada, isFalse);
+      await expectLater(abrirLogo(await _imagen(399, 900)), throwsStateError);
+      await expectLater(abrirLogo(Uint8List.fromList([1, 2, 3])), throwsStateError);
+      Future<(int, int)> recorte(int ancho, int alto, Rect zona) async {
+        final imagen = await abrirLogo(await _imagen(ancho, alto));
+        final cuadrado = await abrirLogo(await recortarLogo(imagen, zona));
+        return (cuadrado.width, cuadrado.height);
+      }
+
+      expect(await recorte(1200, 800, const Rect.fromLTWH(200, 0, 800, 800)), (600, 600));
+      expect(await recorte(400, 400, const Rect.fromLTWH(0, 0, 400, 400)), (400, 400));
+      // Una zona pequeña o fuera de la imagen se ajusta en vez de perder calidad.
+      expect(await recorte(1200, 800, const Rect.fromLTWH(1190, 790, 50, 50)), (400, 400));
+      final grande = await abrirLogo(await _imagen(5200, 2600));
+      expect((grande.width, grande.height), (2600, 1300));
     });
   });
 

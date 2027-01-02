@@ -22,6 +22,7 @@ import 'gestion_local.dart';
 import 'iconos.dart';
 import 'navegacion.dart';
 import 'perfiles.dart';
+import 'recorte_logo.dart';
 import 'respaldo.dart';
 import 'vista_informe.dart';
 
@@ -190,7 +191,7 @@ class PantallaIglesia extends StatelessWidget {
                 Renglon(
                   tr('Aplicación'),
                   icono: Iconos.ajustes,
-                  nota: tr('Idioma, apariencia, tamaño, letra, bloqueo y avisos'),
+                  nota: tr('Idioma, tema, tamaño, letra, seguridad y avisos'),
                   alTocar: () => abrir(context, const PantallaConfiguracion()),
                 ),
               ]),
@@ -291,14 +292,20 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
     try {
       final f = await elegirArchivo(maximo: 15000000, imagenes: context);
       if (f == null) return;
-      final r = await prepararLogo(f.bytes);
-      if (!mounted) return;
+      final imagen = await abrirLogo(f.bytes);
+      if (!mounted) {
+        imagen.dispose();
+        return;
+      }
+      final png = await Navigator.push<Uint8List>(
+        context,
+        MaterialPageRoute(builder: (_) => PantallaRecorte(imagen)),
+      );
+      if (png == null || !mounted) return;
       setState(() {
-        logo = base64Encode(r.bytes);
-        _vista = r.bytes;
-        _avisoLogo = r.recortada
-            ? tr('La imagen no era cuadrada. Se usó la parte del centro.')
-            : '';
+        logo = base64Encode(png);
+        _vista = png;
+        _avisoLogo = '';
       });
     } catch (e) {
       if (mounted) setState(() => _avisoLogo = mensajeError(e));
@@ -394,7 +401,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(tr('Use una imagen cuadrada de 400 × 400 píxeles o más.')),
+                    Text(tr('Use una imagen de 400 × 400 píxeles o más. Después podrá moverla y acercarla.')),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _elegirLogo,

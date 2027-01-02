@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tesoreria_rd/datos_app.dart';
+import 'package:tesoreria_rd/ui/acerca.dart';
 
 import '../tool/app.dart';
 
@@ -26,7 +27,11 @@ void main() {
     final d = DatosApp.leer();
     comprobar(d);
     expect([nombreApp, versionApp], [d.nombre, d.version]);
-    expect(File('LICENCE').readAsStringSync(), contains(d.desarrollador));
+    expect([desarrolladorApp, repositorioApp], [d.desarrollador, d.repositorio]);
+    expect(
+      File('LICENCE').readAsStringSync(),
+      contains(derechosApp.replaceFirst('©', 'Copyright (c)')),
+    );
   });
 
   test('El paquete de Android no cambia: con otro no se actualiza la app instalada', () {

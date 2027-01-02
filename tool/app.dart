@@ -124,7 +124,9 @@ String dartCon(DatosApp d) {
       "'${s.replaceAllMapped(RegExp(r"[\\'$]"), (m) => '\\${m[0]}')}'";
   return '// Generado desde app.json con "dart tool/app.dart sincronizar". No lo edite.\n'
       'const nombreApp = ${literal(d.nombre)};\n'
-      'const versionApp = ${literal(d.version)};\n';
+      'const versionApp = ${literal(d.version)};\n'
+      'const desarrolladorApp = ${literal(d.desarrollador)};\n'
+      'const repositorioApp = ${literal(d.repositorio)};\n';
 }
 
 /// Archivos que dependen de app.json, con el contenido que deben tener.

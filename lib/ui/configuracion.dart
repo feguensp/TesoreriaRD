@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../agenda.dart';
 import '../almacen.dart';
 import '../avisos.dart';
 import '../bloqueo.dart';
@@ -11,225 +12,89 @@ import '../idioma.dart';
 import '../permisos.dart';
 import '../plataforma.dart';
 import '../tema.dart';
+import 'acerca.dart';
 import 'adaptable.dart';
 import 'agenda.dart';
 import 'comunes.dart';
 import 'iconos.dart';
 
+/// Cada ajuste es una fila con su valor actual. Las opciones se abren en un panel.
 class PantallaConfiguracion extends StatelessWidget {
   const PantallaConfiguracion({super.key});
 
   @override
   Widget build(BuildContext context) {
     final tema = TemaActual.de(context);
-    final oscuro = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: Text(tr('Aplicación'))),
       body: ListView(
-        padding: margen(context, arriba: 0),
+        padding: margen(context, arriba: 8),
         children: [
-          Titulo(tr('Idioma')),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: RadioGroup<Idioma>(
-              groupValue: idioma,
-              onChanged: (nuevo) async {
-                if (nuevo == null || nuevo == idioma) return;
-                try {
-                  await tema.elegirIdioma(nuevo);
-                } catch (_) {
-                  if (context.mounted) {
-                    aviso(
-                      context,
-                      tr('El idioma se aplicó, pero no se pudo guardar en el dispositivo.'),
-                    );
-                  }
-                }
-                // Los avisos ya programados llevan el texto del idioma anterior.
-                if (almacen.listo) avisos.actualizar();
-              },
-              child: Column(
-                children: [
-                  for (final i in Idioma.values)
-                    RadioListTile<Idioma>(value: i, title: Text(i.nombre)),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-            child: Text(
-              tr(
-                'Cambia las pantallas, los informes en PDF y el Excel. '
-                'Lo que usted escribió en el libro queda igual.',
-              ),
-            ),
-          ),
-          Titulo(tr('Apariencia')),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: RadioGroup<ThemeMode>(
-              groupValue: tema.value,
-              onChanged: (modo) async {
-                if (modo == null || modo == tema.value) return;
-                try {
-                  await tema.elegir(modo);
-                } catch (_) {
-                  if (context.mounted) {
-                    aviso(
-                      context,
-                      tr('El tema se aplicó, pero no se pudo guardar en el dispositivo.'),
-                    );
-                  }
-                }
-              },
-              child: Column(
-                children: [
-                  RadioListTile<ThemeMode>(
-                    value: ThemeMode.system,
-                    title: Text(tr('Sistema')),
-                    subtitle: Text(
-                      tr('Sigue el modo del dispositivo (ahora {0})', [
-                        oscuro ? tr('oscuro') : tr('claro'),
-                      ]),
-                    ),
-                    secondary: const Icono(Iconos.sistema),
-                  ),
-                  RadioListTile<ThemeMode>(
-                    value: ThemeMode.light,
-                    title: Text(tr('Claro')),
-                    secondary: const Icono(Iconos.claro),
-                  ),
-                  RadioListTile<ThemeMode>(
-                    value: ThemeMode.dark,
-                    title: Text(tr('Oscuro')),
-                    secondary: const Icono(Iconos.oscuro),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          Titulo(tr('Tamaño')),
-          const _Tamano(),
-          Titulo(tr('Letra')),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: RadioGroup<String>(
-              groupValue: tema.fuente,
-              onChanged: (nombre) async {
-                if (nombre == null || nombre == tema.fuente) return;
-                try {
-                  await tema.elegirFuente(nombre);
-                } catch (_) {
-                  if (context.mounted) {
-                    aviso(
-                      context,
-                      tr('La letra se aplicó, pero no se pudo guardar en el dispositivo.'),
-                    );
-                  }
-                }
-              },
-              child: Column(
-                children: [
-                  for (final f in fuentes)
-                    RadioListTile<String>(
-                      value: f,
-                      title: Text(f, style: TextStyle(fontFamily: f)),
-                      subtitle: Text(
-                        tr('Diezmo y ofrenda 12,345.67'),
-                        style: TextStyle(fontFamily: f),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-            child: Text(tr('Los informes en PDF usan siempre Archivo.')),
-          ),
-          Titulo(tr('Animaciones')),
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: SwitchListTile(
-              title: Text(tr('Animaciones suaves')),
-              subtitle: Text(
-                // Android manda: con sus animaciones quitadas, la app tampoco las muestra.
-                MediaQuery.disableAnimationsOf(context)
-                    ? tr('Este dispositivo tiene las animaciones desactivadas en sus ajustes.')
-                    : tr('Suaviza los cambios de pantalla y de vista. Desactívelas si prefiere cambios inmediatos.'),
-              ),
-              value: tema.animaciones,
-              onChanged: (v) async {
-                try {
-                  await tema.elegirAnimaciones(v);
-                } catch (_) {
-                  if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
-                }
-              },
-            ),
-          ),
-          if (almacen.listo && almacen.puede(Permiso.administrar)) ...[
-            Titulo(tr('Seguridad')),
-            Card(
-              child: ListenableBuilder(
-                listenable: bloqueo,
-                builder: (context, _) => Column(children: [SwitchListTile(
-                  secondary: const Icono(Iconos.huella),
-                  title: Text(
-                    esIOS ? tr('Face ID, Touch ID o código al abrir') : tr('Huella o PIN al abrir'),
-                  ),
-                  subtitle: Text(
-                    tr('Usa el bloqueo de este dispositivo.'),
-                  ),
-                  value: bloqueo.activo,
-                  onChanged: (v) async {
-                    try {
-                      final hecho = await bloqueo.cambiar(v);
-                      final error = bloqueo.error;
-                      if (!hecho && error != null && context.mounted) aviso(context, error);
-                    } catch (_) {
-                      if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
-                    }
-                  },
-                ),
-                ListTile(
-                  leading: const Icono(Iconos.hora),
-                  title: Text(tr('Volver a pedir acceso')),
-                  subtitle: Text(textoEspera(bloqueo.minutos)),
-                  trailing: const Icono(Iconos.siguiente),
-                  onTap: () => _elegirEspera(context),
-                ),
-                ]),
-              ),
-            ),
-          ],
-          if (almacen.listo && almacen.puede(Permiso.registrar)) ...[
-            Titulo(tr('Avisos')),
-            Card(
-              child: ListTile(
-                leading: const Icono(Iconos.avisos),
-                title: Text(tr('Avisos de la agenda')),
-                subtitle: Text(tr('Pagos y tareas próximas, sonido y horario de silencio')),
-                trailing: const Icono(Iconos.siguiente),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(builder: (_) => const PreferenciasAgenda()),
-                ),
-              ),
-            ),
-          ],
-          Titulo(tr('Acerca de')),
           Grupo([
             Renglon(
-              tr('Versión y licencias'),
+              tr('Idioma'),
+              icono: Iconos.globo,
+              nota: idioma.nombre,
+              alTocar: () => _elegirIdioma(context),
+            ),
+            Renglon(
+              tr('Tema'),
+              icono: _tema(tema.value).$2,
+              nota: _tema(tema.value).$1,
+              alTocar: () => _elegirTema(context),
+            ),
+            Renglon(
+              tr('Tamaño'),
+              icono: Iconos.tamano,
+              nota: pct(min(tema.escala, escalaMaximaDe(context)) / 100),
+              alTocar: () => _panel<void>(context, tr('Tamaño'), (_) => const [_Tamano()]),
+            ),
+            Renglon(
+              tr('Letra'),
+              icono: Iconos.letra,
+              nota: tema.fuente,
+              alTocar: () => _elegirLetra(context),
+            ),
+            Renglon(
+              tr('Animaciones'),
+              icono: Iconos.rayo,
+              nota: tema.animaciones && !MediaQuery.disableAnimationsOf(context)
+                  ? tr('Activadas')
+                  : tr('Desactivadas'),
+              alTocar: () => _panel<void>(context, tr('Animaciones'), (_) => const [_Animaciones()]),
+            ),
+          ]),
+          if (almacen.listo && almacen.puede(Permiso.registrar))
+            ListenableBuilder(
+              listenable: Listenable.merge([almacen, bloqueo]),
+              builder: (context, _) => Grupo([
+                if (almacen.puede(Permiso.administrar))
+                  Renglon(
+                    tr('Seguridad'),
+                    icono: Iconos.huella,
+                    nota: [
+                      bloqueo.activo ? tr('Bloqueo activado') : tr('Bloqueo desactivado'),
+                      // Sin bloqueo ni perfiles no hay acceso que volver a pedir.
+                      if (bloqueo.activo || almacen.conPerfiles) textoEspera(bloqueo.minutos),
+                    ].join('. '),
+                    alTocar: () => _panel<void>(context, tr('Seguridad'), _seguridad),
+                  ),
+                Renglon(
+                  tr('Avisos'),
+                  icono: Iconos.avisos,
+                  nota: almacen.datos.preferencias['activo'] == true
+                      ? tr('Activados')
+                      : tr('Desactivados'),
+                  alTocar: () => abrir(context, const PreferenciasAgenda()),
+                ),
+              ]),
+            ),
+          Grupo([
+            Renglon(
+              tr('Acerca de'),
               icono: Iconos.informacion,
-              nota: versionApp,
-              alTocar: () => showLicensePage(
-                context: context,
-                applicationName: nombreApp,
-                applicationVersion: versionApp,
-              ),
+              nota: '$nombreApp $versionApp',
+              alTocar: () => abrir(context, const PantallaAcerca()),
             ),
           ]),
         ],
@@ -237,6 +102,211 @@ class PantallaConfiguracion extends StatelessWidget {
     );
   }
 }
+
+(String, Dibujo) _tema(ThemeMode modo) => switch (modo) {
+  ThemeMode.system => (tr('Sistema'), Iconos.sistema),
+  ThemeMode.light => (tr('Claro'), Iconos.claro),
+  ThemeMode.dark => (tr('Oscuro'), Iconos.oscuro),
+};
+
+/// Panel con las opciones de un ajuste. Se redibuja con el tema, así muestra el cambio al instante.
+Future<T?> _panel<T>(
+  BuildContext context,
+  String titulo,
+  List<Widget> Function(BuildContext) contenido,
+) => showModalBottomSheet<T>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  useSafeArea: true,
+  builder: (hoja) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(titulo, style: Theme.of(hoja).textTheme.headlineSmall),
+          const SizedBox(height: 12),
+          ...contenido(hoja),
+        ],
+      ),
+    ),
+  ),
+);
+
+/// Opciones de un panel. Al elegir una, el panel se cierra y la devuelve.
+Widget _opciones<T>(BuildContext hoja, T actual, List<RadioListTile<T>> opciones) => Card(
+  clipBehavior: Clip.antiAlias,
+  child: RadioGroup<T>(
+    groupValue: actual,
+    onChanged: (v) => Navigator.pop(hoja, v),
+    child: Column(children: opciones),
+  ),
+);
+
+Widget _nota(BuildContext hoja, String texto) => Padding(
+  padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+  child: Text(texto, style: Theme.of(hoja).textTheme.bodySmall),
+);
+
+/// La preferencia se aplica aunque no se pueda guardar: en ese caso se avisa.
+Future<void> _aplicar(BuildContext context, Future<void> Function() tarea, String fallo) async {
+  try {
+    await tarea();
+  } catch (_) {
+    if (context.mounted) _avisar(context, fallo);
+  }
+}
+
+/// El aviso sale en la pantalla de debajo: un panel abierto lo taparía.
+void _avisar(BuildContext context, String texto) {
+  if (ModalRoute.of(context) is PopupRoute) Navigator.pop(context);
+  aviso(context, texto);
+}
+
+Future<void> _elegirIdioma(BuildContext context) async {
+  final tema = TemaActual.de(context);
+  final nuevo = await _panel<Idioma>(
+    context,
+    tr('Idioma'),
+    (hoja) => [
+      _opciones(hoja, idioma, [
+        for (final i in Idioma.values) RadioListTile(value: i, title: Text(i.nombre)),
+      ]),
+      _nota(
+        hoja,
+        tr(
+          'Cambia las pantallas, los informes en PDF y el Excel. '
+          'Lo que usted escribió en el libro queda igual.',
+        ),
+      ),
+    ],
+  );
+  if (nuevo == null || nuevo == idioma || !context.mounted) return;
+  await _aplicar(
+    context,
+    () => tema.elegirIdioma(nuevo),
+    tr('El idioma se aplicó, pero no se pudo guardar en el dispositivo.'),
+  );
+  // Los avisos ya programados llevan el texto del idioma anterior.
+  if (almacen.listo) avisos.actualizar();
+}
+
+Future<void> _elegirTema(BuildContext context) async {
+  final tema = TemaActual.de(context);
+  final modo = await _panel<ThemeMode>(context, tr('Tema'), (hoja) {
+    final oscuro = MediaQuery.platformBrightnessOf(hoja) == Brightness.dark;
+    return [
+      _opciones(hoja, tema.value, [
+        for (final modo in ThemeMode.values)
+          RadioListTile(
+            value: modo,
+            title: Text(_tema(modo).$1),
+            subtitle: modo != ThemeMode.system
+                ? null
+                : Text(
+                    tr('Sigue el modo del dispositivo (ahora {0})', [
+                      oscuro ? tr('oscuro') : tr('claro'),
+                    ]),
+                  ),
+            secondary: Icono(_tema(modo).$2),
+          ),
+      ]),
+    ];
+  });
+  if (modo == null || !context.mounted) return;
+  await _aplicar(
+    context,
+    () => tema.elegir(modo),
+    tr('El tema se aplicó, pero no se pudo guardar en el dispositivo.'),
+  );
+}
+
+Future<void> _elegirLetra(BuildContext context) async {
+  final tema = TemaActual.de(context);
+  final nombre = await _panel<String>(
+    context,
+    tr('Letra'),
+    (hoja) => [
+      _opciones(hoja, tema.fuente, [
+        for (final f in fuentes)
+          RadioListTile(
+            value: f,
+            title: Text(f, style: TextStyle(fontFamily: f)),
+            subtitle: Text(tr('Diezmo y ofrenda 12,345.67'), style: TextStyle(fontFamily: f)),
+          ),
+      ]),
+      _nota(hoja, tr('Los informes en PDF usan siempre Archivo.')),
+    ],
+  );
+  if (nombre == null || !context.mounted) return;
+  await _aplicar(
+    context,
+    () => tema.elegirFuente(nombre),
+    tr('La letra se aplicó, pero no se pudo guardar en el dispositivo.'),
+  );
+}
+
+class _Animaciones extends StatelessWidget {
+  const _Animaciones();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = TemaActual.de(context);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: SwitchListTile(
+        title: Text(tr('Animaciones suaves')),
+        subtitle: Text(
+          // Android manda: con sus animaciones quitadas, la app tampoco las muestra.
+          MediaQuery.disableAnimationsOf(context)
+              ? tr('Este dispositivo tiene las animaciones desactivadas en sus ajustes.')
+              : tr('Suaviza los cambios de pantalla y de vista. Desactívelas si prefiere cambios inmediatos.'),
+        ),
+        value: tema.animaciones,
+        onChanged: (v) => _aplicar(
+          context,
+          () => tema.elegirAnimaciones(v),
+          tr('No se pudo guardar la preferencia.'),
+        ),
+      ),
+    );
+  }
+}
+
+List<Widget> _seguridad(BuildContext hoja) => [
+  Card(
+    clipBehavior: Clip.antiAlias,
+    child: ListenableBuilder(
+      listenable: bloqueo,
+      builder: (context, _) => Column(
+        children: [
+          SwitchListTile(
+            secondary: const Icono(Iconos.huella),
+            title: Text(
+              esIOS ? tr('Face ID, Touch ID o código al abrir') : tr('Huella o PIN al abrir'),
+            ),
+            subtitle: Text(tr('Usa el bloqueo de este dispositivo.')),
+            value: bloqueo.activo,
+            onChanged: (v) => _aplicar(context, () async {
+              final hecho = await bloqueo.cambiar(v);
+              final error = bloqueo.error;
+              if (!hecho && error != null && context.mounted) _avisar(context, error);
+            }, tr('No se pudo guardar la preferencia.')),
+          ),
+          ListTile(
+            leading: const Icono(Iconos.hora),
+            title: Text(tr('Volver a pedir acceso')),
+            subtitle: Text(textoEspera(bloqueo.minutos)),
+            trailing: const Icono(Iconos.siguiente),
+            onTap: () => _elegirEspera(context),
+          ),
+        ],
+      ),
+    ),
+  ),
+];
 
 String textoEspera(int minutos) => switch (minutos) {
   0 => tr('Siempre, al salir de la app'),
@@ -248,67 +318,40 @@ String textoEspera(int minutos) => switch (minutos) {
 
 /// El mismo tiempo vale para la huella y para el PIN del perfil.
 Future<void> _elegirEspera(BuildContext context) async {
-  final elegida = await showModalBottomSheet<int>(
-    context: context,
-    showDragHandle: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (hoja) {
-      void elegir(int? v) => Navigator.pop(hoja, v);
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(tr('Volver a pedir acceso'), style: Theme.of(hoja).textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              Grupo([
-                Renglon(
-                  tr('Dispositivo personal'),
-                  icono: Iconos.persona,
-                  nota: textoEspera(Bloqueo.personal),
-                  alTocar: () => elegir(Bloqueo.personal),
-                ),
-                Renglon(
-                  tr('Dispositivo compartido'),
-                  icono: Iconos.perfiles,
-                  nota: textoEspera(Bloqueo.compartido),
-                  alTocar: () => elegir(Bloqueo.compartido),
-                ),
-              ]),
-              const SizedBox(height: 12),
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: RadioGroup<int>(
-                  groupValue: bloqueo.minutos,
-                  onChanged: elegir,
-                  child: Column(
-                    children: [
-                      for (final m in Bloqueo.esperas)
-                        RadioListTile<int>(value: m, title: Text(textoEspera(m))),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                tr('Vale para la huella y para el PIN de los perfiles. Si el sistema cierra la app, siempre se pide.'),
-                style: Theme.of(hoja).textTheme.bodySmall,
-              ),
-            ],
-          ),
+  final elegida = await _panel<int>(
+    context,
+    tr('Volver a pedir acceso'),
+    (hoja) => [
+      Grupo([
+        Renglon(
+          tr('Dispositivo personal'),
+          icono: Iconos.persona,
+          nota: textoEspera(Bloqueo.personal),
+          alTocar: () => Navigator.pop(hoja, Bloqueo.personal),
         ),
-      );
-    },
+        Renglon(
+          tr('Dispositivo compartido'),
+          icono: Iconos.perfiles,
+          nota: textoEspera(Bloqueo.compartido),
+          alTocar: () => Navigator.pop(hoja, Bloqueo.compartido),
+        ),
+      ]),
+      const SizedBox(height: 4),
+      _opciones(hoja, bloqueo.minutos, [
+        for (final m in Bloqueo.esperas) RadioListTile(value: m, title: Text(textoEspera(m))),
+      ]),
+      _nota(
+        hoja,
+        tr('Vale para la huella y para el PIN de los perfiles. Si el sistema cierra la app, siempre se pide.'),
+      ),
+    ],
   );
-  if (elegida == null) return;
-  try {
-    await bloqueo.elegirEspera(elegida);
-  } catch (_) {
-    if (context.mounted) aviso(context, tr('No se pudo guardar la preferencia.'));
-  }
+  if (elegida == null || !context.mounted) return;
+  await _aplicar(
+    context,
+    () => bloqueo.elegirEspera(elegida),
+    tr('No se pudo guardar la preferencia.'),
+  );
 }
 
 /// Agranda o reduce toda la interfaz de diez en diez por ciento.
@@ -323,15 +366,11 @@ class _Tamano extends StatelessWidget {
     // Si la pantalla no admite el tamaño guardado, se muestra el que se usa.
     final actual = min(tema.escala, maximo);
 
-    Future<void> elegir(int nueva) async {
-      try {
-        await tema.elegirEscala(nueva);
-      } catch (_) {
-        if (context.mounted) {
-          aviso(context, tr('El tamaño se aplicó, pero no se pudo guardar en el dispositivo.'));
-        }
-      }
-    }
+    Future<void> elegir(int nueva) => _aplicar(
+      context,
+      () => tema.elegirEscala(nueva),
+      tr('El tamaño se aplicó, pero no se pudo guardar en el dispositivo.'),
+    );
 
     Widget boton(String texto, Dibujo icono, int nueva) => IconButton.outlined(
       tooltip: texto,

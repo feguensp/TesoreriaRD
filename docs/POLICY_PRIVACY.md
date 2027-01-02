@@ -63,6 +63,10 @@ puede recuperarla.
 - En la copia de iCloud, en un iPhone o iPad. Si está activada, Apple puede guardar la misma información en la
   cuenta de iCloud del dispositivo. Se puede desactivar en los ajustes de iOS.
 
+Los enlaces de **Iglesia > Aplicación > Acerca de** no envían datos de la app. Abren en el navegador páginas de
+GitHub, que recibe lo mismo que en cualquier visita, como la dirección IP, y lo trata según su propia política de
+privacidad. Lo que usted escriba en «Reportar un error» es público.
+
 La app no vende datos ni los envía a terceros por su cuenta.
 
 ## Permisos

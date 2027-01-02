@@ -24,9 +24,14 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 - Los perfiles se editan y se eliminan, con sus tareas a salvo, y siempre queda un tesorero.
 - Límite de intentos al entrar: tras cinco fallos hay que esperar, cada vez más, hasta 15 minutos.
 - Se elige cuánto tarda la app en volver a pedir acceso, desde «al salir» hasta 4 horas.
+- Se elige la hora del aviso de pendientes, que antes era siempre a las 8:00. Si cae en el horario de silencio, la pantalla dice cuándo llegará.
+- El logo se puede mover y acercar antes de guardarlo.
+- «Acerca de», con la versión, el desarrollador, las licencias y enlaces a la privacidad, la seguridad y el reporte de errores. Los enlaces se abren en el navegador; la app sigue sin permiso de internet.
 
 ### Cambiado
 
+- En Iglesia > Aplicación, cada ajuste es una fila con su valor actual y abre sus opciones en un panel.
+- El logo se ve en círculo dentro de la app. En los informes sigue cuadrado.
 - Los perfiles entran con un PIN de 4 dígitos. Las claves de la 1.0.0 siguen sirviendo hasta cambiarlas. La clave del respaldo no cambia.
 - La huella y los perfiles vuelven a pedir acceso tras el mismo tiempo, 30 minutos de fábrica. Antes eran 5 minutos y 1 hora.
 - Al guardar un sobre, el formulario queda listo para el siguiente, con la misma fecha, cuenta y método. El recibo se comparte desde el aviso.

@@ -29,7 +29,7 @@ saltarse el bloqueo, cambiar registros sin dejar rastro en la bitácora o sacar 
 
 | Medida | Qué hace | Dónde está |
 | --- | --- | --- |
-| Sin conexión | El APK publicado no pide permiso de Internet. No hay servidor ni cuentas en línea | `tool/configurar_android.dart` |
+| Sin conexión | El APK publicado no pide permiso de Internet. No hay servidor ni cuentas en línea. Los enlaces de «Acerca de» los abre el navegador | `tool/configurar_android.dart` |
 | Almacenamiento privado | Android impide que otras apps lean el libro, los adjuntos y las copias internas | `lib/almacen.dart` |
 | Respaldo cifrado | AES-256-GCM. La clave se deriva con PBKDF2-HMAC-SHA256, 600 000 iteraciones y sal aleatoria de 16 bytes | `lib/respaldo_seguro.dart` |
 | Huella o PIN | Opcional. Se pide al abrir y tras cinco minutos fuera de la app | `lib/bloqueo.dart` |

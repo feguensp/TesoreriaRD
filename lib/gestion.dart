@@ -577,6 +577,8 @@ void validarGestion(Datos datos) {
           final hora = r[k];
           comprobar(hora == null || hora is int && hora >= 0 && hora < 24);
         }
+        final resumen = r['minutoResumen'];
+        comprobar(resumen == null || resumen is int && resumen >= 0 && resumen < 1440);
     }
   }
   comprobar(perfiles.isEmpty || datos.tipo('Perfil').any((r) => r['rol'] == rolTesorero));

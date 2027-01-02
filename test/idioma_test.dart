@@ -300,10 +300,12 @@ void main() {
       expect(find.text('Por hacer'), findsOneWidget);
       abrir(t.element(find.text('Por hacer')), const PantallaConfiguracion());
       await t.pumpAndSettle();
+      await t.tap(find.text('Idioma'));
+      await t.pumpAndSettle();
       await t.tap(find.text('English'));
       await t.pumpAndSettle();
       expect(find.text('Language'), findsOneWidget);
-      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Theme'), findsOneWidget);
       await t.pageBack();
       await t.pumpAndSettle();
       expect(find.text('To do'), findsOneWidget);

@@ -15,6 +15,7 @@ import 'package:tesoreria_rd/ui/aportantes.dart';
 import 'package:tesoreria_rd/ui/cierre.dart';
 import 'package:tesoreria_rd/ui/comunes.dart';
 import 'package:tesoreria_rd/ui/conciliacion.dart';
+import 'package:tesoreria_rd/ui/acerca.dart';
 import 'package:tesoreria_rd/ui/configuracion.dart';
 import 'package:tesoreria_rd/ui/conteo.dart';
 import 'package:tesoreria_rd/ui/editar_programa.dart';
@@ -133,6 +134,7 @@ Map<String, Widget> pantallasDePrueba() => <String, Widget>{
   'datos': const FormIglesia(),
   'eliminar': const PantallaEliminar(),
   'configuración': const PantallaConfiguracion(),
+  'acerca de': const PantallaAcerca(),
   'respaldo': const PantallaRespaldo(),
   'acceso': const Acceso(),
   'perfiles': const PantallaPerfiles(),

@@ -81,11 +81,15 @@ void main() {
         ),
       ),
     );
+    expect(find.text('Activadas'), findsOneWidget);
+    await t.tap(find.text('Animaciones'));
+    await t.pumpAndSettle();
     final opcion = find.widgetWithText(SwitchListTile, 'Animaciones suaves');
     await t.tap(opcion);
     await t.pumpAndSettle();
     expect(animaciones, isFalse);
     expect(t.widget<SwitchListTile>(opcion).value, isFalse);
+    expect(find.text('Desactivadas'), findsOneWidget);
     await t.tap(opcion);
     await t.pumpAndSettle();
     expect(animaciones, isTrue);

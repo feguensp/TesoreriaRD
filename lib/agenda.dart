@@ -418,20 +418,28 @@ extension Confirmacion on Datos {
   }
 }
 
+/// El resumen de pendientes sale a las 8:00 si no se elige otra hora.
+int minutoResumen(Ficha p) => p['minutoResumen'] as int? ?? 480;
+
+/// Un aviso que cae en el horario de silencio espera a que termine.
+(DateTime, int) trasSilencio(Ficha p, DateTime fecha, int minuto) {
+  final inicio = p['silencio'] as int? ?? 21;
+  final fin = p['despertar'] as int? ?? 7;
+  final hora = minuto ~/ 60;
+  final calla =
+      inicio != fin &&
+      (inicio < fin ? hora >= inicio && hora < fin : hora >= inicio || hora < fin);
+  if (!calla) return (fecha, minuto);
+  return (inicio > fin && hora >= inicio ? mover(fecha, 1) : fecha, fin * 60);
+}
+
 // Cada hora se expresa en la zona local del teléfono.
 List<DateTime> horarios(Datos d, DateTime ahora) {
   final p = d.preferencias;
   final horas = <DateTime>{};
   final hoy = dia(ahora);
   void agregar(DateTime fecha, int minuto) {
-    final inicio = p['silencio'] as int? ?? 21;
-    final fin = p['despertar'] as int? ?? 7;
-    final hora = minuto ~/ 60;
-    if (inicio != fin &&
-        (inicio < fin ? hora >= inicio && hora < fin : hora >= inicio || hora < fin)) {
-      if (inicio > fin && hora >= inicio) fecha = mover(fecha, 1);
-      minuto = fin * 60;
-    }
+    (fecha, minuto) = trasSilencio(p, fecha, minuto);
     final instante = DateTime(fecha.year, fecha.month, fecha.day, minuto ~/ 60, minuto % 60);
     if (instante.isAfter(ahora)) horas.add(instante);
   }
@@ -455,7 +463,7 @@ List<DateTime> horarios(Datos d, DateTime ahora) {
   }
   if (p['resumen'] == true) {
     for (final f in resumen) {
-      agregar(f, 480);
+      agregar(f, minutoResumen(p));
     }
   }
   return (horas.toList()..sort()).take(180).toList();

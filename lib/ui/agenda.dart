@@ -517,6 +517,33 @@ class _Preferencias extends State<PreferenciasAgenda> {
     opciones: {for (var i = 0; i < 24; i++) '$i': horaAgenda(i * 60)},
     alCambiar: (v) => setState(() => p[clave] = int.parse(v)),
   );
+  Widget _horaResumen() {
+    final minuto = minutoResumen(p);
+    final hoy = DateTime(2000);
+    final (fecha, llega) = trasSilencio(p, hoy, minuto);
+    return ListTile(
+      leading: const Icono(Iconos.hora),
+      title: Text(tr('Hora del aviso')),
+      subtitle: llega == minuto
+          ? null
+          : Text(
+              fecha == hoy
+                  ? tr('Cae en el horario de silencio: llegará a las {0}', [horaAgenda(llega)])
+                  : tr('Cae en el horario de silencio: llegará a las {0} del día siguiente', [
+                      horaAgenda(llega),
+                    ]),
+            ),
+      trailing: Text(horaAgenda(minuto)),
+      onTap: () async {
+        final t = await showTimePicker(
+          context: context,
+          initialTime: TimeOfDay(hour: minuto ~/ 60, minute: minuto % 60),
+        );
+        if (t != null && mounted) setState(() => p['minutoResumen'] = t.hour * 60 + t.minute);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(tr('Preferencias'))),
@@ -531,7 +558,8 @@ class _Preferencias extends State<PreferenciasAgenda> {
         opcion('Ingreso', tr('Avisos de ingresos'), true),
         opcion('Egreso', tr('Avisos de egresos'), true),
         opcion('sonido', tr('Sonido y vibración'), true),
-        opcion('resumen', tr('Aviso a las 8:00 si hay pendientes')),
+        opcion('resumen', tr('Aviso si hay pendientes')),
+        if (p['resumen'] == true) _horaResumen(),
         hora('silencio', tr('Inicio de silencio'), 21),
         hora('despertar', tr('Fin de silencio'), 7),
         Text(tr('Use la misma hora para desactivar el silencio.')),
