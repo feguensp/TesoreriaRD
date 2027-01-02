@@ -370,7 +370,7 @@ class Almacen extends ChangeNotifier {
 
   Map<String, dynamic> _envoltura([Datos? origen]) => {
     'app': 'tesoreria_acd', // Marca del formato, no el nombre: cambiarla invalida los respaldos.
-    'version': 6, // 6: logo de la iglesia y soportes de gastos
+    'version': 7, // 7: otros destinos de la ofrenda. Una app anterior los repartiría mal.
     'creado': DateTime.now().toIso8601String(),
     'datos': (origen ?? datos).toJson(),
   };
@@ -398,7 +398,7 @@ class Almacen extends ChangeNotifier {
       throw FormatException(tr('Este archivo no es un respaldo de Tesorería.'));
     }
     final version = j['version'];
-    if (version is! int || version < 1 || version > 6) {
+    if (version is! int || version < 1 || version > 7) {
       throw FormatException(tr('El respaldo es de una versión más nueva de la app.'));
     }
     final cuerpo = Map<String, dynamic>.from(j['datos'] as Map);

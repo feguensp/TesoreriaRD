@@ -8,7 +8,7 @@ En 2023 la [División Interamericana](https://interamerica.org/es/2023/02/lidere
 
 Proponemos que la tesorería trabaje sin conexión, cuadre cada sábado y coteje el resultado con el sistema que use su campo. Antes del piloto, pedir al tesorero local y a la Asociación un sobre, una relación de remesa y un cierre anonimizados. Confirmar el sistema vigente, códigos, distribución, redondeo, plazos, autorizaciones y tratamiento de comisiones e impuestos. Documentar quién validó cada regla y desde cuándo aplica.
 
-En `modelos.dart`, la ofrenda ordinaria comienza con 20 % para campo, 20 % mundial y 3 % para radio. El 57 % restante queda local. Son valores iniciales de la app. Validarlos antes de usarlos en una iglesia.
+En `modelos.dart`, la ofrenda ordinaria comienza con 20 % para campo y 20 % mundial. La radio lleva 3 % en la Asociación Central Dominicana y 0 % en los demás campos. Queda local el 57 % o el 60 %. Son valores iniciales de la app. Validarlos antes de usarlos en una iglesia.
 
 ## Diez mejoras de funciones actuales
 
@@ -46,7 +46,7 @@ Implementación local en `gestion.dart` y `ui/gestion_local.dart`. Consulte la [
 
 Usar datos ficticios y saldos iniciales en cero. Registrar RD$1,000 de diezmo en efectivo, RD$500 de ofrenda ordinaria en efectivo y RD$200 por transferencia para construcción. El conteo debe mostrar RD$1,500 físicos y RD$1,700 en total. Depositar el efectivo en dos partes de RD$900 y RD$600. Tras el primer depósito quedan RD$600 en caja.
 
-Con los valores iniciales del código, el campo recibe RD$1,100, mundial RD$100 y radio RD$15. La remesa suma RD$1,215 y quedan RD$485 locales, incluidos RD$200 para construcción. Simular un pago exento de RD$1,000. Deben quedar RD$700 en banco, RD$215 por remitir y RD$485 locales. Restaurar en otro dispositivo y repetir el cotejo. Si el campo confirma otras reglas, crear un segundo caso con sus resultados esperados.
+Con los valores de la Asociación Central Dominicana, el campo recibe RD$1,100, mundial RD$100 y radio RD$15. La remesa suma RD$1,215 y quedan RD$485 locales, incluidos RD$200 para construcción. Simular un pago exento de RD$1,000. Deben quedar RD$700 en banco, RD$215 por remitir y RD$485 locales. Restaurar en otro dispositivo y repetir el cotejo. Si el campo confirma otras reglas, crear un segundo caso con sus resultados esperados.
 
 ## Agenda y operaciones previstas
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../almacen.dart';
+import '../contabilidad.dart';
 import '../formato.dart';
 import '../gestion.dart';
 import '../idioma.dart';
@@ -301,8 +302,31 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
       aviso(context, tr('La zona es un número del 1 al 99'));
       return;
     }
+    // La emisora es de un solo campo: al cambiarlo se propone su porcentaje, sin imponerlo.
+    final sugerida = radioSugerida(asociacion.text);
+    final ofrenda = almacen.libro.conceptos.where((c) => c.id == 'ofrenda').firstOrNull;
+    var cambiarRadio = false;
+    if (ofrenda != null &&
+        asociacion.text.trim() != almacen.datos.asociacion.trim() &&
+        radioSugerida(almacen.datos.asociacion) != sugerida &&
+        ofrenda.radio != sugerida &&
+        ofrenda.local + ofrenda.radio >= sugerida) {
+      cambiarRadio = await confirmar(
+        context,
+        tr('Radio Amanecer'),
+        tr('En este campo se suele apartar {0} de la ofrenda para la radio, y ahora aparta {1}. '
+            '¿Cambiarlo? Solo afecta a los ingresos nuevos.', [pct(sugerida), pct(ofrenda.radio)]),
+        boton: tr('Cambiar a {0}', [pct(sugerida)]),
+        cancelar: tr('Dejarlo igual'),
+      );
+      if (!mounted) return;
+    }
     await guardarYCerrar(() {
       final d = almacen.datos;
+      if (cambiarRadio) {
+        Calculo(d.libro).fijarReglas();
+        d.libro.conceptos.firstWhere((c) => c.id == 'ofrenda').radio = sugerida;
+      }
       d
         ..iglesia = iglesia.text.trim()
         ..distrito = distrito.text.trim()
@@ -401,7 +425,7 @@ class _FormIglesiaState extends State<FormIglesia> with GuardarUnaVez, AvisaAlSa
               Campo(tr('Zona'), zona, teclado: TextInputType.number, alCambiar: ver),
               flexUno: 2,
             ),
-            Campo(tr('Campo (asociación o misión)'), asociacion, alCambiar: ver),
+            SelectorCampo(asociacion, alCambiar: () => ver('')),
             Campo(tr('Dirección'), direccion, alCambiar: ver),
             Campo(tr('Teléfono'), telefono, teclado: TextInputType.phone, alCambiar: ver),
             Titulo(tr('Firman siempre')),

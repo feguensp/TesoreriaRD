@@ -88,7 +88,7 @@ poder probar pantallas con datos falsos. No hace falta un paquete de estado.
 | Regla | Definición |
 | --- | --- |
 | Impuesto | 0.20% (configurable) en cheque o transferencia desde banco, salvo exento |
-| Reparto | Campo, Misión Mundial y Radio según el concepto; el resto es local |
+| Reparto | Campo, Misión Mundial, Radio y otros destinos según el concepto; el resto es local |
 | Departamentos | Porcentaje de lo local sin designar, o partida anual prorrateada |
 | Gastos generales | Recibe el remanente y el impuesto de las remesas |
 | Pendiente | Anterior + (campo + mundial + radio) − remesas |

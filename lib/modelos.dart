@@ -27,6 +27,10 @@ const String idDiezmo = 'diezmo';
 /// Conceptos que todo sobre trae ya puestos. Los demás se agregan, en el orden del libro.
 const conceptosFijos = [idDiezmo, 'ofrenda'];
 const String idDesignada = 'designada';
+const String idProTemplo = 'protemplo';
+
+/// Fondo temporal: solo existe mientras la iglesia construye.
+const String idConstruccion = 'construccion';
 
 int _contador = 0;
 String nuevoId() {
@@ -50,7 +54,7 @@ List<T> _lista<T>(Object? v, T Function(Map<String, dynamic>) f) => v is List
     : <T>[];
 
 /// Nombres de fábrica de libros anteriores, por identificador.
-const _nombresAnteriores = {'tesoreria': 'Tesorería / Mayordomía', 'otro': 'Banco (otro)'};
+const _nombresAnteriores = {idConstruccion: 'Construcción', 'tesoreria': 'Tesorería / Mayordomía', 'otro': 'Banco (otro)'};
 
 /// Nombre de fábrica de cada cuenta, concepto, departamento y categoría.
 final Set<(String, String)> _deFabrica = () {
@@ -98,23 +102,34 @@ class Concepto {
     this.mundial = 0,
     this.radio = 0,
     this.deptoId = '',
-  });
+    Map<String, double>? otros,
+  }) : otros = otros ?? {};
   String id;
   String nombre;
   double campo; // fracción 0..1 para la Asociación/Misión
   double mundial;
   double radio;
+
+  /// Otros destinos fuera de la iglesia, por nombre. Se envían con la remesa.
+  Map<String, double> otros;
   String deptoId; // departamento por defecto ('' = se distribuye)
   String get rotulo => rotuloDe(id, nombre);
-  double get local => 1 - campo - mundial - radio;
+  double get externo => otros.values.fold(campo + mundial + radio, (a, v) => a + v);
+  double get local => 1 - externo;
+  bool get partesValidas => [campo, mundial, radio, ...otros.values].every((v) => v.isFinite && v >= 0);
 
   Map<String, dynamic> toJson() => {
         'id': id, 'nombre': nombre, 'campo': campo,
         'mundial': mundial, 'radio': radio, 'depto': deptoId,
+        if (otros.isNotEmpty) 'otros': {...otros},
       };
   factory Concepto.fromJson(Map<String, dynamic> j) => Concepto(
       id: _s(j['id']), nombre: _s(j['nombre']), campo: _d(j['campo']),
-      mundial: _d(j['mundial']), radio: _d(j['radio']), deptoId: _s(j['depto']));
+      mundial: _d(j['mundial']), radio: _d(j['radio']), deptoId: _s(j['depto']),
+      otros: {
+        if (j['otros'] case final Map m)
+          for (final e in m.entries) '${e.key}': _d(e.value),
+      });
 }
 
 class Departamento {
@@ -506,8 +521,8 @@ class Libro {
     for (final i in ingresos) {
       final linea = tr('Recibo {0}, línea {1}', [i.recibo, i.id]);
       final regla = i.regla;
-      if (regla != null && (regla.id != i.conceptoId || regla.local < -0.000000001 ||
-          [regla.campo, regla.mundial, regla.radio].any((v)=> !v.isFinite || v < 0))) {
+      if (regla != null &&
+          (regla.id != i.conceptoId || regla.local < -0.000000001 || !regla.partesValidas)) {
         throw FormatException(tr('{0}: regla inválida', [linea]));
       }
       revisar(tipos, i.conceptoId, linea);
@@ -518,7 +533,7 @@ class Libro {
       if (concepto.deptoId.isNotEmpty) revisar(fondos, concepto.deptoId, linea);
     }
     for (final c in conceptos) {
-      if ([c.campo,c.mundial,c.radio].any((v)=> !v.isFinite || v < 0) || c.local < -0.000000001) {
+      if (!c.partesValidas || c.local < -0.000000001) {
         throw FormatException(tr('Distribución inválida: {0}', [c.rotulo]));
       }
       if (c.deptoId.isNotEmpty) revisar(fondos, c.deptoId, c.nombre);
@@ -542,6 +557,18 @@ class Libro {
     }
     for (final t in transito) { revisar(bancos, t.cuentaId, t.id); }
     for (final e in extractos) { revisar(bancos, e.cuentaId, tr('Extracto {0}', [e.mes])); }
+  }
+
+  /// Pro-templo va al fondo de Construcción mientras exista; si no, a gastos generales.
+  void enlazarConstruccion() {
+    final hay = departamentos.any((d) => d.id == idConstruccion);
+    for (final c in conceptos) {
+      if (hay && c.id == idProTemplo && c.deptoId == idGastosGenerales) {
+        c.deptoId = idConstruccion;
+      } else if (!hay && c.deptoId == idConstruccion) {
+        c.deptoId = idGastosGenerales;
+      }
+    }
   }
 
   bool cuentaEnUso(String id) =>
@@ -618,6 +645,20 @@ class Libro {
 
 /// Nombre oficial: primera línea del membrete. No se edita.
 const String nombreOficial = 'Iglesia Adventista del Séptimo Día';
+
+/// Campos de la Unión Dominicana: (sigla, nombre). Son nombres propios: no se traducen.
+/// El nombre sale en el membrete; quien esté en otro campo escribe el suyo.
+const camposConocidos = [
+  ('ACD', 'Asociación Central Dominicana'),
+  ('ADN', 'Asociación Dominicana del Norte'),
+  ('ADE', 'Asociación Dominicana del Este'),
+  ('ADS', 'Asociación Dominicana del Sur'),
+  ('ADOSE', 'Asociación Dominicana del Sureste'),
+  ('ADNE', 'Asociación Dominicana del Nordeste'),
+];
+
+/// Parte de la ofrenda para Radio Amanecer: la emisora es de la Asociación Central Dominicana.
+double radioSugerida(String campo) => campo.trim() == camposConocidos.first.$2 ? 0.03 : 0;
 
 /// La zona es un número del 1 al 99. Devuelve '' si el texto no lo es.
 String leerZona(String texto) {
@@ -758,13 +799,13 @@ class Datos {
       ],
       conceptos: [
         c(idDiezmo, 'Diezmo', 1),
-        c('ofrenda', 'Ofrenda', 0.2, 0.2, 0.03),
+        c('ofrenda', 'Ofrenda', 0.2, 0.2),
         c('gratitud', 'Ofrenda de gratitud', 1),
         c('inversion', 'Fondo de Inversión'),
         c('especial', 'Ofrenda especial de la Asociación/Misión', 1),
-        c('protemplo', 'Pro-templo / Construcción', 0, 0, 0, 'construccion'),
+        c(idProTemplo, 'Pro-templo / Construcción', 0, 0, 0, idGastosGenerales),
         c(idDesignada, 'Ofrenda designada a departamento'),
-        c('social', 'Ofrenda de acción social', 0, 0, 0, 'diacono'),
+        c('social', 'Ofrenda de acción social', 0, 0, 0, 'dorcas'),
         c('actividades', 'Actividades y ventas departamentales'),
         c('donaciones', 'Donaciones'),
         c('intereses', 'Intereses bancarios', 0, 0, 0, idGastosGenerales),
@@ -788,8 +829,8 @@ class Datos {
         d('guias', 'Club de Guías Mayores', 0.03),
         d('conquistadores', 'Club de Conquistadores', 0.06),
         d('aventureros', 'Club de Aventureros', 0.04),
-        d('construccion', 'Construcción', 0.05),
         // Sin porcentaje: cada iglesia decide cuánto les asigna.
+        d('dorcas', 'Dorcas', 0), // ayuda social
         d('educacion', 'Educación', 0),
         d('salud', 'Salud y Temperancia', 0),
         d('ministerios', 'Otros ministerios', 0.02),

@@ -77,7 +77,7 @@ final _espanol = {
 };
 
 /// Nombres propios: los bancos, la emisora, el idioma y la app.
-final _propios = RegExp('Banco Popular|Banreservas|Asociación Fiduciaria Dominicana de los Adventistas|Radio Amanecer|Español|Tesorería( RD)?');
+final _propios = RegExp('Banco Popular|Banreservas|Asociación Fiduciaria Dominicana de los Adventistas|Asociación Central Dominicana|Asociación Dominicana del [A-Z][a-z]+|Radio Amanecer|Español|Tesorería( RD)?');
 
 void main() {
   setUp(() => idioma = Idioma.es);

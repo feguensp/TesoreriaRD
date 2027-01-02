@@ -71,6 +71,7 @@ class VistaInforme extends StatefulWidget {
         (tr('Ofrendas para el campo'), r.ofrendasCampo, false),
         (tr('Misión Mundial'), r.mundial, false),
         (tr('Radio Amanecer'), r.radio, false),
+        for (final e in r.otros.entries) (e.key, e.value, false),
         (tr('Enviado en el mes'), -r.remitido, false),
         (tr('Total por enviar'), r.pendienteAcumulado, true),
       ],

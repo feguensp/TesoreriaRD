@@ -409,6 +409,76 @@ class Selector extends StatelessWidget {
   }
 }
 
+/// Campo de la iglesia: uno conocido, u otro que se escribe.
+class SelectorCampo extends StatefulWidget {
+  const SelectorCampo(this.control, {super.key, this.alCambiar});
+  final TextEditingController control;
+  final VoidCallback? alCambiar;
+  @override
+  State<SelectorCampo> createState() => _SelectorCampoState();
+}
+
+class _SelectorCampoState extends State<SelectorCampo> {
+  static const _otro = '*';
+  late String _valor = _de(widget.control.text);
+
+  static String _de(String texto) => texto.trim().isEmpty
+      ? ''
+      : camposConocidos.any((c) => c.$2 == texto.trim())
+      ? texto.trim()
+      : _otro;
+
+  void _elegir(String? v) {
+    if (v == null || v == _valor) return;
+    setState(() => _valor = v);
+    widget.control.text = v == _otro ? '' : v;
+    widget.alCambiar?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Etiquetado(
+          tr('Campo (asociación o misión)'),
+          DropdownButtonFormField<String>(
+            icon: const Icono(Iconos.abajo, tamano: 20),
+            style: textos.bodyLarge,
+            initialValue: _valor.isEmpty ? null : _valor,
+            hint: Text(tr('Elija su campo')),
+            isExpanded: true,
+            itemHeight: null,
+            selectedItemBuilder: (_) => [
+              for (final (_, nombre) in camposConocidos) Text(nombre, overflow: TextOverflow.ellipsis),
+              Text(tr('Otro')),
+            ],
+            items: [
+              for (final (sigla, nombre) in camposConocidos)
+                DropdownMenuItem(
+                  value: nombre,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [Text(nombre), Text(sigla, style: textos.bodySmall)],
+                    ),
+                  ),
+                ),
+              DropdownMenuItem(value: _otro, child: Text(tr('Otro'))),
+            ],
+            onChanged: _elegir,
+          ),
+        ),
+        if (_valor == _otro)
+          Campo(tr('Nombre del campo'), widget.control, alCambiar: (_) => widget.alCambiar?.call()),
+      ],
+    );
+  }
+}
+
 /// En iOS, pedir el signo cambia el teclado de números por uno de símbolos: solo donde hace falta.
 TextInputType _tecladoNumerico({bool negativo = false}) =>
     TextInputType.numberWithOptions(decimal: true, signed: negativo || !esIOS);

@@ -512,22 +512,26 @@ Future<Uint8List> pdfRemesa(
   final calc = Calculo(l);
   final r = calc.remesa(mes);
   final detalle = <List<String>>[];
-  var campoT = 0, mundialT = 0, radioT = 0;
+  final aparte = r.otros.isNotEmpty;
+  var campoT = 0, mundialT = 0, radioT = 0, otrosT = 0;
   for (final c in l.conceptos) {
-    var campo = 0, mundial = 0, radio = 0;
+    var campo = 0, mundial = 0, radio = 0, otros = 0;
     for (final i in l.ingresos) {
       if (i.conceptoId != c.id || i.fecha.year != l.anio || i.fecha.month != mes) continue;
       final p = calc.reparto(i);
       campo += p.campo;
       mundial += p.mundial;
       radio += p.radio;
+      otros += p.aparte;
     }
     campoT += campo;
     mundialT += mundial;
     radioT += radio;
-    if (campo != 0 || mundial != 0 || radio != 0) {
+    otrosT += otros;
+    if (campo != 0 || mundial != 0 || radio != 0 || otros != 0) {
       detalle.add([
-        c.rotulo, cifra(campo), cifra(mundial), cifra(radio), cifra(campo + mundial + radio),
+        c.rotulo, cifra(campo), cifra(mundial), cifra(radio), if (aparte) cifra(otros),
+        cifra(campo + mundial + radio + otros),
       ]);
     }
   }
@@ -543,17 +547,29 @@ Future<Uint8List> pdfRemesa(
     ),
     ..._tabla(
       [
-        (tr('Concepto'), 32, false),
-        (tr('Campo'), 17, true),
-        (tr('Misión Mundial'), 17, true),
-        (tr('Radio Amanecer'), 17, true),
-        (tr('Total'), 17, true),
+        (tr('Concepto'), aparte ? 25 : 32, false),
+        (tr('Campo'), aparte ? 15 : 17, true),
+        (tr('Misión Mundial'), aparte ? 15 : 17, true),
+        (tr('Radio Amanecer'), aparte ? 15 : 17, true),
+        if (aparte) (tr('Otros destinos'), 15, true),
+        (tr('Total'), aparte ? 15 : 17, true),
       ],
       detalle,
       titulo: tr('Lo recaudado en {0}', [_mes(mes)]),
-      total: [tr('Total del mes'), cifra(campoT), cifra(mundialT), cifra(radioT), cifra(r.total)],
+      total: [
+        tr('Total del mes'), cifra(campoT), cifra(mundialT), cifra(radioT),
+        if (aparte) cifra(otrosT),
+        cifra(r.total),
+      ],
       vacia: tr('No hubo ingresos para el campo.'),
     ),
+    if (aparte)
+      ..._tabla(
+        _colConcepto,
+        [for (final e in r.otros.entries) [e.key, cifra(e.value)]],
+        titulo: tr('Otros destinos'),
+        total: [tr('Total'), cifra(otrosT)],
+      ),
     ..._tabla(
       _colConcepto,
       [

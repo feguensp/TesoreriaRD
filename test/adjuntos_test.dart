@@ -55,7 +55,7 @@ void main() {
     );
     final x = await abrir(dir);
     expect(esAdjunto(valor(x)), isTrue);
-    expect(jsonDecode(f.readAsStringSync())['version'], 6);
+    expect(jsonDecode(f.readAsStringSync())['version'], 7);
     expect(await x.adjunto(valor(x)), soporte);
   });
 

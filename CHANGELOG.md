@@ -5,8 +5,19 @@ Versiones según [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- El campo se elige en una lista con los seis de la Unión Dominicana, o se escribe otro.
+- Radio Amanecer empieza en 3 % para la Asociación Central Dominicana y en 0 % para los demás campos. Al cambiar de campo, la app propone el porcentaje.
+- Otros destinos para la ofrenda, con nombre y porcentaje. Salen en la remesa, el PDF y el Excel.
+- Departamento de Dorcas, que recibe la ofrenda de acción social en los libros nuevos.
+- Fondo temporal de Construcción, que recibe lo de pro-templo mientras la iglesia construye.
+
 ### Cambiado
 
+- La bienvenida es más sencilla: el idioma está en un botón pequeño, importar un respaldo es un enlace y «Saltar» queda abajo.
+- Los libros nuevos ya no traen el departamento de Construcción. Sin ese fondo, pro-templo va a gastos generales. Los libros existentes no cambian.
+- Los respaldos nuevos no se pueden abrir con la versión 1.0.0. Los anteriores se siguen abriendo.
 - «Anciano» pasa a «Primer anciano» en las pantallas, las firmas y los informes.
 - La barra bajo el balance es más baja, con margen y esquinas redondeadas.
 - En Libro > Cultos, el botón queda fijo arriba y se llama «Registrar conteo».

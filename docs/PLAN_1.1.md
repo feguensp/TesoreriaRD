@@ -11,9 +11,9 @@ Si no se dice otra cosa, se aplica la propuesta.
 | D1 | ¿Qué puede hacer cada rol? | La [tabla de permisos](#permisos-por-rol): los seis ven toda la información; solo Tesorero y Asistente registran |
 | D2 | ¿Qué pasa si se olvida el PIN? | El tesorero pone uno nuevo a los demás. Si lo olvida el único tesorero, se restablece con el bloqueo del dispositivo y queda en la bitácora |
 | D3 | ¿A dónde va el Fondo de Inversión? | Confirmarlo con el campo. Hoy queda en la iglesia y se reparte entre los departamentos, sin destino fijo |
-| D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | A un fondo «Construcción (temporal)» que se crea solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
+| D4 | ¿A dónde va «Pro-templo» sin el departamento de Construcción? | **Decidido:** a un fondo temporal de Construcción, que se abre solo cuando la iglesia está construyendo. Si no existe, a gastos generales |
 | D5 | ¿«Ofrenda de acción social» pasa de Diáconos a Dorcas? | Sí, solo en libros nuevos |
-| D6 | Sin Radio Amanecer, ¿a dónde va ese 3 %? | Queda en la iglesia (de 57 % a 60 %), con el aviso de confirmarlo con el campo |
+| D6 | ¿Qué pasa con Radio Amanecer en otros campos? | **Decidido:** se muestra siempre, con 3 % en la Asociación Central Dominicana y 0 % en los demás. Ahí se queda el 60 % en la iglesia |
 | D7 | ¿Quiénes figuran como colaboradores? | Solo el desarrollador, hasta recibir los nombres |
 
 ## Reglas para todas las tareas
@@ -33,7 +33,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 | A4 | Quitar las notas bajo auditor local, auditor externo y zona. La zona se sigue validando al guardar | `ui/iglesia.dart`, `ui/bienvenida.dart` | Una zona 100 sigue dando aviso |
 | A5 | «Anciano» pasa a «Primer anciano» en pantallas, firmas y PDF. El dato guardado conserva su nombre interno | `ui/`, `pdf.dart` | Un libro de la 1.0.0 muestra a la misma persona |
 
-## Entrega 2 · Bienvenida
+## Entrega 2 · Bienvenida (hecha)
 
 | ID | Cambio | Se acepta cuando |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ Si no se dice otra cosa, se aplica la propuesta.
 | B2 | Descripción más pequeña bajo el nombre. «Importar un respaldo» pasa a enlace discreto. «Saltar» va abajo y centrado, también en los cinco pasos | «Configurar mi iglesia» es el único botón destacado |
 | B3 | Paso 1: nota pequeña «Otros aspectos del perfil se pueden agregar luego en Iglesia > Editar», que es donde están | La ruta existe |
 | B4 | Campo: lista con los [seis campos](#campos-conocidos) y «Otro», que abre un texto libre. Igual en el perfil de la iglesia. Ninguno viene elegido | Un campo escrito a mano en la 1.0.0 aparece como «Otro», sin cambiar |
-| B5 | Paso 3: Radio Amanecer (3 %) solo con la Asociación Central Dominicana. «Agregar otro destino» permite nombre y porcentaje. Ver C1 | Con otro campo no aparece la radio ni se descuenta |
+| B5 | Paso 3: Radio Amanecer siempre visible, con 3 % en la Asociación Central Dominicana y 0 % en los demás campos. «Agregar otro destino» permite nombre y porcentaje. Ver C1 | Cambiar de campo ajusta el porcentaje, salvo que la persona ya escribiera otro |
 | B6 | Paso 4: agregar Dorcas (ayuda social) sin porcentaje y quitar Construcción. Su 5 % pasa a gastos generales | Un libro existente conserva Construcción, sus saldos y su traducción |
 
 ### Campos conocidos
@@ -59,8 +59,8 @@ La sigla ayuda a elegir. En el membrete sale el nombre completo. Confirmar las s
 
 | ID | Cambio | Dónde | Se acepta cuando |
 | --- | --- | --- | --- |
-| C1 | Destinos adicionales de la ofrenda. Hoy la radio es un campo fijo del concepto; pasa a una lista de destinos con nombre y porcentaje | `modelos.dart`, `contabilidad.dart`, `pdf.dart`, `excel.dart`, cierre | Con dos destinos, reparto, remesa, PDF y Excel cuadran de 1 a 100 centavos. Los ingresos antiguos no cambian |
-| C2 | Si se cambia el campo con la radio activa, la app pregunta si la quita. Solo afecta a ingresos nuevos | `ui/iglesia.dart` | Los meses anteriores conservan sus importes |
+| C1 | **Hecha.** Destinos adicionales de la ofrenda, con nombre y porcentaje, junto al campo, Misión Mundial y Radio Amanecer | `modelos.dart`, `contabilidad.dart`, `pdf.dart`, `excel.dart`, cierre | Con dos destinos, reparto, remesa, PDF y Excel cuadran de 1 a 100 centavos. Los ingresos antiguos no cambian |
+| C2 | **Hecha.** Al cambiar de campo en el perfil, la app propone el porcentaje de la radio. Solo afecta a ingresos nuevos | `ui/iglesia.dart` | Los meses anteriores conservan sus importes |
 | C3 | Tipos de cuenta: Efectivo, Cuenta de ahorro, Cuenta corriente y Cuenta de inversión. Las tres últimas funcionan como banco: depósitos, conciliación e impuesto | `modelos.dart`, `esBanco` | Una cuenta «Banco» de la 1.0.0 sigue conciliando y pide elegir su tipo, sin suponerlo |
 | C4 | Icono y color por categoría de gasto, de una paleta fija legible en claro y oscuro. Los gráficos usan esos colores. Los conceptos de ingreso también llevan color | `modelos.dart`, `ui/ajustes.dart`, `ui/analisis.dart` | Cada gráfico lleva nombre además de color |
 | C5 | Permitir cambiar icono, color y tipo de banco con meses cerrados. Hoy el cierre compara cuentas y categorías completas y lo impediría | `gestion.dart`, `hastaMes` | Cambiar un color no pide reabrir; cambiar un saldo sí |

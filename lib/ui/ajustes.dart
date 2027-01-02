@@ -9,6 +9,7 @@ import '../idioma.dart';
 import '../modelos.dart';
 import 'adaptable.dart';
 import 'comunes.dart';
+import 'gestion_local.dart' show intentar, pedir;
 import 'iconos.dart';
 
 /// Cómo se reparte y clasifica el dinero.
@@ -159,7 +160,7 @@ class ListaConfig extends StatelessWidget {
                   c.id,
                   c.rotulo,
                   [
-                    for (final (n, v) in [(tr('Campo'), c.campo), (tr('Mundial'), c.mundial), (tr('Radio'), c.radio), (tr('Iglesia'), c.local)])
+                    for (final (n, v) in [(tr('Campo'), c.campo), (tr('Mundial'), c.mundial), (tr('Radio'), c.radio), for (final e in c.otros.entries) (e.key, e.value), (tr('Iglesia'), c.local)])
                       if (v > 0.0000001) '$n ${pct(v)}',
                   ].join(', '),
                 ]
@@ -298,8 +299,9 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   @override
   List<Object?> get valores => [
         tipoCuenta, metodo, deptoId,
-        for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio])
+        for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio, ...otros.values])
           c.text,
+        ...otros.keys,
       ];
 
   final nombre = TextEditingController();
@@ -311,6 +313,8 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   final campo = TextEditingController(text: '0');
   final mundial = TextEditingController(text: '0');
   final radio = TextEditingController(text: '0');
+  final otros = <String, TextEditingController>{};
+  String? _idSugerido; // fondo de Construcción al crearlo
   String tipoCuenta = 'Efectivo';
   String metodo = 'Porcentaje';
   String deptoId = '';
@@ -343,6 +347,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
         campo.text = p(c.campo);
         mundial.text = p(c.mundial);
         radio.text = p(c.radio);
+        c.otros.forEach((n, v) => otros[n] = TextEditingController(text: p(v)));
         deptoId = c.deptoId;
       }
     }
@@ -354,7 +359,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
 
   @override
   void dispose() {
-    for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio]) {
+    for (final c in [nombre, inicial, director, porcentaje, partida, campo, mundial, radio, ...otros.values]) {
       c.dispose();
     }
     super.dispose();
@@ -369,10 +374,10 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
   /// Lanza StateError con el motivo si los datos no son válidos.
   void _aplicar() {
     final l = almacen.libro;
-    final id = widget.id ?? nuevoId();
+    final id = widget.id ?? _idSugerido ?? nuevoId();
     final escrito = nombre.text.trim();
     // Un nombre de fábrica se muestra traducido; si no se cambió, se guarda el original.
-    final n = escrito == rotuloDe(widget.id ?? '', _nombreGuardado) ? _nombreGuardado : escrito;
+    final n = escrito == rotuloDe(widget.id ?? _idSugerido ?? '', _nombreGuardado) ? _nombreGuardado : escrito;
     exigir(n.isNotEmpty, tr('Escriba el nombre'));
     exigir(montoValido(inicial.text) && montoValido(partida.text), avisoMonto);
     exigir((leerMonto(partida.text) ?? 0) >= 0, tr('La partida no puede ser negativa'));
@@ -400,12 +405,14 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
             partida: leerMonto(partida.text) ?? 0,
             inicial: leerMonto(inicial.text) ?? 0);
         _poner(l.departamentos, x, (d) => d.id == id);
+        if (_idSugerido != null) l.enlazarConstruccion();
       case Tipo.conceptos:
         final a = _fraccion(campo), b = _fraccion(mundial), c = _fraccion(radio);
-        exigir(a >= 0 && b >= 0 && c >= 0 && a + b + c <= 1.000000001,
-            tr('La suma de los porcentajes no puede pasar de 100%'));
         final x = Concepto(
-            id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId);
+            id: id, nombre: n, campo: a, mundial: b, radio: c, deptoId: deptoId,
+            otros: {for (final e in otros.entries) e.key: _fraccion(e.value)});
+        exigir(x.partesValidas && x.externo <= 1.000000001,
+            tr('La suma de los porcentajes no puede pasar de 100%'));
         _poner(l.conceptos, x, (k) => k.id == id);
       case Tipo.categorias:
         _poner(l.categorias, Categoria(id: id, nombre: n), (k) => k.id == id);
@@ -437,7 +444,8 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           almacen.datos.registros.any((r)=>r['anio']==l.anio && r['depto']==id) ||
           l.ingresos.any((x) => x.deptoId == id || x.regla?.deptoId == id) ||
           l.egresos.any((x) => x.deptoId == id) ||
-          l.conceptos.any((x) => x.deptoId == id) ||
+          // Al cerrar el fondo de Construcción, pro-templo vuelve a gastos generales.
+          l.conceptos.any((x) => x.deptoId == id && !(id == idConstruccion && x.id == idProTemplo)) ||
           l.trasladosDepto.any((x) => x.desdeId == id || x.haciaId == id) ||
           l.departamentos.any((d) => d.id == id && d.inicial != 0),
       Tipo.conceptos =>
@@ -461,6 +469,7 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
           l.cuentas.removeWhere((x) => x.id == id);
         case Tipo.departamentos:
           l.departamentos.removeWhere((x) => x.id == id);
+          l.enlazarConstruccion();
         case Tipo.conceptos:
           l.conceptos.removeWhere((x) => x.id == id);
         case Tipo.categorias:
@@ -468,6 +477,15 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
       }
     });
   }
+
+  Future<void> _agregarDestino() => intentar(context, () async {
+    final v = await pedir(context, tr('Otro destino'), {'Nombre': null}, boton: tr('Agregar'));
+    if (v == null || !mounted) return;
+    final n = v['Nombre']!.trim();
+    final usados = [trDato('Asociación / Misión'), trDato('Misión Mundial'), trDato('Radio Amanecer'), ...otros.keys];
+    exigir(!usados.any((x) => normal(x) == normal(n)), tr('Nombre ya registrado'));
+    setState(() => otros[n] = TextEditingController(text: '0'));
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -518,6 +536,23 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
             Campo(tr('Saldo inicial al 1 de enero'), inicial, numero: true, negativo: true),
           ],
           if (t == Tipo.departamentos) ...[
+            if (id == null && !almacen.libro.departamentos.any((d) => d.id == idConstruccion)) ...[
+              OutlinedButton(
+                onPressed: () => setState(() {
+                  _idSugerido = idConstruccion;
+                  _nombreGuardado = 'Construcción';
+                  nombre.text = rotuloDe(idConstruccion, _nombreGuardado);
+                }),
+                child: Text(tr('Abrir un fondo de Construcción')),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 14),
+                child: Text(
+                  tr('Solo mientras la iglesia construye. Recibe lo de pro-templo'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
             Campo(tr('Director(a)'), director),
             if (id != idGastosGenerales) ...[
               Selector(
@@ -540,6 +575,27 @@ class _FormConfigState extends State<FormConfig> with GuardarUnaVez, AvisaAlSali
             Campo(tr('% Asociación / Misión'), campo, numero: true),
             Campo(tr('% Misión Mundial'), mundial, numero: true),
             Campo(tr('% Radio Amanecer'), radio, numero: true),
+            for (final e in otros.entries)
+              Row(
+                key: ValueKey(e.key),
+                children: [
+                  Expanded(child: Campo('% ${e.key}', e.value, numero: true)),
+                  IconButton(
+                    tooltip: tr('Quitar'),
+                    icon: const Icono(Iconos.quitar),
+                    onPressed: () => setState(() => otros.remove(e.key)),
+                  ),
+                ],
+              ),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: _agregarDestino,
+                icon: const Icono(Iconos.agregar, tamano: 20),
+                label: Text(tr('Agregar otro destino')),
+              ),
+            ),
+            const SizedBox(height: 14),
             Selector(
                 etiqueta: tr('Departamento por defecto'),
                 valor: deptoId,

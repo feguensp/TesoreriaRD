@@ -7,6 +7,7 @@ import 'package:tesoreria_rd/almacen.dart';
 import 'package:tesoreria_rd/contabilidad.dart';
 import 'package:tesoreria_rd/formato.dart';
 import 'package:tesoreria_rd/idioma.dart';
+import 'package:tesoreria_rd/idioma_fr.dart';
 import 'package:tesoreria_rd/main.dart';
 import 'package:tesoreria_rd/modelos.dart';
 import 'package:tesoreria_rd/ui/ajustes.dart';
@@ -110,7 +111,7 @@ void main() {
       await continuar(t);
       await t.enterText(fila('% Misión Mundial'), '90');
       await t.pump();
-      expect(find.text(pct(-0.13)), findsOneWidget);
+      expect(find.text(pct(-0.10)), findsOneWidget);
       await continuar(t);
       expect(find.text('La suma de los porcentajes no puede pasar de 100%'), findsOneWidget);
     });
@@ -228,9 +229,16 @@ void main() {
       await tocar(find.text(tr('Otros ministerios')));
       await tocar(find.text(tr('Quitar')));
       // Un concepto de ingreso depende de este departamento.
-      await tocar(find.text(tr('Construcción')));
+      await tocar(find.text('Dorcas'));
       expect(find.text(tr('Quitar')), findsNothing);
       await tocar(find.text(tr('Cancelar')));
+      // El fondo de Construcción es temporal: se abre y se quita.
+      final fondo = find.text(tr('Abrir un fondo de Construcción'));
+      await tocar(fondo);
+      expect(fondo, findsNothing);
+      await tocar(find.text(tr('Construcción')));
+      await tocar(find.text(tr('Quitar')));
+      await tocar(fondo);
       await continuar(t);
 
       for (final (_, nombre) in cuentasSugeridas) {
@@ -263,9 +271,80 @@ void main() {
         expect(nombres, containsAll(['Escuela', 'Salud y Temperancia', 'Música']));
         expect(nombres, isNot(contains('Educación')));
         expect(nombres, isNot(contains('Otros ministerios')));
-        expect(l.departamentos.last.porcentaje, 0.03);
+        expect(l.departamentos.firstWhere((x) => x.nombre == 'Música').porcentaje, 0.03);
+        expect(l.departamentos.last.id, idConstruccion);
+        expect(l.conceptos.firstWhere((c) => c.id == idProTemplo).deptoId, idConstruccion);
         expect(Calculo(l).resumen(1).cuadrado, isTrue);
       }
+    });
+
+    testWidgets('La radio sale siempre: 3 % en la Central Dominicana y 0 % en los demás', (t) async {
+      await abrirApp(t);
+      await t.tap(find.text('Configurar mi iglesia'));
+      await t.pumpAndSettle();
+      await t.enterText(campo('Nombre de la iglesia local'), 'Central');
+      Future<void> elegir(String nombre) async {
+        await t.tap(find.byType(DropdownButtonFormField<String>));
+        await t.pumpAndSettle();
+        await t.tap(find.text(nombre).last);
+        await t.pumpAndSettle();
+      }
+
+      Future<void> comprobarRadio(String valor, double local) async {
+        await continuar(t);
+        await continuar(t);
+        expect(t.widget<TextField>(fila('% Radio Amanecer')).controller!.text, valor);
+        expect(find.text(pct(local)), findsOneWidget);
+      }
+
+      Future<void> volver() async {
+        for (var i = 0; i < 2; i++) {
+          await t.binding.handlePopRoute();
+          await t.pumpAndSettle();
+        }
+      }
+
+      await comprobarRadio('0', 0.6);
+      await volver();
+      await elegir('Asociación Central Dominicana');
+      await comprobarRadio('3', 0.57);
+      await volver();
+      await elegir('Asociación Dominicana del Sureste');
+      await comprobarRadio('0', 0.6);
+      // Lo que escribe la persona no se cambia solo.
+      await t.enterText(fila('% Radio Amanecer'), '2');
+      await volver();
+      await elegir('Otro');
+      await t.enterText(campo('Nombre del campo'), 'Misión del Caribe');
+      await comprobarRadio('2', 0.58);
+
+      await t.tap(find.text('Agregar otro destino'));
+      await t.pumpAndSettle();
+      final nombre = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+      await t.enterText(nombre, 'radio amanecer');
+      await t.pumpAndSettle();
+      expect(find.text('Nombre ya registrado'), findsOneWidget);
+      await t.enterText(nombre, 'Colegio del distrito');
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(FilledButton, 'Guardar'));
+      await t.pumpAndSettle();
+      await t.enterText(fila('Colegio del distrito'), '8');
+      await t.pump();
+      expect(find.text(pct(0.5)), findsOneWidget);
+    });
+
+    testWidgets('El idioma se cambia con el globo', (t) async {
+      await abrirApp(t, alto: 720);
+      await t.tap(find.byTooltip('Idioma'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Français'));
+      await t.pumpAndSettle();
+      expect(find.text('FR'), findsOneWidget);
+      expect(find.text(frances['Configurar mi iglesia']!), findsOneWidget);
+      // «Saltar» queda centrado en la parte baja.
+      final saltar = t.getCenter(find.text(tr('Saltar y configurar después')));
+      expect(saltar.dx, closeTo(180, 1));
+      expect(saltar.dy, greaterThan(640));
     });
 
     testWidgets('Saltar a mitad guarda lo escrito y abre Inicio', (t) async {

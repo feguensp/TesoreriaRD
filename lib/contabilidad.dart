@@ -3,11 +3,16 @@ import 'idioma.dart';
 import 'modelos.dart';
 
 class Reparto {
-  const Reparto(this.campo, this.mundial, this.radio, this.local);
+  const Reparto(this.campo, this.mundial, this.radio, this.local, [this.otros = const {}]);
   final int campo;
   final int mundial;
   final int radio;
   final int local;
+  final Map<String, int> otros; // por nombre del destino
+  int get aparte => otros.values.fold(0, (a, v) => a + v);
+
+  /// Todo lo que sale de la iglesia con la remesa.
+  int get externo => campo + mundial + radio + aparte;
 }
 
 class SaldoDepto {
@@ -46,9 +51,10 @@ class RemesaMes {
   int ofrendasCampo = 0;
   int mundial = 0;
   int radio = 0;
+  final otros = <String, int>{};
   int remitido = 0;
   int pendienteAcumulado = 0;
-  int get total => diezmos + ofrendasCampo + mundial + radio;
+  int get total => otros.values.fold(diezmos + ofrendasCampo + mundial + radio, (a, v) => a + v);
 }
 
 class Partida {
@@ -133,22 +139,28 @@ class Calculo {
   Reparto reparto(Ingreso i) {
     final c = i.regla ?? concepto(i.conceptoId);
     if (c == null) return Reparto(0, 0, 0, i.monto);
-    final exactos = [i.monto * c.campo, i.monto * c.mundial, i.monto * c.radio];
+    final exactos = [
+      for (final v in [c.campo, c.mundial, c.radio, ...c.otros.values]) i.monto * v,
+    ];
     final partes = exactos.map((v) => v.round()).toList();
     var local = i.monto - partes.reduce((a,b) => a+b);
     // Mantener los resultados del Excel salvo si los redondeos exceden el ingreso.
     if (local < 0) {
-      if (c.campo + c.mundial + c.radio > 1.000000001) {
+      if (c.externo > 1.000000001) {
         throw StateError(tr('Distribución superior al 100 %: {0}', [c.rotulo]));
       }
-      var mayor = 0;
-      for (var k = 1; k < partes.length; k++) {
-        if (partes[k] - exactos[k] >= partes[mayor] - exactos[mayor]) mayor = k;
+      // Cada centavo de más se quita a la parte que más subió al redondear.
+      for (; local < 0; local++) {
+        var mayor = 0;
+        for (var k = 1; k < partes.length; k++) {
+          if (partes[k] - exactos[k] >= partes[mayor] - exactos[mayor]) mayor = k;
+        }
+        partes[mayor]--;
       }
-      partes[mayor] += local;
-      local = 0;
     }
-    return Reparto(partes[0], partes[1], partes[2], local);
+    return Reparto(partes[0], partes[1], partes[2], local, {
+      for (final (k, nombre) in c.otros.keys.indexed) nombre: partes[k + 3],
+    });
   }
 
   /// Departamento al que va la parte local ('' = se distribuye por porcentaje).
@@ -202,8 +214,7 @@ class Calculo {
     var s = libro.pendienteAnterior;
     for (final i in libro.ingresos) {
       if (!_hasta(i.fecha, mes)) continue;
-      final r = reparto(i);
-      s += r.campo + r.mundial + r.radio;
+      s += reparto(i).externo;
     }
     for (final e in libro.egresos) {
       if (esRemesa(e) && _hasta(e.fecha, mes)) s -= e.monto;
@@ -376,6 +387,7 @@ class Calculo {
       }
       r.mundial += p.mundial;
       r.radio += p.radio;
+      p.otros.forEach((n, v) => r.otros[n] = (r.otros[n] ?? 0) + v);
     }
     for (final e in libro.egresos) {
       if (esRemesa(e) && _en(e.fecha, mes, mes)) r.remitido += e.monto;

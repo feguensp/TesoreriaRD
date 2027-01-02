@@ -51,6 +51,10 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
   late final campo = _c(_numero(_ofrenda.campo));
   late final mundial = _c(_numero(_ofrenda.mundial));
   late final radio = _c(_numero(_ofrenda.radio));
+  late final List<_Linea> destinos = [
+    for (final e in _ofrenda.otros.entries) _Linea(nuevoId(), e.key, _c(_numero(e.value))),
+  ];
+  bool _radioEscrita = false; // la escribió la persona: cambiar de campo no la toca
   late final impuesto = _c(_numero(_l.tasaImpuesto));
 
   late final List<_Linea> departamentos = [
@@ -81,8 +85,12 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
 
   void _ver() => setState(() {});
 
+  List<TextEditingController> get _partes => [
+    campo, mundial, radio,
+    for (final x in destinos) x.valor,
+  ];
   double get _local =>
-      1 - [campo, mundial, radio].fold(0.0, (a, c) => a + (leerPorcentaje(c.text) ?? 0));
+      1 - _partes.fold(0.0, (a, c) => a + (leerPorcentaje(c.text) ?? 0));
   double get _generales =>
       1 - departamentos.fold(0.0, (a, x) => a + (leerPorcentaje(x.valor.text) ?? 0));
   int get _dinero => cuentas.fold(0, (a, x) => a + (leerMonto(x.valor.text) ?? 0));
@@ -104,7 +112,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
         }
         return null;
       case _Paso.reparto:
-        if (mal([campo, mundial, radio])) return tr('Revise los porcentajes');
+        if (mal(_partes)) return tr('Revise los porcentajes');
         if (_local < -0.000001) return tr('La suma de los porcentajes no puede pasar de 100%');
         final t = leerPorcentaje(impuesto.text);
         return t == null || t < 0 || t > 0.1 ? tr('Revise el porcentaje del impuesto') : null;
@@ -140,7 +148,8 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       l.conceptos.firstWhere((c) => c.id == _ofrenda.id)
         ..campo = leerPorcentaje(campo.text)!
         ..mundial = leerPorcentaje(mundial.text)!
-        ..radio = leerPorcentaje(radio.text)!;
+        ..radio = leerPorcentaje(radio.text)!
+        ..otros = {for (final x in destinos) x.nombre: leerPorcentaje(x.valor.text)!};
       l.tasaImpuesto = leerPorcentaje(impuesto.text)!;
     }
     if (hasta > _Paso.departamentos.index) {
@@ -152,6 +161,7 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
             ..nombre = x.nombre
             ..porcentaje = leerPorcentaje(x.valor.text)!,
       ];
+      l.enlazarConstruccion();
     }
     if (hasta > _Paso.saldos.index) {
       l.cuentas = [
@@ -167,6 +177,12 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       // Todo el dinero queda asignado: así el libro empieza cuadrado.
       l.departamentos.firstWhere((x) => x.id == idGastosGenerales).inicial = _propio;
     }
+  }
+
+  /// La radio es de un campo: se propone su porcentaje mientras nadie haya escrito otro.
+  void _campoElegido() {
+    if (!_radioEscrita) radio.text = _numero(radioSugerida(asociacion.text));
+    _ver();
   }
 
   Future<void> _terminar(int hasta, {bool completa = false}) async {
@@ -192,19 +208,27 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
   Future<void> _editar(List<_Linea> lista, {_Linea? linea}) async {
     final deCuenta = identical(lista, cuentas);
     // Un concepto de ingreso va directo a este departamento.
-    final fijo = !deCuenta && _l.conceptos.any((c) => c.deptoId == linea?.id);
+    final deDestino = identical(lista, destinos);
+    final fijo = !deCuenta && !deDestino && _l.conceptos.any((c) => c.deptoId == linea?.id);
     final r = await showDialog<(String, String)>(
       context: context,
       builder: (_) => _DialogoLinea(
-        titulo: deCuenta ? tr('Cuenta') : tr('Departamento'),
+        titulo: deCuenta
+            ? tr('Cuenta')
+            : deDestino
+            ? tr('Destino')
+            : tr('Departamento'),
         nombre: linea?.rotulo ?? '',
         tipo: deCuenta ? linea?.tipo ?? 'Banco' : null,
         usados: {
-          if (!deCuenta) normal(_generalesRotulo),
+          if (deDestino)
+            for (final x in ['Asociación / Misión', 'Misión Mundial', 'Radio Amanecer']) normal(trDato(x))
+          else if (!deCuenta)
+            normal(_generalesRotulo),
           for (final x in lista)
             if (x != linea) normal(x.rotulo),
         },
-        quitar: linea != null && lista.length > 1 && !fijo,
+        quitar: linea != null && (deDestino || lista.length > 1) && !fijo,
       ),
     );
     if (r == null || !mounted) return;
@@ -253,80 +277,84 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
 
   Widget _portada(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final tema = TemaActual.de(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
         backgroundColor: Marca.de(context).azul,
-        body: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: margen(context, lado: 20, arriba: 20, abajo: 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const MarcaApp(tamano: 44),
-                    const SizedBox(height: 48),
-                    Text(
-                      nombreApp,
-                      style: t.displayMedium?.copyWith(
-                        color: Colors.white,
-                        fontFamily: Marca.de(context).cifras,
-                        height: 1.05,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      tr(
-                        'Lleve los sobres, los gastos y los informes de su iglesia. '
-                        'Todo se guarda en este dispositivo, sin internet.',
-                      ),
-                      style: t.bodyLarge?.copyWith(color: suaveEnAzul),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const BarraDosColores(0.55, alto: 44),
-            Padding(
-              padding: margen(context, arriba: 20, abajo: 28),
+        body: CustomScrollView(
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Segmentos<Idioma>(
-                    {for (final i in Idioma.values) i: i.nombre},
-                    idioma,
-                    (i) async {
-                      try {
-                        await tema.elegirIdioma(i);
-                      } catch (_) {
-                        // Se aplica igual; puede elegirlo de nuevo en Aplicación.
-                      }
-                      avisos.actualizar();
-                    },
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: margen(context, lado: 20, arriba: 20, abajo: 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(children: [MarcaApp(tamano: 44), Spacer(), _BotonIdioma()]),
+                          const SizedBox(height: 48),
+                          Text(
+                            nombreApp,
+                            style: t.displayMedium?.copyWith(
+                              color: Colors.white,
+                              fontFamily: Marca.de(context).cifras,
+                              height: 1.05,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            tr(
+                              'Lleve los sobres, los gastos y los informes de su iglesia. '
+                              'Todo se guarda en este dispositivo, sin internet.',
+                            ),
+                            style: t.bodyMedium?.copyWith(color: suaveEnAzul),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  Grupo([
-                    Renglon(
-                      tr('Configurar mi iglesia'),
-                      icono: Iconos.iglesia,
-                      nota: tr('Cinco pasos cortos. Después puede cambiarlo todo'),
-                      fuerte: true,
-                      alTocar: _ocupado ? null : _seguir,
+                  const BarraDosColores(0.55, alto: 44),
+                  Padding(
+                    padding: margen(context, lado: 20, arriba: 28, abajo: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Marca.de(context).azul,
+                          ),
+                          onPressed: _ocupado ? null : _seguir,
+                          child: Text(tr('Configurar mi iglesia')),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          tr('Cinco pasos cortos. Después puede cambiarlo todo'),
+                          textAlign: TextAlign.center,
+                          style: t.bodySmall?.copyWith(color: suaveEnAzul),
+                        ),
+                        const SizedBox(height: 16),
+                        _enlace(
+                          tr('Ya usaba la app: importar un respaldo'),
+                          () => restaurarDeArchivo(context),
+                          subrayado: true,
+                        ),
+                      ],
                     ),
-                    Renglon(
-                      tr('Ya usaba la app: importar un respaldo'),
-                      icono: Iconos.restaurar,
-                      nota: tr('Recupera el libro, los perfiles y los soportes'),
-                      alTocar: _ocupado ? null : () => restaurarDeArchivo(context),
+                  ),
+                  const Spacer(),
+                  SafeArea(
+                    top: false,
+                    child: Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Center(
+                        child: _enlace(tr('Saltar y configurar después'), () => _terminar(0)),
+                      ),
                     ),
-                  ]),
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
-                    onPressed: _ocupado ? null : () => _terminar(0),
-                    child: Text(tr('Saltar y configurar después')),
                   ),
                 ],
               ),
@@ -336,6 +364,22 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       ),
     );
   }
+
+  /// Opción secundaria sobre el azul.
+  Widget _enlace(String texto, VoidCallback alTocar, {bool subrayado = false}) => TextButton(
+    style: TextButton.styleFrom(
+      foregroundColor: Colors.white,
+      textStyle: Theme.of(context).textTheme.bodyMedium,
+    ),
+    onPressed: _ocupado ? null : alTocar,
+    child: Text(
+      texto,
+      textAlign: TextAlign.center,
+      style: subrayado
+          ? const TextStyle(decoration: TextDecoration.underline, decorationColor: Colors.white)
+          : null,
+    ),
+  );
 
   Widget _formulario(BuildContext context) {
     final t = Theme.of(context).textTheme;
@@ -356,14 +400,6 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
           onPressed: _ocupado ? null : () => _ir(n - 1),
         ),
         title: Text(tr('Paso {0} de {1}', [n, total])),
-        actions: [
-          TextButton(
-            // Lo escrito en este paso también se guarda, si está bien.
-            onPressed: _ocupado ? null : () => _terminar(_error(_paso) == null ? n + 1 : n),
-            child: Text(tr('Saltar')),
-          ),
-          const SizedBox(width: 8),
-        ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
           child: ExcludeSemantics(
@@ -381,12 +417,23 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
           const SizedBox(height: 20),
           ...campos,
         ],
-        pie: SizedBox(
-          width: double.infinity,
-          child: FilledButton(
-            onPressed: _ocupado ? null : _seguir,
-            child: Text(n == total ? tr('Terminar') : tr('Continuar')),
-          ),
+        pie: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(
+              onPressed: _ocupado ? null : _seguir,
+              child: Text(n == total ? tr('Terminar') : tr('Continuar')),
+            ),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton(
+                // Lo escrito en este paso también se guarda, si está bien.
+                onPressed: _ocupado ? null : () => _terminar(_error(_paso) == null ? n + 1 : n),
+                child: Text(tr('Saltar')),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -402,9 +449,9 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
         Campo(tr('Zona'), zona, teclado: TextInputType.number),
         flexUno: 2,
       ),
-      Campo(tr('Campo (asociación o misión)'), asociacion),
+      SelectorCampo(asociacion, alCambiar: _campoElegido),
       Text(
-        tr('El logo, la dirección y el teléfono se agregan en Iglesia > Editar.'),
+        tr('Otros aspectos del perfil se pueden agregar luego en Iglesia > Editar.'),
         style: Theme.of(context).textTheme.bodySmall,
       ),
     ],
@@ -450,7 +497,21 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
       Grupo([
         _fila(tr('% Asociación / Misión'), campo),
         _fila(tr('% Misión Mundial'), mundial),
-        _fila(tr('% Radio Amanecer'), radio),
+        Renglon(
+          tr('% Radio Amanecer'),
+          cola: CampoMonto(
+            tr('% Radio Amanecer'),
+            radio,
+            ancho: 84,
+            alCambiar: () {
+              _radioEscrita = true;
+              _ver();
+            },
+          ),
+        ),
+        for (final x in destinos)
+          _fila(x.nombre, x.valor, alTocar: () => _editar(destinos, linea: x)),
+        _agregar(tr('Agregar otro destino'), () => _editar(destinos)),
         _resultado(tr('Se queda en la iglesia'), pct(_local), mal: _local < -0.000001),
       ]),
       Titulo(tr('Impuesto bancario')),
@@ -468,6 +529,16 @@ class _PantallaBienvenidaState extends State<PantallaBienvenida> {
         for (final x in departamentos)
           _fila(x.rotulo, x.valor, alTocar: () => _editar(departamentos, linea: x)),
         _agregar(tr('Agregar departamento'), () => _editar(departamentos)),
+        if (!departamentos.any((x) => x.id == idConstruccion))
+          Renglon(
+            tr('Abrir un fondo de Construcción'),
+            icono: Iconos.agregar,
+            nota: tr('Solo mientras la iglesia construye. Recibe lo de pro-templo'),
+            cola: const SizedBox.shrink(),
+            alTocar: () => setState(
+              () => departamentos.add(_Linea(idConstruccion, 'Construcción', _c('0'))),
+            ),
+          ),
         _resultado(
           _generalesRotulo,
           pct(_generales),
@@ -579,6 +650,50 @@ class _DialogoLineaState extends State<_DialogoLinea> {
           child: Text(tr('Guardar')),
         ),
       ],
+    );
+  }
+}
+
+/// Globo y siglas del idioma en uso. Al tocarlo se elige otro.
+class _BotonIdioma extends StatelessWidget {
+  const _BotonIdioma();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = TemaActual.de(context);
+    return PopupMenuButton<Idioma>(
+      tooltip: tr('Idioma'),
+      initialValue: idioma,
+      onSelected: (i) async {
+        try {
+          await tema.elegirIdioma(i);
+        } catch (_) {
+          // Se aplica igual; puede elegirlo de nuevo en Aplicación.
+        }
+        avisos.actualizar();
+      },
+      itemBuilder: (_) => [
+        for (final i in Idioma.values) PopupMenuItem(value: i, child: Text(i.nombre)),
+      ],
+      child: Semantics(
+        label: idioma.nombre,
+        excludeSemantics: true,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              const Icono(Iconos.globo, tamano: 20, color: Colors.white),
+              const SizedBox(width: 6),
+              Text(
+                idioma.name.toUpperCase(),
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(color: Colors.white),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

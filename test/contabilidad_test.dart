@@ -13,6 +13,11 @@ Datos ejemplo() {
   final j = jsonDecode(File('test/datos/demo.json').readAsStringSync()) as Map<String, dynamic>;
   final datos = Datos.inicial();
   final l = datos.libro;
+  // El libro de Excel es de la Asociación Central Dominicana, con las reglas de la versión 1.0.0.
+  l.departamentos.add(Departamento(id: idConstruccion, nombre: 'Construcción', porcentaje: 0.05));
+  l.enlazarConstruccion();
+  l.conceptos.firstWhere((c) => c.id == 'ofrenda').radio = 0.03;
+  l.conceptos.firstWhere((c) => c.id == 'social').deptoId = 'diacono';
   l.pendienteAnterior = j['pendienteAnterior'] as int;
   l.cuentas.add(Cuenta(id: 'reservas', nombre: 'Banreservas', tipo: 'Banco'));
   final cuentas = j['cuentas'] as Map<String, dynamic>;

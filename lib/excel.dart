@@ -218,18 +218,22 @@ Uint8List exportarExcel(Datos datos) {
   final calc = Calculo(l);
   int porFecha(DateTime a, DateTime b) => a.compareTo(b);
 
+  final repartos = {for (final i in l.ingresos) i.id: calc.reparto(i)};
+  // Una columna por destino adicional que se haya usado en el año.
+  final destinos = {for (final r in repartos.values) ...r.otros.keys}.toList();
+
   final ing = Hoja(tr('Ingresos'), [
     tr('Fecha'), tr('Recibo'), tr('Aportante'), tr('Concepto'), tr('Departamento'), tr('Cuenta'), tr('Método'), tr('Monto'),
     tr('Fecha en banco'), tr('Observación'), tr('Asociación/Misión'), tr('Misión Mundial'), tr('Radio Amanecer'),
-    tr('Iglesia local'),
+    ...destinos, tr('Iglesia local'),
   ]);
   for (final i in [...l.ingresos]..sort((a, b) => porFecha(a.fecha, b.fecha))) {
-    final r = calc.reparto(i);
+    final r = repartos[i.id]!;
     ing.filas.add([
       i.fecha, i.recibo, i.aportante, l.nombreConcepto(i.conceptoId),
       l.nombreDepto(calc.deptoDeIngreso(i)), l.nombreCuenta(i.cuentaId), trDato(i.metodo),
       Dinero(i.monto), i.fechaBanco, i.nota, Dinero(r.campo), Dinero(r.mundial),
-      Dinero(r.radio), Dinero(r.local),
+      Dinero(r.radio), for (final n in destinos) Dinero(r.otros[n] ?? 0), Dinero(r.local),
     ]);
   }
 
@@ -285,14 +289,15 @@ Uint8List exportarExcel(Datos datos) {
   }
 
   final rem = Hoja(tr('Remesas'), [
-    tr('Mes'), tr('Diezmos'), tr('Ofrendas al campo'), tr('Misión Mundial'), tr('Radio Amanecer'), tr('Total'),
+    tr('Mes'), tr('Diezmos'), tr('Ofrendas al campo'), tr('Misión Mundial'), tr('Radio Amanecer'),
+    ...destinos, tr('Total'),
     tr('Remitido'), tr('Pendiente acumulado'),
   ]);
   for (var m = 1; m <= 12; m++) {
     final r = calc.remesa(m);
     rem.filas.add([
       meses[m - 1], Dinero(r.diezmos), Dinero(r.ofrendasCampo), Dinero(r.mundial),
-      Dinero(r.radio), Dinero(r.total), Dinero(r.remitido), Dinero(r.pendienteAcumulado),
+      Dinero(r.radio), for (final n in destinos) Dinero(r.otros[n] ?? 0), Dinero(r.total), Dinero(r.remitido), Dinero(r.pendienteAcumulado),
     ]);
   }
 
